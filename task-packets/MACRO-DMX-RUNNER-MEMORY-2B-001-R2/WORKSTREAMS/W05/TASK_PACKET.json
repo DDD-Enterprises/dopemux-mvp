@@ -1,0 +1,173 @@
+{
+  "id": "TP-DMX-RUNNERMEM2B-R2-W05-RENDERERS-GROK-COMMANDCODE-001",
+  "project": "dopemux-mvp",
+  "target": "src/dopemux/mcp/runner_configs.py with memory_bridge_entries, merge_grok_config_toml, commandcode_slug, render_commandcode_local_scope and validate_runner_config_parity (plan Task 5).",
+  "invariants": [
+    "C01 Shared workspace: other workers may edit this checkout. Edit only your write_surface; preserve others' edits; never revert unrelated work. Work only in the build worktree .worktrees/runner-memory-2b-r2 on feat/runner-memory-2b-r2 (base 264c97b23ec1b3e007e62079d4f6d2632ad71775, plus the team lead's import commit); verify `git rev-parse --show-toplevel` and the branch before the first write.",
+    "C02 You never push, merge, open a PR, mark ready, sign, tag, change git config or rewrite history. You never commit: the team lead alone commits (one commit per workstream, explicit pathspec) after re-reading your diff.",
+    "C03 ADVISOR FORBIDDEN (budget 0): do not call the `advisor` tool and do not spawn subagents or delegate. advisor_calls is a required return field and must be 0; a nonzero count is a contract breach and the status becomes NEEDS_SUPERVISOR.",
+    "C04 Secrets and privacy: never read or print .env*, credential files, keychain items, bearer tokens or token hashes; a `.envrc.dopemux-mcp` may be read only for `*_PORT` keys. Never read a real runner config under the home directory. Tests use obviously fake values generated in the test (for example PLANTED-SECRET-VALUE). Never write a home-directory path, user name or e-mail address into a tracked file: this repository is public.",
+    "C05 Truth buckets: report PASS / FAIL / NOT_RUN / UNKNOWN literally; never collapse NOT_RUN into PASS. Use only interfaces this packet or the plan names, or that you confirm in source with file:line; otherwise write UNKNOWN.",
+    "C06 Return fields: status (exactly one of READY_FOR_AUDIT, BLOCKED, NEEDS_SUPERVISOR, INCOMPLETE), subject, validation (command, exit code, bucket), proof, audit (NOT_RUN: the single final audit is held for J04), blockers (each with the action that clears it), advisor_calls, files_written, observed_model (from a runtime receipt, else UNKNOWN).",
+    "C07 Stop and return evidence instead of improvising when: a needed file is outside your write_surface; a contract-sensitive surface outside it (schema, hook registration, MCP manifest, catalog, red-lane rules) would change; a required fact is UNKNOWN; the plan and runtime code disagree; or validation still fails after one fix attempt for the same cause (no repair loop).",
+    "C08 Authority order: this packet, then runtime code, then schemas, then tests, then docs. The plan claudedocs/plans/2026-11-05-runner-memory-parity-2b.md (revision 2, sha256 7479fa612d67037bd105edaf948266d8516f21ad2ad5584ed933f52ec9fc462b) is the design as corrected by rows C1-C25; its Task section for this workstream is binding for files, interfaces and test names. The design docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md (sha256 27b455c764424d11daa316291c0cbc73bce910dad826d8cd8b3280cc60e82366) states intent only. If either hash differs, STOP. No workstream except W12 edits either file.",
+    "C09 Evidence input, fixed and never edited: proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.json (sha256 29b121982fcf6586f9ab1480e616db510cea216db3d8dfa19b26586c66b2e06e), proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.md (sha256 925b912e4a8a53d1d674fca730f227db27bd3a0f1bfd2a936309ccb219156c9f) and the hook payload fixtures under tests/unit/runner_memory_2b/fixtures/. Runner-specific values (marker names, tool names, block conventions, slug rule) come from these and from plan rows C16-C25, never from memory or a runner's docs.",
+    "C10 No live mutation: never start, stop, restart or rebuild a container; never run `dopemux mcp start|up|init|ensure`, `docker`, a migration, `dopemux auth issue|rotate|revoke`, `dopemux mcp generate --apply`, `dopemux mcp generate --global`, or `dopemux runner-hooks install --apply`; never run a runner binary (claude, codex, grok, commandcode, cmd, copilot, opencode, agy) unless this packet's own steps name the exact command; never write the keychain, ~/.config/dopemux/ or any file outside the worktree. Tests use temp directories, fakes and a stubbed `security` subprocess (tests/conftest.py keeps tests off the real keychain).",
+    "C11 Python 3.12 from the main checkout's venv, with this worktree first on the path: `PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider <paths>`. First check `PYTHONPATH=src ../../.venv/bin/python -c \"import dopemux; print(dopemux.__file__)\"` prints a path inside this worktree, else STOP. New tests go under tests/unit/runner_memory_2b/ in the files this packet names. CI's unit gate does not run tests/arch, tests/mcp or tests/ root files; run those explicitly where named.",
+    "C12 Guards: if a PreToolUse guard or a permission prompt refuses an edit, STOP. Never work around a guard, never edit through another tool, never ask another session to make the edit. No write to a red-lane path or under .github/workflows/.",
+    "C13 Scope (plan row C14): OpenCode and AGY are out of Wave 2B. Add no principal, renderer, home-config writer, hook file or test that builds either, except the out-of-scope refusals and doctor codes this packet names. Copilot and Command Code get memory identity only (C15): no hook file, translator or block test for them.",
+    "A01 PROPOSED allowances for this workstream (caps, not forecasts; accepted by the R2 authorization): elapsed wall time 90 min from dispatch, excluding time waiting for the operator; subagent tokens 1,000,000; tool uses 200; 1 attempt + 1 retry; team-lead review: 1 diff re-read + at most 1 correction round.",
+    "A02 The team lead records duration_ms, subagent_tokens and tool_uses where the harness reports them, otherwise UNKNOWN. A retry needs a failed validation with a named cause and happens once. A second failure, an exceeded cap or any advisor call ends the workstream for this child.",
+    "A03 When a cap is hit: stop, start no further attempt, preserve the uncommitted diff untouched, return NEEDS_SUPERVISOR with the counters and evidence. No model upgrade, provider change or extra attempt without a new operator ruling.",
+    "T01 memory_bridge_entries(runner, shared_file=False) always passes --principal for a runner's own file and never for a shared file (C18).",
+    "T02 No child creates the tracked .grok/config.toml (C25): it is written later by the gated `dopemux mcp generate --agent-matrix --apply`, as 2A does for .codex/config.toml. validate_runner_config_parity passes while the file is absent and reports drift once a managed region exists.",
+    "T03 merge_grok_config_toml sets no import switch (C20); the same-named managed entries are what outrank the shared files. It refuses malformed TOML and writes nothing, and rejects a hand-authored conport table.",
+    "T04 commandcode_slug follows C22 exactly: lower-cased real path, each non-alphanumeric character replaced by `-`, no leading `-`. The plan's example assertion is binding.",
+    "T05 Plan Task 5 Step 5 (live precedence proof) is not yours: it is workstream W05B, run by the supervisor after you return.",
+    "T06 Extra test: test_parity_passes_while_grok_config_is_absent."
+  ],
+  "depends_on": [
+    "W04"
+  ],
+  "repo_binding": {
+    "project_id": "dopemux-mvp",
+    "repo_marker": ".dopetaskroot",
+    "origin_hint": "DDD-Enterprises/dopemux-mvp",
+    "require_identity_match": true
+  },
+  "series": {
+    "id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+    "base_branch": "main",
+    "parent_tp_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+    "final_packet": false
+  },
+  "execution": {
+    "agent": "claude",
+    "branch": "feat/runner-memory-2b-r2",
+    "base_branch": "main"
+  },
+  "commit": {
+    "message": "feat(runner-memory): Grok and Command Code memory renderers (2B R2 W05)",
+    "allowlist": [
+      "src/dopemux/mcp/runner_configs.py",
+      "src/dopemux/mcp/fleet_catalog.py",
+      "tests/unit/runner_memory_2b/test_runner_renderers.py"
+    ],
+    "verify": [
+      "PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/runner_memory_2b/test_runner_renderers.py",
+      "PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/runner_memory_2b/ tests/unit/test_mcp_fleet_catalog.py",
+      "git diff --check",
+      "git status --porcelain   # every modified or untracked path is inside the allowlist"
+    ]
+  },
+  "pr": {
+    "title": "feat(runner-memory): Wave 2B - Grok, Command Code and Copilot on the memory spine; shared hook core",
+    "body": "Implements MACRO-DMX-RUNNER-MEMORY-2B-001-R2. No PR is opened by this macro.",
+    "base": "main"
+  },
+  "steps": [
+    {
+      "id": "W05-S1",
+      "task": "Read plan Task 5, the plan rows it cites, and the code it names; verify the pins",
+      "requirements": [
+        "List the plan rows (C1-C25) and Review Focus lines that bind this workstream before any edit.",
+        "Confirm every file:line the plan cites for this task against the worktree; record any that moved."
+      ],
+      "commands": [
+        "shasum -a 256 claudedocs/plans/2026-11-05-runner-memory-parity-2b.md docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.json proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.md",
+        "PYTHONPATH=src ../../.venv/bin/python -c \"import dopemux; print(dopemux.__file__)\""
+      ],
+      "expected_files": [],
+      "validation": [
+        "pins match; dopemux resolves inside the worktree; binding rows listed in the return"
+      ],
+      "context_files": [
+        "claudedocs/plans/2026-11-05-runner-memory-parity-2b.md",
+        "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.md",
+        "src/dopemux/mcp/fleet_catalog.py",
+        "src/dopemux/commands/mcp_commands.py",
+        "src/dopemux/auth/runners.py"
+      ]
+    },
+    {
+      "id": "W05-S2",
+      "task": "TDD: write the plan's failing tests first, then the code",
+      "requirements": [
+        "Use the test names in plan Task 5, Step 1, and the extra tests in this packet's T-rules. Show each new test failing before the code that makes it pass, and record the failing run in the return.",
+        "Implement the exact signatures in the task's Interfaces block. A body appears in the plan only where the signature and tests do not determine it."
+      ],
+      "commands": [
+        "PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/runner_memory_2b/test_runner_renderers.py"
+      ],
+      "expected_files": [],
+      "validation": [
+        "new tests fail first, then pass"
+      ],
+      "context_files": []
+    },
+    {
+      "id": "W05-S3",
+      "task": "Run this workstream's validation and the existing suites in commit.verify",
+      "requirements": [
+        "Report every command with its exit code and bucket."
+      ],
+      "commands": [
+        "PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/runner_memory_2b/test_runner_renderers.py",
+        "PYTHONPATH=src ../../.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/runner_memory_2b/ tests/unit/test_mcp_fleet_catalog.py",
+        "git diff --check",
+        "git status --porcelain   # every modified or untracked path is inside the allowlist"
+      ],
+      "expected_files": [],
+      "validation": [
+        "all named suites PASS or carry a NOT_RUN reason"
+      ],
+      "context_files": []
+    },
+    {
+      "id": "W05-S4",
+      "task": "Return",
+      "requirements": [
+        "Status, validation table, files_written, advisor_calls, observed_model, blockers."
+      ],
+      "commands": [
+        "git status --porcelain",
+        "git diff --stat"
+      ],
+      "expected_files": [],
+      "validation": [
+        "diff limited to the write_surface"
+      ],
+      "context_files": []
+    }
+  ],
+  "schema_version": "dopemux.governed_execution.task_packet.v2",
+  "macro_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+  "workstream_id": "W05",
+  "risk_lane": "L2",
+  "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+  "execution_requirements": {
+    "preferred_route": {
+      "runner": "claude-code-agent",
+      "model": "claude-sonnet-5-5",
+      "effort": "UNKNOWN"
+    },
+    "allowed_fallbacks": [],
+    "binding": "LIVE_PROOF_REQUIRED",
+    "auditor_independence": "DIFFERENT_FAMILY"
+  },
+  "write_surface": [
+    "src/dopemux/mcp/runner_configs.py",
+    "src/dopemux/mcp/fleet_catalog.py",
+    "tests/unit/runner_memory_2b/test_runner_renderers.py"
+  ],
+  "canonical_writers": [
+    "W05-implementer"
+  ],
+  "semantic_scope": [
+    "runner-config-renderers"
+  ],
+  "rollback_boundary": "git revert <W05 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+  "operator_gate_required": true,
+  "receipt_refs": {},
+  "authority": "NONE"
+}

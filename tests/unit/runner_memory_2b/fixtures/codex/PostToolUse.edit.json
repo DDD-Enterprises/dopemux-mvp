@@ -1,0 +1,20 @@
+{
+  "event": "PostToolUse.edit",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hook_event_name": "PostToolUse",
+    "model": "gpt-5.6-luna",
+    "permission_mode": "bypassPermissions",
+    "session_id": "<ID>",
+    "tool_input": {
+      "command": "*** Begin Patch\n*** Add File: <PROJECT>/sandbox.txt\n+done\n*** End Patch"
+    },
+    "tool_name": "apply_patch",
+    "tool_response": "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nA <PROJECT>/sandbox.txt\n",
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.codex/<SESSION_PATH>.jsonl",
+    "turn_id": "<ID>"
+  },
+  "runner": "codex"
+}

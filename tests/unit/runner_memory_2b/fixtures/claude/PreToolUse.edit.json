@@ -1,0 +1,22 @@
+{
+  "event": "PreToolUse.edit",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_id": "<ID>",
+    "tool_input": {
+      "command": "printf 'done\\n' >> sandbox.txt",
+      "description": "Append done line to sandbox.txt"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

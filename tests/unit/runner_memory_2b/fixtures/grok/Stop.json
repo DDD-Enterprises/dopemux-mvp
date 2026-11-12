@@ -1,0 +1,21 @@
+{
+  "event": "Stop",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hookEventName": "stop",
+    "hook_event_name": "Stop",
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "reason": "shutdown",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "stopHookActive": false,
+    "stop_hook_active": false,
+    "timestamp": "<TIMESTAMP>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

@@ -1,0 +1,12 @@
+{
+  "event": "SessionStart",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hook_event_name": "SessionStart",
+    "session_id": "<ID>",
+    "source": "startup",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

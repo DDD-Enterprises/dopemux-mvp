@@ -1,0 +1,51 @@
+{
+  "event": "PostToolUse.mcp",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "durationMs": 0,
+    "duration_ms": 0,
+    "hookEventName": "post_tool_use",
+    "hook_event_name": "PostToolUse",
+    "isBackgrounded": false,
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "timestamp": "<TIMESTAMP>",
+    "toolInput": {
+      "tool_input": {},
+      "tool_name": "w0-probe__probe_ping"
+    },
+    "toolInputTruncated": false,
+    "toolName": "w0-probe__probe_ping",
+    "toolResult": {
+      "output": {
+        "OkayOutput": "pong"
+      },
+      "server_name": "w0-probe",
+      "tool_name": "probe_ping",
+      "type": "MCP"
+    },
+    "toolResultTruncated": false,
+    "toolUseId": "<ID>",
+    "tool_input": {
+      "tool_input": {},
+      "tool_name": "w0-probe__probe_ping"
+    },
+    "tool_name": "w0-probe__probe_ping",
+    "tool_response": {
+      "output": {
+        "OkayOutput": "pong"
+      },
+      "server_name": "w0-probe",
+      "tool_name": "probe_ping",
+      "type": "MCP"
+    },
+    "tool_use_id": "<ID>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

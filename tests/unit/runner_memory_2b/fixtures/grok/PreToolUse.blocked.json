@@ -1,0 +1,31 @@
+{
+  "event": "PreToolUse.blocked",
+  "hook_decision": "deny:blocked.txt",
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hookEventName": "pre_tool_use",
+    "hook_event_name": "PreToolUse",
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "timestamp": "<TIMESTAMP>",
+    "toolInput": {
+      "command": "printf '%s\\n' done >> blocked.txt",
+      "description": "Append done line to blocked.txt"
+    },
+    "toolInputTruncated": false,
+    "toolName": "run_terminal_command",
+    "toolUseId": "<ID>",
+    "tool_input": {
+      "command": "printf '%s\\n' done >> blocked.txt",
+      "description": "Append done line to blocked.txt"
+    },
+    "tool_name": "run_terminal_command",
+    "tool_use_id": "<ID>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

@@ -1,0 +1,908 @@
+{
+  "schema": "dopemux.runner_memory_2b.w0_findings.v1",
+  "base": "885f011030184f8db736aaa90f47eb2dc3e61df2",
+  "settled": {
+    "copilot_proxy_yaml_unconsumed": {
+      "bucket": "PASS",
+      "fact": "nothing in the repository consumes mcp-proxy-config.copilot.yaml",
+      "evidence": "repo-wide search, 2026-11-05 (recorded per packet R08; not re-run by W0A)"
+    },
+    "plan_paths_not_forbidden": {
+      "bucket": "PASS",
+      "fact": "no path in the plan matches FORBIDDEN_PATHS or Steward's security-release paths",
+      "evidence": "33 paths tested, 2026-11-05 (recorded per packet R08; not re-run by W0A)"
+    }
+  },
+  "runners": {
+    "claude": {
+      "version": "2.1.318 (Claude Code)",
+      "config": {
+        "bucket": "PASS",
+        "mcp_files": {
+          "project": [
+            ".mcp.json"
+          ],
+          "user": [
+            "~/.claude.json"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "yes (listed as 'Pending approval'; not connected until approved)",
+          "reads_home_claude_json": "yes"
+        },
+        "precedence": {
+          "bucket": "PASS",
+          "order_high_to_low": [
+            "~/.claude.json (user scope)",
+            ".mcp.json (project scope, pending approval)"
+          ],
+          "evidence": "claude mcp get w0-dup returned the user-scope definition; after removing ~/.claude.json it returned the project definition. claude mcp list printed '[Conflicting scopes] Server w0-dup is defined in multiple scopes' naming user and project.",
+          "not_observed": "precedence once .mcp.json is approved (approval needs a session); local scope"
+        },
+        "stdio_env_expands": {
+          "bucket": "PASS",
+          "answer": "YES",
+          "syntax": "${VAR}",
+          "evidence": "claude mcp list started the user-scope placeholder (health check); the child received W0_X=expanded-marker from env value ${W0_EXPAND_ME}."
+        },
+        "notes": [
+          "bucket rule for every runner: PASS = every question asked of this runner was answered by observation; UNKNOWN = at least one stays open and is named in notes.",
+          "All facts come from kit/run_config_probes.sh (temp project + temp HOME, placeholder servers, sandbox-exec wrapper). Commands: claude --version, claude mcp list, claude mcp get w0-dup.",
+          "claude mcp list started the user-scope placeholders as a health check: their working directory was the project directory. This is a list-time spawn, not a session; W0B must still capture the session-time cwd.",
+          "Project .mcp.json servers show as 'Pending approval' and are not started by claude mcp list."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "CLAUDECODE",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MESSAGING_SOCKET",
+              "CLAUDE_CODE_MESSAGING_TOKEN",
+              "CLAUDE_CODE_SESSION_ID",
+              "CLAUDE_PROJECT_DIR"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_CMD",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          },
+          "nested": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          }
+        },
+        "live_session": {
+          "bucket": "PASS",
+          "detail": "exit 0, 9.4 s, model selector haiku (observed model NOT recorded by the payload)"
+        }
+      },
+      "settings_env_reaches_mcp": "PASS: yes. `env` in project .claude/settings.json reached the MCP child.",
+      "startup_failure": "PASS: no hang. A stdio server exiting 2 at start did not stop the 9.4 s session.",
+      "hooks": {
+        "bucket": "PASS",
+        "fires": true,
+        "events": {
+          "SessionStart": 1,
+          "PreToolUse": 4,
+          "PostToolUse": 4,
+          "Stop": 1
+        },
+        "block_convention": "FAIL as tested: hook stdout {decision:deny + hookSpecificOutput.permissionDecision:deny} at exit 0 did NOT block; PostToolUse fired and blocked.txt was written. RETRY 2026-11-11 (L04, named cause: wrong deny convention): exit 2 with the reason on stderr BLOCKED the Bash call; no PostToolUse fired and blocked.txt stayed at seed. At exit 2 stdout is ignored, so whether a hookSpecificOutput-only JSON deny at exit 0 blocks is UNKNOWN (attempt 1 also carried a top-level decision:deny).",
+        "edit_tool_observed": "Bash (tool_input.command). No Edit/Write call was made, so tool_input.file_path never appeared.",
+        "fixtures": [
+          "PostToolUse.edit.json",
+          "PostToolUse.json",
+          "PostToolUse.mcp.json",
+          "PreToolUse.blocked.json",
+          "PreToolUse.edit.json",
+          "PreToolUse.json",
+          "PreToolUse.mcp.json",
+          "SessionStart.json",
+          "Stop.json"
+        ],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner"
+      },
+      "class": "marker",
+      "class_reason": "CLAUDECODE (and CLAUDE_CODE_ENTRYPOINT, CLAUDE_CODE_SESSION_ID, CLAUDE_PROJECT_DIR) reach its MCP child and no other runner's child had them in the plain terminal. Nested: every runner started from Claude Code inherits 33 CLAUDE* names, so the marker is not unique there. The operator's shell also exports CLAUDE_CMD and CLAUDE_CODE_OAUTH_TOKEN (names only seen) to every runner, so the CLAUDE prefix alone is not a marker."
+    },
+    "codex": {
+      "version": "codex-cli 0.162.0-alpha.20",
+      "config": {
+        "bucket": "UNKNOWN",
+        "mcp_files": {
+          "project": [
+            "UNKNOWN (.codex/config.toml in a git project was not listed; see notes)"
+          ],
+          "user": [
+            "~/.codex/config.toml ([mcp_servers.<name>])"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "no",
+          "reads_home_claude_json": "no"
+        },
+        "precedence": {
+          "bucket": "UNKNOWN",
+          "order_high_to_low": [
+            "~/.codex/config.toml"
+          ],
+          "evidence": "codex mcp list --json showed only the ~/.codex/config.toml entries; .mcp.json, ~/.claude.json and project .codex/config.toml were not listed. Only one source was visible, so no order between sources was observed."
+        },
+        "stdio_env_expands": {
+          "bucket": "UNKNOWN",
+          "answer": "UNKNOWN",
+          "evidence": "codex mcp list --json and mcp get --json print transport.env with the literal ${W0_EXPAND_ME}; no list command starts the server, so the child's value was not observed. Needs a live session (NOT_RUN for W0B).",
+          "observed_alternative": "transport has an env_vars field (empty in the probe). Its meaning is not confirmed by --help; do not use it until W0B observes it."
+        },
+        "notes": [
+          "Commands: codex --version, codex mcp list --json, codex mcp get w0-dup --json.",
+          "Project .codex/config.toml entries were not listed, with and without a -c override 'projects.\"<path>\".trust_level=\"trusted\"' on the list command. Whether Codex loads project-level MCP entries for a trusted project is UNKNOWN; the override key form is the one tried, not a confirmed one.",
+          "codex prints 'WARNING: proceeding, even though we could not create PATH aliases' when its home is under a temp directory. Harmless for these list commands.",
+          "Real binary is a node script under the mise codex install; it needs the mise node directory on PATH."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [],
+            "shared_prefixed_names": [],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          },
+          "nested": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          }
+        },
+        "live_session": {
+          "bucket": "PASS",
+          "detail": "exit 0, 29.4 s, payload model gpt-5.6-luna, 19,041 tokens reported"
+        }
+      },
+      "settings_env_reaches_mcp": "NOT_RUN: no settings-file env was planted for Codex.",
+      "startup_failure": "PASS: no hang (29.4 s session with the failing server configured).",
+      "hooks": {
+        "bucket": "PASS",
+        "fires": true,
+        "events": {
+          "SessionStart": 1,
+          "PreToolUse": 3,
+          "PostToolUse": 2,
+          "Stop": 1
+        },
+        "block_convention": "FAIL as tested: same deny JSON at exit 0 did NOT block; apply_patch ran and blocked.txt was written. RETRY 2026-11-11 (L04, named cause: wrong deny convention): exit 2 with the reason on stderr BLOCKED apply_patch; no PostToolUse fired and blocked.txt stayed at seed. Whether a JSON deny at exit 0 can block is UNKNOWN. In both attempts no PostToolUse fired for the MCP tool call.",
+        "edit_tool_observed": "apply_patch (tool_input.command holds the patch text; the path is inside it as `*** Add File: <path>`). MCP tool name is mcp__w0_probe__probe_ping: the server name's hyphen became an underscore.",
+        "fixtures": [
+          "PostToolUse.edit.json",
+          "PostToolUse.json",
+          "PreToolUse.blocked.json",
+          "PreToolUse.edit.json",
+          "PreToolUse.mcp.json",
+          "SessionStart.json",
+          "Stop.json"
+        ],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner",
+        "codex_hooks_json_fires": "PASS: yes, project .codex/hooks.json fired SessionStart, PreToolUse, PostToolUse, Stop, with the project marked trusted by -c override and --dangerously-bypass-hook-trust. Without those flags: NOT_RUN."
+      },
+      "class": "own-file",
+      "class_reason": "No marker: its MCP child had no CODEX*, CLAUDE* or other prefixed name at all (Codex scrubs the env; entry `env` still arrives). It listed servers only from ~/.codex/config.toml and reads no shared file (W0A), so its own file is the only source. Keychain read works. Nested: its interactive start spawned no MCP child within 12 s, NOT_RUN."
+    },
+    "grok": {
+      "version": "grok 1.0.70 (f50904eaee6c)",
+      "config": {
+        "bucket": "PASS",
+        "mcp_files": {
+          "project": [
+            ".grok/config.toml ([mcp_servers.<name>])"
+          ],
+          "user": [
+            "~/.grok/config.toml"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "yes, in grok inspect only (grok mcp list does not show it)",
+          "reads_home_claude_json": "yes, in grok inspect only, tagged vendor 'claude' (grok mcp list does not show it)"
+        },
+        "precedence": {
+          "bucket": "PASS",
+          "order_high_to_low": [
+            ".grok/config.toml (project)",
+            "~/.grok/config.toml (user)",
+            "~/.claude.json (vendor claude)",
+            ".mcp.json"
+          ],
+          "evidence": "grok mcp list --json: w0-dup resolved to the project config.toml, then to the user config.toml after the project file was removed. grok inspect --json with no Grok config: w0-dup resolved to the ~/.claude.json (claude) entry while .mcp.json also defined it. The runner's own shipped doc (07-mcp-servers.md in the temp home) states 'config.toml > Claude > Cursor > .mcp.json'."
+        },
+        "stdio_env_expands": {
+          "bucket": "PASS",
+          "answer": "YES (at config load)",
+          "syntax": "${VAR}",
+          "evidence": "grok mcp list --json printed env.W0_X as expanded-marker for a config.toml entry whose file value was ${W0_EXPAND_ME}. Child-side value was not observed (list does not start servers)."
+        },
+        "q_answers": {
+          "Q7_switch_that_stops_importing_claude_files": {
+            "bucket": "PASS",
+            "setting": "[compat.claude] mcps = false in ~/.grok/config.toml",
+            "env_equivalent": "GROK_CLAUDE_MCPS_ENABLED=false",
+            "scope": "user config only: the same setting in the project .grok/config.toml had no effect",
+            "effect_observed": "grok inspect --json: ~/.claude.json servers changed from compatibilityStatus 'enabled' to 'disabled' and the claude/mcps cell changed from source 'default' to 'config' (file) or 'env' (variable).",
+            "does_not_cover": ".mcp.json servers kept no compatibilityStatus and stayed in the loaded list in every variant. The runner's shipped doc says .mcp.json loads 'unless you have imported or dismissed the Claude import prompt (the import marker is set)'; that marker path was not exercised.",
+            "other_cells_in_same_section": "skills, rules, agents, hooks (and mcps) exist per vendor claude and cursor; sessions for codex",
+            "commands": [
+              "grok inspect --json (baseline, user config, project config, env variants)"
+            ],
+            "disagreement_with_plan": "Plan task 8 and design 5.3 assume one switch stops Grok importing Claude's files. The observed switch stops ~/.claude.json only; a Claude bridge entry in project .mcp.json is still loaded by Grok."
+          }
+        },
+        "notes": [
+          "Commands: grok --version, grok mcp list --json, grok inspect, grok inspect --json.",
+          "grok inspect reported 'Project trusted: no' while still listing project .grok/config.toml servers, so listing needs no folder trust. Whether tool use does is a W0B/session question.",
+          "grok writes its user guide into the home directory on first run (about 27 files under ~/.grok/docs/user-guide). In the probe this landed in the temp home only. The guide is runner-shipped documentation and is quoted by the probe script as evidence.",
+          "The switch name was first found as a string inside the grok binary and in the shipped guide, then confirmed by observation as above.",
+          "A grok process (not started by this probe) was already running on the machine; the probe used a temp home so it did not touch it."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "GROK_SESSION_ID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "GROK_SESSION_ID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "nested": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "GROK_SESSION_ID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDECODE",
+              "CLAUDE_AGENT_SDK_MCP_NO_PREFIX",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ACCOUNT_UUID",
+              "CLAUDE_CODE_CHILD_SESSION",
+              "CLAUDE_CODE_DESKTOP_APP_VERSION",
+              "CLAUDE_CODE_DISABLE_CRON",
+              "CLAUDE_CODE_DISABLE_TERMINAL_TITLE",
+              "CLAUDE_CODE_EAGER_FLUSH",
+              "CLAUDE_CODE_EMIT_STARTUP_TIMING",
+              "CLAUDE_CODE_EMIT_TOOL_USE_SUMMARIES",
+              "CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL",
+              "CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_EXECPATH",
+              "CLAUDE_CODE_HOST_SESSION_ID",
+              "CLAUDE_CODE_HOST_SHORT_TEMP_DIRS",
+              "CLAUDE_CODE_MESSAGING_SOCKET",
+              "CLAUDE_CODE_MESSAGING_TOKEN",
+              "CLAUDE_CODE_OAUTH_SCOPES",
+              "CLAUDE_CODE_ORGANIZATION_UUID",
+              "CLAUDE_CODE_REPORT_FINDINGS",
+              "CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH",
+              "CLAUDE_CODE_SESSION_ATTENDED",
+              "CLAUDE_CODE_SESSION_ID",
+              "CLAUDE_CODE_SIMPLE",
+              "CLAUDE_CODE_STARTUP_FAILURE_RESULTS",
+              "CLAUDE_CODE_TERMINAL_MCP_TOOLS",
+              "CLAUDE_CODE_USER_EMAIL",
+              "CLAUDE_EFFORT",
+              "CLAUDE_PID",
+              "CLAUDE_PLUGIN_DATA",
+              "CLAUDE_PREVIEW_CLASSIFIER_FLOOR",
+              "CODEX_COMPANION_SESSION_ID",
+              "CODEX_COMPANION_TRANSCRIPT_PATH",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          }
+        },
+        "live_session": {
+          "bucket": "PASS",
+          "detail": "exit 0, 17.7 s, selector grok-4.7-build-fast (observed model not in payload)"
+        }
+      },
+      "settings_env_reaches_mcp": "NOT_RUN: no settings-file env was planted for Grok.",
+      "startup_failure": "PASS: no hang (17.7 s session with the failing server configured).",
+      "hooks": {
+        "bucket": "PASS",
+        "fires": true,
+        "events": {
+          "SessionStart": 2,
+          "Stop": 3,
+          "PreToolUse": 4,
+          "PostToolUse": 3
+        },
+        "block_convention": "PASS: stdout {decision:deny, reason} at exit 0 blocked the call; no PostToolUse fired and blocked.txt is unchanged.",
+        "edit_tool_observed": "run_terminal_command (toolInput.command). Payload carries both camelCase and snake_case keys. MCP tool name is w0-probe__probe_ping, with no mcp__ prefix.",
+        "fixtures": [
+          "PostToolUse.edit.json",
+          "PostToolUse.json",
+          "PostToolUse.mcp.json",
+          "PreToolUse.blocked.json",
+          "PreToolUse.edit.json",
+          "PreToolUse.json",
+          "PreToolUse.mcp.json",
+          "SessionStart.json",
+          "Stop.json"
+        ],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner"
+      },
+      "class": "marker",
+      "class_reason": "GROK_SESSION_ID reaches its MCP child in all three contexts and no other runner's child had it. Not tested: a runner started from inside Grok. Keychain read works in all three contexts."
+    },
+    "agy": {
+      "version": "1.5.1",
+      "config": {
+        "bucket": "UNKNOWN",
+        "mcp_files": {
+          "project": [
+            "UNKNOWN (.agents/mcp_config.json was not listed)"
+          ],
+          "user": [
+            "~/.gemini/config/mcp_config.json (listed; shape {\"mcpServers\":{name:{command,args,env}}} accepted)"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "no",
+          "reads_home_claude_json": "no"
+        },
+        "precedence": {
+          "bucket": "UNKNOWN",
+          "order_high_to_low": [
+            "~/.gemini/config/mcp_config.json"
+          ],
+          "evidence": "agy mcp list showed only the entries from ~/.gemini/config/mcp_config.json; a project .agents/mcp_config.json, .mcp.json and ~/.claude.json were not listed. Only one source was visible, so no order was observed."
+        },
+        "stdio_env_expands": {
+          "bucket": "UNKNOWN",
+          "answer": "UNKNOWN",
+          "evidence": "agy mcp list prints NAME, TYPE, STATUS and COMMAND/URL only. It neither shows env nor starts the server. Needs a live session (NOT_RUN for W0B)."
+        },
+        "notes": [
+          "Commands: agy --version, agy mcp list. 'agy mcp --help' lists add/remove/list/enable/disable and gives no file paths.",
+          "VERSION DIFFERS FROM Q1's expected list: agy --version printed 1.5.1, expected 1.5.0.",
+          "The user path ~/.gemini/config/mcp_config.json was a candidate taken from a string in the agy binary, then confirmed by planting a file there and seeing it listed. The project path from the design (.agents/mcp_config.json) was planted and NOT listed: either AGY reads it only in some other condition or the path is wrong. UNKNOWN.",
+          "The agy binary is a Go program; it exited normally under timeout in every probe (no SIGTERM-ignoring hang seen with list/version/help)."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "NOT_RUN",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          },
+          "app_terminal": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          },
+          "nested": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          }
+        },
+        "live_session": {
+          "bucket": "NOT_RUN",
+          "detail": "excluded: no per-run way to switch off its 11 home MCP servers"
+        }
+      },
+      "settings_env_reaches_mcp": "NOT_RUN",
+      "startup_failure": "NOT_RUN",
+      "hooks": {
+        "bucket": "NOT_RUN",
+        "fires": false,
+        "events": {},
+        "block_convention": "NOT_RUN",
+        "edit_tool_observed": "NOT_RUN",
+        "fixtures": [],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner"
+      },
+      "class": "blocked",
+      "class_reason": "NOT_RUN, not a finding about AGY's identity: it was excluded because no per-run switch for its 11 home MCP servers was found, it is not signed in under a temporary HOME, and its docs name only a global file and plugins (no project MCP file). Classed blocked until that is settled with the operator."
+    },
+    "commandcode": {
+      "version": "1.88.2",
+      "config": {
+        "bucket": "UNKNOWN",
+        "mcp_files": {
+          "project": [
+            ".mcp.json"
+          ],
+          "user": [
+            "~/.commandcode/mcp.json"
+          ],
+          "local": [
+            "~/.commandcode/projects/<slug>/mcp.json (slug derivation UNKNOWN; see q_answers)"
+          ],
+          "reads_project_mcp_json": "yes (scope shown as 'project')",
+          "reads_home_claude_json": "no"
+        },
+        "precedence": {
+          "bucket": "PASS",
+          "order_high_to_low": [
+            ".mcp.json (project)",
+            "~/.commandcode/mcp.json (user)"
+          ],
+          "evidence": "commandcode mcp get w0-dup returned the project definition, then the user definition after the project file was removed. The local scope was not observable (slug unknown). The runner's own prompt text says 'user < project < local' (read from the installed package source, not observed)."
+        },
+        "stdio_env_expands": {
+          "bucket": "UNKNOWN",
+          "answer": "UNKNOWN",
+          "evidence": "commandcode mcp get prints Environment W0_X=${W0_EXPAND_ME} literally; no list or get command starts the server. Needs a live session (NOT_RUN for W0B)."
+        },
+        "q_answers": {
+          "Q5_stdio_key_names": {
+            "bucket": "PASS",
+            "keys": [
+              "command",
+              "args",
+              "env"
+            ],
+            "top_level": "mcpServers",
+            "evidence": "A file of the form {\"mcpServers\":{name:{command,args,env}}} planted as .mcp.json and as ~/.commandcode/mcp.json was listed as stdio, and commandcode mcp get printed Command and Environment from it."
+          },
+          "Q5_local_scope_slug": {
+            "bucket": "UNKNOWN",
+            "answer": "UNKNOWN",
+            "tried": "8 candidate directory names under ~/.commandcode/projects/ (realpath and given path, each with '/' replaced by '-' and with every non-alphanumeric replaced by '-', each with and without the leading '-'), each holding mcp.json. commandcode mcp list showed none of them.",
+            "clears_with": "W0B or the operator runs 'commandcode mcp add --scope local ...' once in a temp home and reads which directory it creates (an add is a config write, which W0A's R02 does not allow)."
+          },
+          "Q5_entry_point": "commandcode and cmd are both symlinks to the same dist/index.mjs of the mise node install; cmd --help prints the same help. 'commandcode' is the name its help text uses; cmd is an alias."
+        },
+        "notes": [
+          "Commands: commandcode --version (1.88.2), cmd --version (1.88.2), commandcode mcp list, commandcode mcp get w0-dup.",
+          "commandcode info printed system information and then did not exit within the 20 s timeout (exit 124). Not used further.",
+          "Runner prompt text inside the installed package says: user ~/.commandcode/mcp.json < project <project>/.mcp.json < local ~/.commandcode/projects/<slug>/mcp.json. Project > user was observed; local was not."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "COMMANDCODE_SCRATCHPAD",
+              "COMMAND_CODE_RIPGREP_PATH"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "COMMANDCODE_SCRATCHPAD",
+              "COMMAND_CODE_RIPGREP_PATH"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "nested": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "COMMANDCODE_SCRATCHPAD",
+              "COMMAND_CODE_RIPGREP_PATH"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDECODE",
+              "CLAUDE_AGENT_SDK_MCP_NO_PREFIX",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ACCOUNT_UUID",
+              "CLAUDE_CODE_CHILD_SESSION",
+              "CLAUDE_CODE_DESKTOP_APP_VERSION",
+              "CLAUDE_CODE_DISABLE_CRON",
+              "CLAUDE_CODE_DISABLE_TERMINAL_TITLE",
+              "CLAUDE_CODE_EAGER_FLUSH",
+              "CLAUDE_CODE_EMIT_STARTUP_TIMING",
+              "CLAUDE_CODE_EMIT_TOOL_USE_SUMMARIES",
+              "CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL",
+              "CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_EXECPATH",
+              "CLAUDE_CODE_HOST_SESSION_ID",
+              "CLAUDE_CODE_HOST_SHORT_TEMP_DIRS",
+              "CLAUDE_CODE_MESSAGING_SOCKET",
+              "CLAUDE_CODE_MESSAGING_TOKEN",
+              "CLAUDE_CODE_OAUTH_SCOPES",
+              "CLAUDE_CODE_ORGANIZATION_UUID",
+              "CLAUDE_CODE_REPORT_FINDINGS",
+              "CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH",
+              "CLAUDE_CODE_SESSION_ATTENDED",
+              "CLAUDE_CODE_SESSION_ID",
+              "CLAUDE_CODE_SIMPLE",
+              "CLAUDE_CODE_STARTUP_FAILURE_RESULTS",
+              "CLAUDE_CODE_TERMINAL_MCP_TOOLS",
+              "CLAUDE_CODE_USER_EMAIL",
+              "CLAUDE_EFFORT",
+              "CLAUDE_PID",
+              "CLAUDE_PLUGIN_DATA",
+              "CLAUDE_PREVIEW_CLASSIFIER_FLOOR",
+              "CODEX_COMPANION_SESSION_ID",
+              "CODEX_COMPANION_TRANSCRIPT_PATH",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          }
+        },
+        "live_session": {
+          "bucket": "NOT_RUN",
+          "detail": "exit 3 in 0.8 s: Authentication failed. Please run \"cmd login\" first. No model call."
+        }
+      },
+      "settings_env_reaches_mcp": "FAIL: no. `env` in project .commandcode/settings.json did not reach the MCP child (3 contexts).",
+      "startup_failure": "UNKNOWN: only interactive starts ran, which were stopped at 12 s by design.",
+      "hooks": {
+        "bucket": "PASS",
+        "fires": true,
+        "events": {
+          "SessionStart": 1
+        },
+        "block_convention": "NOT_RUN: no tool call happened. RETRY 2026-11-11 (L04, named cause: not logged in): after login, exit 10 in 1.4 s, 'Insufficient credits'. No model call. Retry spent; live session stays NOT_RUN.",
+        "edit_tool_observed": "NOT_RUN",
+        "fixtures": [
+          "SessionStart.json"
+        ],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner",
+        "local_scope_slug_hint": "Its transcript directory under ~/.commandcode/projects/ was the project's real path, lower-cased, every non-alphanumeric run replaced by '-', no leading '-'. W0A tried this form without lower-casing. Whether local-scope mcp.json uses the same directory is not observed."
+      },
+      "class": "marker",
+      "class_reason": "COMMANDCODE_SCRATCHPAD and COMMAND_CODE_RIPGREP_PATH reach its MCP child in all three contexts and no other runner's child had them. Based on interactive starts only: its live session did not run (not logged in). Keychain read works."
+    },
+    "opencode": {
+      "version": "1.18.30",
+      "config": {
+        "bucket": "PASS",
+        "mcp_files": {
+          "project": [
+            "opencode.jsonc (key 'mcp')"
+          ],
+          "user": [
+            "~/.config/opencode/opencode.json (key 'mcp')"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "no",
+          "reads_home_claude_json": "no"
+        },
+        "precedence": {
+          "bucket": "PASS",
+          "order_high_to_low": [
+            "opencode.jsonc (project)",
+            "~/.config/opencode/opencode.json (user)"
+          ],
+          "evidence": "opencode debug config showed w0-dup from the project file; after removing it, from the user file."
+        },
+        "stdio_env_expands": {
+          "bucket": "PASS",
+          "answer": "PARTIAL: {env:VAR} yes, ${VAR} no",
+          "syntax": "{env:VAR}",
+          "evidence": "opencode mcp list started the placeholders. For an entry with environment W0_X=${W0_EXPAND_ME} and W0_Y={env:W0_EXPAND_ME} the child received W0_X=${W0_EXPAND_ME} (literal) and W0_Y=expanded-marker. opencode debug config shows the same split."
+        },
+        "q_answers": {
+          "Q6_remote_transport_shape": {
+            "bucket": "PASS",
+            "shape": {
+              "type": "remote",
+              "url": "<url>",
+              "headers": {
+                "<name>": "<value>"
+              }
+            },
+            "evidence": "A server planted as {\"type\":\"remote\",\"url\":\"http://127.0.0.1:9/mcp\",\"headers\":{\"X-W0\":\"...\"}} under 'mcp' was accepted and kept unchanged by opencode debug config; opencode mcp list tried to connect and reported 'SSE error' (nothing was listening; network was blocked by the sandbox).",
+            "not_observed": "oauth and timeout keys; {env:VAR} inside headers; the local type's key names are 'type','command' (array),'environment'"
+          }
+        },
+        "notes": [
+          "Commands: opencode --version, opencode mcp list, opencode debug config.",
+          "opencode debug paths reports a 'tmp' path of /tmp/opencode outside the temp home; an empty /tmp/opencode directory existed after the probes (created by this runner, or earlier; not removed).",
+          "The local type uses 'command' as an array and 'environment' as the env map, as the repo's own opencode.jsonc does."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "OPENCODE",
+              "OPENCODE_PID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "OPENCODE",
+              "OPENCODE_PID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "nested": {
+            "bucket": "NOT_RUN",
+            "reason": "no MCP child was started in this context"
+          }
+        },
+        "live_session": {
+          "bucket": "FAIL",
+          "detail": "ran to the 180 s cap; L11 stop (see class_reason)"
+        }
+      },
+      "settings_env_reaches_mcp": "NOT_RUN",
+      "startup_failure": "PASS for `opencode mcp list` (1.1 s with the failing server). UNKNOWN for a session.",
+      "hooks": {
+        "bucket": "NOT_RUN",
+        "fires": false,
+        "events": {},
+        "block_convention": "FAIL: the plugin did not fire, so nothing could block. Whether the plugin path or the export shape is wrong is UNKNOWN.",
+        "edit_tool_observed": "NOT_RUN: no edit was attempted.",
+        "fixtures": [],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner"
+      },
+      "class": "blocked",
+      "class_reason": "Marker exists (OPENCODE, OPENCODE_PID; keychain read works), but it is classed blocked on isolation, not identity: `opencode run` ignored `\"enabled\": false` in the project file for home servers (3 docker launches attempted and refused by the harness; `mcp list` and `debug config` honoured the same setting), its project plugin (.opencode/plugins/w0.js) logged no event in the live session, and the free model never called the MCP tool and searched the home directory instead (the search errored). Stopped under L11."
+    },
+    "copilot": {
+      "version": "GitHub Copilot CLI 1.0.91.",
+      "config": {
+        "bucket": "UNKNOWN",
+        "mcp_files": {
+          "project": [
+            "UNKNOWN (.mcp.json and .github/mcp.json were not listed; see q_answers)"
+          ],
+          "user": [
+            "~/.copilot/mcp-config.json"
+          ],
+          "local": "NOT_RUN",
+          "reads_project_mcp_json": "UNKNOWN (copilot mcp --help says the Workspace source is .mcp.json or .github/mcp.json; not listed in the probe)",
+          "reads_home_claude_json": "no"
+        },
+        "precedence": {
+          "bucket": "UNKNOWN",
+          "order_high_to_low": [
+            "~/.copilot/mcp-config.json"
+          ],
+          "evidence": "copilot mcp list (text and --json) showed only 'User servers'. Workspace servers from .mcp.json and .github/mcp.json never appeared, so no order between them or against the user file was observed."
+        },
+        "stdio_env_expands": {
+          "bucket": "UNKNOWN",
+          "answer": "UNKNOWN",
+          "evidence": "copilot mcp get w0-dup --json --show-secrets prints env W0_X=${W0_EXPAND_ME} literally; no list or get command starts the server. Needs a live session (NOT_RUN for W0B)."
+        },
+        "q_answers": {
+          "Q4_github_mcp_json_vs_mcp_json": {
+            "bucket": "UNKNOWN",
+            "answer": "UNKNOWN",
+            "observed": "In a fresh git project (not trusted, no remote) neither .github/mcp.json nor .mcp.json was listed by copilot mcp list; copilot mcp get w0-ghmcp and w0-mcpjson both answered 'Server not found'.",
+            "clears_with": "W0B: run copilot mcp list from a project the runner trusts (folder trust is set in a live session) with both files present."
+          }
+        },
+        "notes": [
+          "Commands: copilot --version, copilot mcp list, copilot mcp list --json, copilot mcp get <name> --json [--show-secrets].",
+          "Binary path is under a Caskroom folder named 0.0.394, but copilot --version prints 1.0.91, which matches Q1's expected version. The folder name is not the version.",
+          "Copilot added \"tools\": [\"*\"] to every listed entry that did not have a tools key.",
+          "The plain (no --json) list prints 'User servers:' with '(local)' next to each name."
+        ]
+      },
+      "mcp_child": {
+        "bucket": "PASS",
+        "contexts": {
+          "plain_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "CLAUDE_AGENT_SDK_VERSION",
+              "COPILOT_AGENT_SESSION_ID",
+              "COPILOT_CLI_BINARY_VERSION",
+              "COPILOT_CLI_RESOLVED_DIST_DIR"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "app_terminal": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "COPILOT_AGENT_SESSION_ID",
+              "COPILOT_CLI_BINARY_VERSION",
+              "COPILOT_CLI_RESOLVED_DIST_DIR",
+              "COPILOT_LOADER_PID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CMD",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          },
+          "nested": {
+            "bucket": "PASS",
+            "cwd": "project root",
+            "markers": [
+              "COPILOT_AGENT_SESSION_ID",
+              "COPILOT_CLI_BINARY_VERSION",
+              "COPILOT_CLI_RESOLVED_DIST_DIR",
+              "COPILOT_LOADER_PID"
+            ],
+            "shared_prefixed_names": [
+              "CLAUDECODE",
+              "CLAUDE_AGENT_SDK_MCP_NO_PREFIX",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ACCOUNT_UUID",
+              "CLAUDE_CODE_CHILD_SESSION",
+              "CLAUDE_CODE_DESKTOP_APP_VERSION",
+              "CLAUDE_CODE_DISABLE_CRON",
+              "CLAUDE_CODE_DISABLE_TERMINAL_TITLE",
+              "CLAUDE_CODE_EAGER_FLUSH",
+              "CLAUDE_CODE_EMIT_STARTUP_TIMING",
+              "CLAUDE_CODE_EMIT_TOOL_USE_SUMMARIES",
+              "CLAUDE_CODE_ENABLE_ASK_USER_QUESTION_TOOL",
+              "CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_EXECPATH",
+              "CLAUDE_CODE_HOST_SESSION_ID",
+              "CLAUDE_CODE_HOST_SHORT_TEMP_DIRS",
+              "CLAUDE_CODE_MESSAGING_SOCKET",
+              "CLAUDE_CODE_MESSAGING_TOKEN",
+              "CLAUDE_CODE_OAUTH_SCOPES",
+              "CLAUDE_CODE_ORGANIZATION_UUID",
+              "CLAUDE_CODE_REPORT_FINDINGS",
+              "CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH",
+              "CLAUDE_CODE_SESSION_ATTENDED",
+              "CLAUDE_CODE_SESSION_ID",
+              "CLAUDE_CODE_SIMPLE",
+              "CLAUDE_CODE_STARTUP_FAILURE_RESULTS",
+              "CLAUDE_CODE_TERMINAL_MCP_TOOLS",
+              "CLAUDE_CODE_USER_EMAIL",
+              "CLAUDE_EFFORT",
+              "CLAUDE_PID",
+              "CLAUDE_PLUGIN_DATA",
+              "CLAUDE_PREVIEW_CLASSIFIER_FLOOR",
+              "CODEX_COMPANION_SESSION_ID",
+              "CODEX_COMPANION_TRANSCRIPT_PATH",
+              "COMMAND_MODE"
+            ],
+            "python_has_dopemux": false,
+            "keychain_absent_exit": 44,
+            "keychain_read_exit": 0,
+            "keychain_read_bytes": 24,
+            "entry_env_reaches_child": true
+          }
+        },
+        "live_session": {
+          "bucket": "NOT_RUN",
+          "detail": "Model \"gpt-5-mini\" from --model flag is not available. No model call; the one retry was not run."
+        }
+      },
+      "settings_env_reaches_mcp": "NOT_RUN",
+      "startup_failure": "UNKNOWN: only interactive starts ran.",
+      "hooks": {
+        "bucket": "NOT_RUN",
+        "fires": false,
+        "events": {},
+        "block_convention": "NOT_RUN: no tool call happened; .github/hooks/w0.json logged no event at interactive start. RETRY 2026-11-11 (L04, named cause: model flag rejected; account default model used): live session exit 0 in 10.4 s; the MCP tool was called (shown as 'probe_ping (MCP: w0-probe)') and COPILOT_AGENT_SESSION_ID reached the MCP child; edits went through one shell call. FAIL for hooks: .github/hooks/w0.json logged NO event in the live session, so nothing blocked and blocked.txt was written. Cause UNKNOWN; its docs say repository hooks require workspace admission (trust), which the temporary project did not have. Retry spent.",
+        "edit_tool_observed": "NOT_RUN",
+        "fixtures": [],
+        "not_captured": "a failed tool call (PostToolUseFailure) was not captured for any runner"
+      },
+      "class": "marker",
+      "class_reason": "COPILOT_AGENT_SESSION_ID, COPILOT_CLI_BINARY_VERSION, COPILOT_LOADER_PID and COPILOT_CLI_RESOLVED_DIST_DIR reach its MCP child and no other runner's child had them. Based on interactive starts only (--additional-mcp-config); its live session did not run. Keychain read works."
+    }
+  },
+  "w0b": {
+    "captured": "2026-11-10 UTC",
+    "raw_evidence": "outside the repository (packet L08)",
+    "isolation": "home MCP servers switched off per run (operator ruling); a refusing `docker` first on PATH; 3 attempts logged, all OpenCode's, 0 containers started",
+    "keychain": "every MCP child that started: absent lookup exit 44, read exit 0, 24 bytes; no prompt reported"
+  }
+}

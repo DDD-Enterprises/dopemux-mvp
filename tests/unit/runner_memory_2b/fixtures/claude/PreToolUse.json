@@ -1,0 +1,22 @@
+{
+  "event": "PreToolUse",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_id": "<ID>",
+    "tool_input": {
+      "max_results": 1,
+      "query": "select:mcp__w0-probe__probe_ping"
+    },
+    "tool_name": "ToolSearch",
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

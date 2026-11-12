@@ -1,0 +1,16 @@
+{
+  "event": "Stop",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hook_event_name": "Stop",
+    "last_assistant_message": "done",
+    "model": "gpt-5.6-luna",
+    "permission_mode": "bypassPermissions",
+    "session_id": "<ID>",
+    "stop_hook_active": false,
+    "transcript_path": "<HOME>/.codex/<SESSION_PATH>.jsonl",
+    "turn_id": "<ID>"
+  },
+  "runner": "codex"
+}
