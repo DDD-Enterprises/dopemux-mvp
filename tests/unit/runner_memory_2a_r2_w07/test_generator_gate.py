@@ -492,7 +492,9 @@ def test_should_list_the_memory_gate_in_generate_help():
 # rendered entries
 # --------------------------------------------------------------------------
 
-BRIDGE_ARGS = ["-m", "dopemux.mcp.http_stdio_bridge"]
+# Wave 2B (plan Task 4, row C5): every memory bridge entry is `sh -c <launch string>`;
+# the bridge arguments follow the launcher's argv[0] name.
+BRIDGE_ARGS = ["-c", mcp_commands.MEMORY_BRIDGE_LAUNCH, "dopemux-run"]
 
 
 def test_should_render_the_codex_entries_through_the_stdio_route():
@@ -504,11 +506,11 @@ def test_should_render_the_codex_entries_through_the_stdio_route():
 
     assert servers == {
         "conport": {
-            "command": "python",
+            "command": "sh",
             "args": [*BRIDGE_ARGS, "--server", "conport", "--principal", "runner:codex"],
         },
         "dope-memory": {
-            "command": "python",
+            "command": "sh",
             "args": [*BRIDGE_ARGS, "--server", "dope-memory", "--principal", "runner:codex"],
         },
     }
@@ -593,7 +595,7 @@ def test_should_render_the_claude_code_bridge_entry_through_its_own_function():
     for name in ("conport", "dope-memory"):
         entry = mcp_commands._render_claude_memory_bridge_entry(name, catalog["servers"][name])
         assert entry["type"] == "stdio"
-        assert entry["command"] == "python"
+        assert entry["command"] == "sh"
         assert entry["args"] == [*BRIDGE_ARGS, "--server", name, "--principal", "runner:claude"]
         assert entry["description"] == catalog["servers"][name]["description"]
         assert "url" not in entry
@@ -640,6 +642,7 @@ def test_should_render_entries_the_real_bridge_parser_accepts():
     }
 
     for name, entry in local.items():
+        assert entry["args"][: len(BRIDGE_ARGS)] == BRIDGE_ARGS
         parsed = parser.parse_args(entry["args"][len(BRIDGE_ARGS):])
         assert parsed.server == name
         assert parsed.principal == "runner:claude"
@@ -649,7 +652,7 @@ def test_should_cover_exactly_the_servers_the_bridge_has_profiles_for():
     assert set(mcp_commands.MEMORY_BRIDGE_SERVERS) == set(http_stdio_bridge.PROFILES)
 
 
-def test_should_use_the_interpreter_the_legacy_bridge_mode_uses():
+def test_should_never_use_python_from_path_for_a_memory_bridge_entry():
     from dopemux.config.manager import ConfigManager
     from dopemux.mcp.registry import MCPServerDefinition
     from unittest.mock import Mock
@@ -667,10 +670,23 @@ def test_should_use_the_interpreter_the_legacy_bridge_mode_uses():
 
     catalog = _real_catalog()
     claude_entry = mcp_commands._render_claude_memory_bridge_entry("conport", catalog["servers"]["conport"])
-    codex_command, _args = mcp_commands._memory_bridge_command("conport", "runner:codex")
 
-    assert claude_entry["command"] == legacy["command"]
-    assert codex_command == legacy["command"]
+    codex_command, codex_args = mcp_commands._memory_bridge_command("conport", "runner:codex")
+    no_principal = mcp_commands._memory_bridge_command("conport", None)
+
+    # the legacy --base-url entry is unchanged
+    assert legacy["command"] == "python"
+    assert legacy["args"] == ["-m", "dopemux.mcp.http_stdio_bridge", "--base-url", "http://localhost:8888"]
+    # no memory bridge entry runs `python` from PATH
+    assert claude_entry["command"] == "sh"
+    assert codex_command == "sh"
+    assert no_principal[0] == "sh"
+    for args in (claude_entry["args"], codex_args, no_principal[1]):
+        assert args[:3] == BRIDGE_ARGS
+        assert "python" not in args
+    # `--principal` appears exactly when one is given
+    assert "--principal" not in no_principal[1]
+    assert codex_args[-2:] == ["--principal", "runner:codex"]
 
 
 # --------------------------------------------------------------------------

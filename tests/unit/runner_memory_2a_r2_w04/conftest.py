@@ -18,9 +18,20 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
+from dopemux.auth.runners import RUNNERS
 from dopemux.mcp import http_stdio_bridge as bridge
 
 SESSION_ID = "fake-session-1"
+
+
+@pytest.fixture(autouse=True)
+def _clear_runner_markers(monkeypatch):
+    """The bridge reads runner markers from the environment (W04); a runner that
+    runs these tests (Claude Code exports CLAUDECODE) must not change the principal."""
+    for spec in RUNNERS.values():
+        for name, _required in spec.markers:
+            monkeypatch.delenv(name, raising=False)
+
 
 # What the fake server advertises in tools/list. Schemas decide which ids the
 # bridge may fill; the bridge must never carry its own list of tool names.

@@ -357,7 +357,6 @@ def test_should_still_render_the_config_generator_command(tmp_path):
     "argv",
     [
         [],
-        ["--server", "dope-memory"],  # no principal
         ["--principal", "runner:codex"],  # no server
         ["--base-url", "http://x", "--server", "dope-memory", "--principal", "runner:codex"],
         ["--server", "orchestrator", "--principal", "runner:codex"],  # not a Wave 2A profile

@@ -630,20 +630,31 @@ def _port_is_free(port: int, host: str = "127.0.0.1") -> bool:
 # In Wave 2A only the Codex config uses it by default; Claude Code's bridge
 # entry (`_render_claude_memory_bridge_entry`) exists but is not wired in.
 #
-# The interpreter is the bare name `python`, the same choice the legacy
-# `--base-url` entries make (config/manager.py): a fixed string keeps the
-# generated files, the Codex parity gate and `ensure` drift detection
-# independent of which interpreter ran the generator.
+# The command is `sh -c <launch string>`: the string asks git for the checkout
+# root and runs `scripts/runner/dopemux-run.sh`, which picks the checkout's own
+# interpreter (never `python` from PATH) and fails closed with a message naming
+# the fix. The string is a constant with nothing interpolated, so the generated
+# files, the Codex parity gate and `ensure` drift detection stay independent of
+# which interpreter ran the generator.
 MEMORY_BRIDGE_SERVERS: Tuple[str, ...] = ("conport", "dope-memory")
-MEMORY_BRIDGE_PYTHON = "python"
-MEMORY_BRIDGE_MODULE = "dopemux.mcp.http_stdio_bridge"
+MEMORY_BRIDGE_LAUNCH = (
+    'exec "$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh" '
+    '--fail-closed -- -m dopemux.mcp.http_stdio_bridge "$@"'
+)
 CLAUDE_MEMORY_PRINCIPAL = "runner:claude"
 CODEX_MEMORY_PRINCIPAL = "runner:codex"
 
 
-def _memory_bridge_command(server: str, principal: str) -> Tuple[str, List[str]]:
-    """`(command, args)` that start the stdio route for one memory server."""
-    return MEMORY_BRIDGE_PYTHON, ["-m", MEMORY_BRIDGE_MODULE, "--server", server, "--principal", principal]
+def _memory_bridge_command(server: str, principal: Optional[str]) -> Tuple[str, List[str]]:
+    """`(command, args)` that start the stdio route for one memory server.
+
+    `--principal` is left out when `principal` is None: a shared file's entry
+    names no runner, and the bridge reads the runner's marker instead.
+    """
+    args = ["-c", MEMORY_BRIDGE_LAUNCH, "dopemux-run", "--server", server]
+    if principal is not None:
+        args += ["--principal", principal]
+    return "sh", args
 
 
 def _render_claude_memory_bridge_entry(name: str, spec: Dict[str, Any]) -> Dict[str, Any]:
