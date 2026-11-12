@@ -19,6 +19,9 @@ PRINCIPAL_RE = re.compile(r"^(runner|internal):[a-z0-9][a-z0-9_.-]{0,63}\Z")
 KNOWN_PRINCIPALS = (
     "runner:claude",
     "runner:codex",
+    "runner:grok",
+    "runner:commandcode",
+    "runner:copilot",
     "internal:hooks",
     "internal:cli",
     "internal:wma",

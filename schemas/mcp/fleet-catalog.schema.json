@@ -265,6 +265,12 @@
                 },
                 "chatgpt": {
                   "$ref": "#/$defs/agentExposure"
+                },
+                "grok": {
+                  "$ref": "#/$defs/agentExposure"
+                },
+                "commandcode": {
+                  "$ref": "#/$defs/agentExposure"
                 }
               }
             }

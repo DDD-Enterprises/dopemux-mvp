@@ -425,7 +425,11 @@ LIVE_LOG*.txt
 .antigravitycli/
 
 # Local AI tool workspaces (not repo state)
-.grok/
+.grok/*
+!.grok/config.toml
+!.grok/hooks/
+.grok/hooks/*
+!.grok/hooks/dopemux.json
 .workpack/
 
 # Local DB/service backups

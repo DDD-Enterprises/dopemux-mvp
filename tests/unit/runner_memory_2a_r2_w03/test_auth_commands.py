@@ -44,7 +44,7 @@ def test_should_print_dry_run_plan_and_change_nothing_by_default(env):
 
 
 def test_should_note_unknown_principal_in_dry_run(env):
-    result = run("issue", "runner:grok")
+    result = run("issue", "runner:agy")
     assert result.exit_code == 0
     assert "not in the known 2A principal list" in result.output
     known = run("issue", "runner:codex")

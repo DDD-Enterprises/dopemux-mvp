@@ -34,6 +34,7 @@ import click
 import yaml
 
 from ..auth import AuthError, get_token
+from ..auth import runners as _runners
 from ..coldstart.network import ensure_docker_networks
 from ..console import console
 from ..mcp.project_identity import ProjectIdentityError, resolve_project_identity
@@ -1003,7 +1004,7 @@ class GateCheck:
 
 
 @dataclass(frozen=True)
-class CodexMemoryGate:
+class RunnerMemoryGate:
     """Outcome of every gate check; carries messages only, never a token."""
 
     checks: Tuple[GateCheck, ...]
@@ -1122,17 +1123,51 @@ def _check_runner_token(principal: str) -> GateCheck:
     return GateCheck(name, True, f"gate check 2 (runner token) {principal}: present")
 
 
-def evaluate_codex_memory_gate(
-    repo_path: Path,
-    principal: str = CODEX_MEMORY_PRINCIPAL,
-) -> CodexMemoryGate:
-    """Run every gate check for the checkout at `repo_path`; never raises for a failed check."""
+# Wave 2A name, kept so its callers and tests stay as they are.
+CodexMemoryGate = RunnerMemoryGate
+
+
+def _check_principal_isolation(spec: "_runners.RunnerSpec") -> GateCheck:
+    """A runner the bridge cannot tell apart from another must not be released."""
+    name = f"principal-isolation:{spec.name}"
+    prefix = f"gate check 3 (principal isolation) {spec.name}"
+    if spec.isolation == "blocked":
+        return GateCheck(
+            name,
+            False,
+            f"{prefix}: no safe way to attribute this runner's writes to {spec.principal}",
+        )
+    return GateCheck(name, True, f"{prefix}: {spec.isolation}")
+
+
+def evaluate_runner_memory_gate(repo_path: Path, runner: str) -> RunnerMemoryGate:
+    """Run every gate check for `runner` in the checkout at `repo_path`.
+
+    Never raises for a failed check. A runner with no entry in the runner table
+    fails the isolation check and reads no token.
+    """
+    spec = _runners.RUNNERS.get(runner)
+    if spec is None:
+        return RunnerMemoryGate(
+            (
+                GateCheck(
+                    f"principal-isolation:{runner}",
+                    False,
+                    f"gate check 3 (principal isolation) {runner}: no runner table entry",
+                ),
+            )
+        )
     checks = [
         _check_memory_server_health(repo_path, server, port_key, extra)
         for server, port_key, extra in _MEMORY_HEALTH_TARGETS
     ]
-    checks.append(_check_runner_token(principal))
-    return CodexMemoryGate(tuple(checks))
+    checks.append(_check_runner_token(spec.principal))
+    checks.append(_check_principal_isolation(spec))
+    return RunnerMemoryGate(tuple(checks))
+
+
+def evaluate_codex_memory_gate(repo_path: Path) -> RunnerMemoryGate:
+    return evaluate_runner_memory_gate(repo_path, "codex")
 
 
 # ---------------------------------------------------------------------------
