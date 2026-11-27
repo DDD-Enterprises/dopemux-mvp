@@ -37,10 +37,22 @@ def _cache_path(project_root: Path) -> Path:
     return project_root / ".claude" / _CACHE_FILENAME
 
 
-def _load_cache(project_root: Path) -> dict | None:
-    """Return cached health dict if < 15 min old, else None."""
+def _config_key(project_root: Path, config_path: Path | None) -> str:
+    """Cache key for the config a health line was read from ("" is ``.mcp.json``)."""
+    if config_path is None:
+        return ""
+    try:
+        return Path(config_path).resolve().relative_to(Path(project_root).resolve()).as_posix()
+    except (OSError, ValueError):
+        return str(config_path)
+
+
+def _load_cache(project_root: Path, config_key: str = "") -> dict | None:
+    """Return cached health dict if < 15 min old and read from the same config, else None."""
     try:
         data = json.loads(_cache_path(project_root).read_text())
+        if data.get("config", "") != config_key:
+            return None
         ts = data.get("written_at", "")
         if ts:
             age_min = (
@@ -105,18 +117,40 @@ def _count_leaked_containers() -> int | None:
         return None
 
 
-def _probe_servers(project_root: Path) -> dict:
-    """Probe declared .mcp.json servers; return health dict."""
-    mcp_file = project_root / ".mcp.json"
+def _declared_servers(mcp_file: Path) -> dict:
+    """Servers a runner's own MCP file declares, as ``{name: {type, url}}``.
+
+    ``.mcp.json`` style files carry ``mcpServers``; a ``.toml`` file (Codex, Grok)
+    carries ``[mcp_servers.<name>]`` tables, where an entry with a ``url`` is
+    http and any other entry is stdio. Returns {} for anything unreadable.
+    """
+    if mcp_file.suffix == ".toml":
+        import tomllib
+
+        tables = tomllib.loads(mcp_file.read_text()).get("mcp_servers", {})
+        servers: dict = {}
+        for name, entry in tables.items():
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("url"):
+                servers[name] = {"type": entry.get("type") or "http", "url": str(entry["url"])}
+            else:
+                servers[name] = {"type": "stdio"}
+        return servers
+    return json.loads(mcp_file.read_text()).get("mcpServers", {})
+
+
+def _probe_servers(project_root: Path, config_path: Path | None = None) -> dict:
+    """Probe the servers declared in ``config_path`` (default ``.mcp.json``); return health dict."""
+    mcp_file = Path(config_path) if config_path is not None else project_root / ".mcp.json"
     if not mcp_file.exists():
         return {}
 
     try:
-        config = json.loads(mcp_file.read_text())
+        servers = _declared_servers(mcp_file)
     except Exception:
         return {}
 
-    servers = config.get("mcpServers", {})
     results: dict[str, dict] = {}
     for name, entry in servers.items():
         transport = entry.get("type", "")
@@ -132,18 +166,21 @@ def _probe_servers(project_root: Path) -> dict:
     return results
 
 
-def emit_mcp_health(project_root: Path) -> str | None:
+def emit_mcp_health(project_root: Path, config_path: Path | None = None) -> str | None:
     """Return a compact health line for SessionStart injection, or None.
 
-    Uses cache when < 15 min old. Never raises; returns None on any failure.
+    ``config_path`` is the runner's own MCP file; ``None`` reads ``.mcp.json``.
+    Uses cache when < 15 min old and read from the same file. Never raises;
+    returns None on any failure.
     """
     try:
-        cached = _load_cache(project_root)
+        key = _config_key(project_root, config_path)
+        cached = _load_cache(project_root, key)
         if cached:
             return _format_health(cached, project_root)
 
-        health: dict = {}
-        health["servers"] = _probe_servers(project_root)
+        health: dict = {"config": key}
+        health["servers"] = _probe_servers(project_root, config_path)
         health["leaked_containers"] = _count_leaked_containers()
 
         _save_cache(project_root, health)

@@ -140,8 +140,13 @@ def _emit_activity_event(
     tool_name: Optional[str] = None,
     session_id: Optional[str] = None,
     project_root: Optional[Path] = None,
+    runner: str = "claude",
 ) -> bool:
     """Emit a content-free native hook activity event to Redis Streams.
+
+    ``runner`` names the runner whose hook fired (Wave 2B shared hook core). It is
+    written into ``data`` only for a runner other than Claude Code, so Claude Code's
+    payload keys stay exactly as they were.
 
     Low-signal heartbeat pings (this event class is content-free by design)
     are coalesced per session via ``activity_ratelimit`` (MCPINT-FND-HYG-007 /
@@ -152,9 +157,10 @@ def _emit_activity_event(
     if not _native_hook_activity_events_enabled():
         return False
 
-    heartbeat_key = ":".join(
-        [NATIVE_HOOK_ACTIVITY_EVENT_TYPE, hook_event_name, status, tool_name or ""]
-    )
+    heartbeat_parts = [NATIVE_HOOK_ACTIVITY_EVENT_TYPE, hook_event_name, status, tool_name or ""]
+    if runner != "claude":
+        heartbeat_parts.append(runner)
+    heartbeat_key = ":".join(heartbeat_parts)
     if not should_emit_heartbeat(
         heartbeat_key,
         session_id=session_id,
@@ -171,6 +177,8 @@ def _emit_activity_event(
         }
         if tool_name:
             data["tool_name"] = tool_name
+        if runner != "claude":
+            data["runner"] = runner
 
         client.xadd(
             os.environ.get("DOPEMUX_ACTIVITY_EVENT_STREAM", DEFAULT_ACTIVITY_STREAM),

@@ -1,0 +1,54 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner grok --event SessionStart"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner grok --event PreToolUse"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner grok --event PostToolUse"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner grok --event PostToolUseFailure"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner grok --event Stop"
+          }
+        ]
+      }
+    ]
+  }
+}

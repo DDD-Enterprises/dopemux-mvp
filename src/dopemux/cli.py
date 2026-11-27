@@ -3341,6 +3341,10 @@ from .commands.auth_commands import auth  # noqa: E402
 
 cli.add_command(auth)
 
+from .commands.runner_hooks_commands import runner_hooks  # noqa: E402
+
+cli.add_command(runner_hooks)
+
 
 # ============================================================
 # Commands extracted back from submodules (use @cli.command)
