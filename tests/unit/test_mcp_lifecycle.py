@@ -686,6 +686,8 @@ def _eventbus_start(
     dry_run=False,
     operation="start",
     retain_running_after_stop=False,
+    hold_instance_lock=True,
+    services=None,
 ):
     repo = _fixture_repo(tmp_path)
     with (repo / ".envrc.dopemux-mcp").open("a") as stream:
@@ -745,9 +747,10 @@ def _eventbus_start(
         result = run_lifecycle(
             operation,
             repo=repo,
-            services=["dope-memory"],
+            services=services or ["dope-memory"],
             catalog=_catalog(),
             dry_run=dry_run,
+            hold_instance_lock=hold_instance_lock,
             registry_path=reg,
             docker_runner=snapshot,
             cmd_runner=commands,
@@ -885,41 +888,172 @@ def test_eventbus_restart_does_not_hide_a_still_running_mismatch(tmp_path):
     assert "DOPE_MEMORY_EVENTBUS_RESTART_REQUIRED" in _codes(result.blocking_findings)
 
 
-@pytest.mark.parametrize("replacement", ["true", "invalid"])
-def test_eventbus_changed_while_waiting_for_instance_lock_blocks(
-    tmp_path, monkeypatch, replacement
-):
+def _change_eventbus_after_preflight(monkeypatch, replacement, boundary):
+    """Change only the temporary target envrc at the specified execution boundary."""
     import contextlib
+
     from dopemux.mcp import lifecycle
 
-    envrc_paths = []
+    paths = []
     read_mode = dr.read_dope_memory_eventbus_mode
 
     def read(path):
-        envrc_paths.append(path)
+        paths.append(path)
         return read_mode(path)
 
-    @contextlib.contextmanager
-    def lock(path):
-        text = (
-            envrc_paths[0]
-            .read_text()
-            .replace(
-                "DOPE_MEMORY_EVENTBUS_ENABLED=false",
-                f"DOPE_MEMORY_EVENTBUS_ENABLED={replacement}",
+    def change():
+        path = paths[0]
+        if replacement in {"missing", "unreadable"}:
+            path.unlink()
+            if replacement == "unreadable":
+                # A directory deterministically raises OSError on read, even as root.
+                path.mkdir()
+        else:
+            path.write_text(
+                path.read_text().replace(
+                    "DOPE_MEMORY_EVENTBUS_ENABLED=false",
+                    f"DOPE_MEMORY_EVENTBUS_ENABLED={replacement}",
+                )
             )
-        )
-        envrc_paths[0].write_text(text)
-        yield
 
     monkeypatch.setattr(dr, "read_dope_memory_eventbus_mode", read)
-    monkeypatch.setattr(lifecycle, "instance_lock", lock)
+    if boundary == "lock_wait":
+        original_lock = lifecycle.instance_lock
+
+        @contextlib.contextmanager
+        def lock(path):
+            with original_lock(path):
+                change()
+                yield
+
+        monkeypatch.setattr(lifecycle, "instance_lock", lock)
+    elif boundary == "prebuild":
+        original_prebuild = lifecycle._prebuild_images
+
+        def prebuild(*args, **kwargs):
+            result = original_prebuild(*args, **kwargs)
+            change()
+            return result
+
+        monkeypatch.setattr(lifecycle, "_prebuild_images", prebuild)
+    elif boundary == "post_stop":
+        original_stop = lifecycle._stop_services
+
+        def stop(**kwargs):
+            result = original_stop(**kwargs)
+            change()
+            return result
+
+        monkeypatch.setattr(lifecycle, "_stop_services", stop)
+    else:
+        assert boundary == "caller_held"
+        original_facts = lifecycle._mutable_facts
+
+        def no_lock(*args, **kwargs):
+            raise AssertionError("caller-held path must not reacquire launch.lock")
+
+        monkeypatch.setattr(lifecycle, "instance_lock", no_lock)
+
+        def facts(*args, **kwargs):
+            result = original_facts(*args, **kwargs)
+            change()
+            return result
+
+        monkeypatch.setattr(lifecycle, "_mutable_facts", facts)
+
+
+@pytest.mark.parametrize("operation", ["start", "restart"])
+@pytest.mark.parametrize("boundary", ["lock_wait", "prebuild", "caller_held"])
+@pytest.mark.parametrize("replacement", ["true", "invalid", "missing", "unreadable"])
+def test_eventbus_stale_intent_blocks_before_service_mutation(
+    tmp_path, monkeypatch, operation, boundary, replacement
+):
+    _change_eventbus_after_preflight(monkeypatch, replacement, boundary)
     result, runner, _, _ = _eventbus_start(
-        tmp_path, "export DOPE_MEMORY_EVENTBUS_ENABLED=false\n"
+        tmp_path,
+        "export DOPE_MEMORY_EVENTBUS_ENABLED=false\n",
+        running_mode="false",
+        operation=operation,
+        hold_instance_lock=boundary != "caller_held",
+    )
+    assert result.exit_code == 1
+    assert result.operation == operation
+    assert "DOPE_MEMORY_EVENTBUS_CHANGED" in _codes(result.blocking_findings)
+    assert _svc(result, "dope-memory")["action"] == "blocked"
+    assert not any(call["cmd"][:2] == ["docker", "stop"] for call in runner.calls)
+    assert not any(call["kind"] == "up" for call in runner.calls)
+
+
+@pytest.mark.parametrize("replacement", ["true", "invalid", "missing", "unreadable"])
+def test_eventbus_changed_after_restart_stop_still_blocks_start(
+    tmp_path, monkeypatch, replacement
+):
+    _change_eventbus_after_preflight(monkeypatch, replacement, "post_stop")
+    result, runner, _, _ = _eventbus_start(
+        tmp_path,
+        "export DOPE_MEMORY_EVENTBUS_ENABLED=false\n",
+        running_mode="false",
+        operation="restart",
     )
     assert result.exit_code == 1
     assert "DOPE_MEMORY_EVENTBUS_CHANGED" in _codes(result.blocking_findings)
+    assert any(call["cmd"][:2] == ["docker", "stop"] for call in runner.calls)
     assert not any(call["kind"] == "up" for call in runner.calls)
+
+
+@pytest.mark.parametrize("case", ["was_running", "not_running", "stop_failed"])
+@pytest.mark.parametrize("replacement", ["true", "invalid", "missing", "unreadable"])
+def test_eventbus_stale_restart_restores_only_stopped_orchestrator_outside_lock(
+    tmp_path, monkeypatch, case, replacement
+):
+    from dopemux.mcp import lifecycle
+
+    events = _lock_spies(monkeypatch)
+    real_stop = lifecycle._stop_services
+
+    def stop(**kw):
+        if kw["selected"] != [TO]:
+            return real_stop(**kw)
+        events.append(("stop", [TO], 0))
+        actions = {
+            "was_running": ["stopped"],
+            "not_running": ["already_stopped"],
+            "stop_failed": ["stopped", "failed"],
+        }[case]
+        return lifecycle.LifecycleResult(
+            schema_version=lifecycle.SCHEMA_VERSION,
+            operation="stop",
+            dry_run=False,
+            status="FAIL" if case == "stop_failed" else "PASS",
+            project_identity={},
+            exit_code=1 if case == "stop_failed" else 0,
+            services=[
+                {"service": TO, "action": action, "commands": []}
+                for action in actions
+            ],
+        )
+
+    monkeypatch.setattr(lifecycle, "_stop_services", stop)
+    _change_eventbus_after_preflight(monkeypatch, replacement, "lock_wait")
+    result, runner, _, _ = _eventbus_start(
+        tmp_path,
+        "export DOPE_MEMORY_EVENTBUS_ENABLED=false\n",
+        running_mode="false",
+        operation="restart",
+        services=["dope-memory", TO],
+    )
+    assert result.exit_code == 1
+    assert "DOPE_MEMORY_EVENTBUS_CHANGED" in _codes(result.blocking_findings)
+    assert _svc(result, "dope-memory")["action"] == "blocked"
+    assert not any(call["cmd"][:2] == ["docker", "stop"] for call in runner.calls)
+    parts = [event for event in events if event[0] in {"stop", "start"}]
+    if case == "was_running":
+        assert parts == [("stop", [TO], 0), ("start", [TO], 0)]
+        assert _svc(result, TO)["action"] == "started"
+        assert events.index(("instance-released",)) < events.index(("start", [TO], 0))
+    else:
+        assert parts == [("stop", [TO], 0)]
+        assert not any(call["kind"] == "up" for call in runner.calls)
 
 
 @pytest.mark.parametrize(

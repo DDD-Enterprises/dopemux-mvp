@@ -2053,6 +2053,10 @@ def run_lifecycle(
         with worktree_lock:
             blocked, fresh = facts_under_lock()
             if blocked is None:
+                blocked = _eventbus_intent_blocked_result(
+                    op, selected=selected, **{**start_kw, **fresh}
+                )
+            if blocked is None:
                 stops.append(
                     _stop_services(selected=inside, **{**restart_stop_kw, **fresh})
                 )
@@ -2506,6 +2510,51 @@ def _prebuild_images(
     return steps
 
 
+def _eventbus_intent_blocked_result(
+    operation: str, **kw: Any
+) -> Optional[LifecycleResult]:
+    """Reject stale target ingestion intent at a caller-held execution boundary.
+
+    Restart calls this before stopping services, then start checks again before
+    applying the plan. No lock is acquired here: the caller owns launch.lock when
+    required, and task-orchestrator's reserved lock must remain outside it.
+    """
+    if "dope-memory" not in kw["selected"]:
+        return None
+    try:
+        changed = (
+            dr.read_dope_memory_eventbus_mode(kw["target"] / ENVRC_FILENAME)
+            is not kw.get("dope_memory_eventbus_enabled")
+        )
+    except (OSError, UnicodeError, ValueError):
+        changed = True
+    if not changed:
+        return None
+    return _blocked_result(
+        operation,
+        dry_run=kw["dry_run"],
+        selected=kw["selected"],
+        blocking=[
+            {
+                "code": "DOPE_MEMORY_EVENTBUS_CHANGED",
+                "severity": "FAIL",
+                "service": "dope-memory",
+                "message": (
+                    "Target dope-memory ingestion setting changed or became unreadable "
+                    "after preflight; no start applied. Review target envrc and rerun explicitly."
+                ),
+            }
+        ],
+        warnings=[],
+        container_names=kw["container_names"],
+        labels_by_service=kw["labels_by_service"],
+        ports=kw["ports"],
+        catalog=kw["catalog"],
+        identity_dict=kw["identity_dict"],
+        reg_path=kw["reg_path"],
+    )
+
+
 def _start_services(**kw: Any) -> LifecycleResult:
     selected: List[str] = kw["selected"]
     identity = kw["identity"]
@@ -2535,41 +2584,9 @@ def _start_services(**kw: Any) -> LifecycleResult:
     prebuilt: Mapping[str, _ImageStep] = kw.get("prebuilt") or {}
     eventbus_mode: Optional[bool] = kw.get("dope_memory_eventbus_enabled")
 
-    if "dope-memory" in selected:
-        # Re-read at the execution boundary under the caller's instance lock.
-        # Config may have changed while waiting or pre-building; do not apply
-        # the stale plan or report already_running against stale intent.
-        try:
-            eventbus_changed = (
-                dr.read_dope_memory_eventbus_mode(target / ENVRC_FILENAME)
-                is not eventbus_mode
-            )
-        except (OSError, UnicodeError, ValueError):
-            eventbus_changed = True
-        if eventbus_changed:
-            return _blocked_result(
-                "start",
-                dry_run=dry_run,
-                selected=selected,
-                blocking=[
-                    {
-                        "code": "DOPE_MEMORY_EVENTBUS_CHANGED",
-                        "severity": "FAIL",
-                        "service": "dope-memory",
-                        "message": (
-                            "Target dope-memory ingestion setting changed or became unreadable "
-                            "after preflight; no start applied. Review target envrc and rerun explicitly."
-                        ),
-                    }
-                ],
-                warnings=[],
-                container_names=container_names,
-                labels_by_service=labels_by_service,
-                ports=ports,
-                catalog=catalog,
-                identity_dict=identity_dict,
-                reg_path=reg_path,
-            )
+    blocked = _eventbus_intent_blocked_result("start", **kw)
+    if blocked is not None:
+        return blocked
 
     if (
         "dope-memory" in selected
