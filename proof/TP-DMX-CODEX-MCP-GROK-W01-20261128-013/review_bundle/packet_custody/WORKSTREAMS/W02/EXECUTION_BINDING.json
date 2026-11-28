@@ -1,0 +1,136 @@
+{
+  "schema_version": "dopemux.governed_execution.execution_binding.v2",
+  "packet_id": "TP-DMX-CODEX-MCP-GROK-W02-20261128-013",
+  "stage": "publication_finality",
+  "authority": "NONE",
+  "authority_refs": {
+    "task_packet_ref": "task-packets/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/WORKSTREAMS/W02/TASK_PACKET.json",
+    "operator_gate_refs": [
+      "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release."
+    ]
+  },
+  "policy_refs": {
+    "dcp_route_decision_ref": "NOT_RUN",
+    "dcp_status": "NOT_RUN",
+    "dcp_risk_class": "NOT_RUN",
+    "task_orchestrator_state_ref": "PENDING013ownadmission",
+    "universal_router_recommendation_ref": "NOT_RUN",
+    "audit_broker_certification_ref": "NOT_RUN",
+    "context_packet_ref": "NOT_RUN"
+  },
+  "delivery": {
+    "risk_lane": "L3"
+  },
+  "selection": {
+    "runner": "local-shell",
+    "runner_availability": "PROVEN",
+    "model": "NOT_REQUIRED",
+    "effort": "NOT_REQUIRED",
+    "connector": "local-cli",
+    "configured_identity": "NOT_REQUIRED",
+    "response_claimed_identity": "UNKNOWN",
+    "provider_attested_identity": "UNKNOWN",
+    "containment_evidence": [
+      "Exact scopedbranch/source hashes; no sourceedits; public-safe metadata only"
+    ]
+  },
+  "constraints": {
+    "allowed_actions": [
+      "read",
+      "validate",
+      "write_proof",
+      "commit_allowed_proof",
+      "sign_existing_key",
+      "push_branch",
+      "rerun_trusted_workflows",
+      "update_pr_description",
+      "resolve_corrected_review_thread"
+    ],
+    "forbidden_actions": [
+      "source_semantic_edits",
+      "merge",
+      "auto_merge",
+      "close",
+      "force_push",
+      "history_rewrite",
+      "service_mutation",
+      "credentials_or_permissions",
+      "copy_or_export_credentials",
+      "new_signer_or_key",
+      "trust_policy_changes",
+      "paid_API_fallback",
+      "credit_fallback",
+      "additional_audit_attempts",
+      "model_provider_substitution",
+      "security_release_authorization_comment",
+      "security_residual_risk_acceptance"
+    ],
+    "stop_conditions": [
+      "Source/control drift",
+      "No explicit passing final audit",
+      "Route/quota/permission/sandbox failure; no hidden retry",
+      "Unproven identity or credential exposure",
+      "Unknown hosted mutation outcome"
+    ],
+    "custody_constraints": [
+      "Source0daee and all prior frozencontrols/verdicts/attempts preserved; no source or original auth/config changes"
+    ],
+    "context_constraints": [
+      "No secrets or credentials; bounded relevant context only."
+    ]
+  },
+  "justification": {
+    "why_runner": "User explicitly selected Grok; installed first-party1.0.92 CLI, current model list and SuperGrok allowance observed. Publication remains deterministic.",
+    "why_model": "Current grok.com default grok-4.7 is listed and supports high; no API key. Explicit user route overrides prior Claude-only selection prospectively.",
+    "why_effort": "High is supported recommended effort for concurrency/security audit; deterministic publication uses none.",
+    "alternatives_considered": [
+      {
+        "route": "local-shell/NONE",
+        "disposition": "used for deterministic preparation",
+        "reason": "No model call for inventory/hashes/checks"
+      },
+      {
+        "route": "other model/provider",
+        "disposition": "forbidden",
+        "reason": "User authorized same-session Grok continuation only"
+      }
+    ],
+    "cost_latency_tradeoff": "Existing subscription route; exact billing UNKNOWN. One continuation max16turns/900s, no fallback.",
+    "evidence": [
+      "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release.",
+      "012color-neutral preflight all9checks0 and1329tests under forced-parent-color, source-write/semaphore denial"
+    ]
+  },
+  "audit": {
+    "effective_required": true,
+    "effective_requirement_sources": [
+      "delivery:L3"
+    ],
+    "upstream_obligations": [],
+    "selected_auditor_binding": "task-packets/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/WORKSTREAMS/W01/EXECUTION_BINDING.json"
+  },
+  "fallback": {
+    "allowed": false,
+    "trigger": "NOT_RUN",
+    "binding": {
+      "runner": "NOT_RUN",
+      "model": "NOT_RUN",
+      "effort": "NOT_RUN"
+    }
+  },
+  "macro_id": "MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013",
+  "runner_version": "UNKNOWN",
+  "effort_requested": "NOT_REQUIRED",
+  "effort_observed": "NOT_REQUIRED",
+  "auth_profile_ref": "Existing authenticated local tools; no credential export",
+  "network_posture": "First-party Grok only for one audit; no API/provider/credit fallback. Child network permitted only to allow bounded localhost test fixtures via fixed harness; no web/provider tools.",
+  "containment_posture": "Dedicated worktree, source allowlist, no credential/production/activation effects",
+  "fallback_outcome": {
+    "fallback_used": false,
+    "fallback_reason": "NOT_RUN"
+  },
+  "response_claimed_model": "UNKNOWN",
+  "provider_attested_model": "UNKNOWN",
+  "independence_class": "UNKNOWN",
+  "qualification_receipt_ref": "proof/MACRO-DMX-CODEX-MCP-GROK-CONT-20261128-012/COLOR_NEUTRAL_PREFLIGHT_RESULTS.json"
+}
