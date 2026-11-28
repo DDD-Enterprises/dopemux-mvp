@@ -1,0 +1,246 @@
+{
+  "tp_id": "TP-DMX-CODEX-MCP-GROK-W01-20261128-013",
+  "tp_path": "proof/TP-DMX-CODEX-MCP-GROK-W01-20261128-013/review_bundle/packet_custody/WORKSTREAMS/W01/TASK_PACKET.json",
+  "worktree_path": "LOCAL_RETAINED_NOT_PUBLISHED",
+  "branch": "fix/codex-mcp-repair-20261127",
+  "repo_identity": "PASS DDD-Enterprises/dopemux-mvp; dedicated retained worktree; original primary untouched",
+  "head_sha": "0daee07f0e3970d835f385b42d313135b9aa27af",
+  "commit_sha": "0daee07f0e3970d835f385b42d313135b9aa27af",
+  "routes": [
+    {
+      "runner": "grok-cli",
+      "model_requested": "grok-4.7",
+      "model_observed": [
+        "grok-4.7-build"
+      ],
+      "effort_requested": "high",
+      "effort_observed": "UNKNOWN",
+      "provider_attestation": "UNKNOWN",
+      "same_independent_session": "01a22298-692f-78f3-a9df-5c4d615b45f6"
+    }
+  ],
+  "slices": [
+    "One explicitly approved same-session final continuation",
+    "All9checks and1329tests independently PASS",
+    "F2 withdrawn by auditor based prior capturedANSI failure and sameassertion passing withcolor disabled; no rootverdict override",
+    "Original011NEEDS_SUPERVISOR and012FAIL preserved; F1LOW remains open"
+  ],
+  "files_changed": [
+    ".claude/hooks/mcp_health_probe.py",
+    "services/working-memory-assistant/mcp_http.py",
+    "services/working-memory-assistant/tests/test_mcp_sqlite_thread_affinity.py",
+    "src/dopemux/commands/mcp_commands.py",
+    "src/dopemux/mcp/bridge_runtime.py",
+    "src/dopemux/mcp/conport_tenant.py",
+    "src/dopemux/mcp/docker_runtime.py",
+    "src/dopemux/mcp/doctor.py",
+    "src/dopemux/mcp/http_stdio_bridge.py",
+    "src/dopemux/mcp/idle_retention.py",
+    "src/dopemux/mcp/launcher.py",
+    "src/dopemux/mcp/lifecycle.py",
+    "src/dopemux/mcp/reap.py",
+    "src/dopemux/mcp/stdio_proxy.py",
+    "tests/test_mcp_health_probe.py",
+    "tests/unit/runner_memory_2a_r2_w04/conftest.py",
+    "tests/unit/test_conport_existing_tenant.py",
+    "tests/unit/test_mcp_bridge_runtime.py",
+    "tests/unit/test_mcp_commands_lifecycle.py",
+    "tests/unit/test_mcp_idle_retention.py",
+    "tests/unit/test_mcp_lifecycle.py",
+    "tests/unit/test_mcp_runtime_launcher.py",
+    "tests/unit/test_mcp_stdio_proxy.py"
+  ],
+  "validations": [
+    {
+      "id": "subject-pin",
+      "command_or_method": "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/audit_subject_check.py",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "PASS exact source head, 23 source hashes, 2-file delta, full source patch and frozen control hashes; no staged/unstaged drift."
+    },
+    {
+      "id": "diff-check",
+      "command_or_method": "git diff --check 041934957233427fb9b94dfbcd6dc798f069401d 0daee07f0e3970d835f385b42d313135b9aa27af",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "Whitespace check completed with empty output."
+    },
+    {
+      "id": "macro-static",
+      "command_or_method": "ct validate-macro --file task-packets/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/MACRO_PACKET.json",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "{\"authority\": \"NONE\", \"errors\": [], \"status\": \"STATIC_VALID\"}"
+    },
+    {
+      "id": "change-contract",
+      "command_or_method": "scripts/governance/validate_change_contract.py --base 041934957233427fb9b94dfbcd6dc798f069401d --head 0daee07f0e3970d835f385b42d313135b9aa27af",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "status=PASS max_lane=L2 model_audit_required=True paths=44."
+    },
+    {
+      "id": "fatal-lint",
+      "command_or_method": "flake8 src/dopemux/mcp/lifecycle.py tests/unit/test_mcp_lifecycle.py --select=E9,F63,F7,F82 --jobs 1",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "Flake8 exited 0 with no diagnostic output."
+    },
+    {
+      "id": "pytest-targeted-mcp",
+      "command_or_method": "pytest frozen MCP targets including tests/unit/test_mcp_lifecycle.py and tests/unit/test_mcp_commands_catalog.py",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "1248 passed in 50.08s under NO_COLOR=1, TERM=dumb, TTY_COMPATIBLE=0, with FORCE_COLOR and CLICOLOR_FORCE removed."
+    },
+    {
+      "id": "pytest-memory",
+      "command_or_method": "pytest services/working-memory-assistant/tests/test_mcp_sqlite_thread_affinity.py and the other frozen memory targets",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "77 passed in 2.20s."
+    },
+    {
+      "id": "pytest-original-p2",
+      "command_or_method": "pytest proof/MACRO-DMX-CODEX-MCP-READY-20261128-009/W02/test_review_restart_reproducer.py",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "4 passed in 0.30s."
+    },
+    {
+      "id": "subject-recheck",
+      "command_or_method": "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/audit_subject_check.py trailing argv",
+      "exit_code": 0,
+      "bucket": "PASS",
+      "evidence": "Trailing pin repeated the exact head, 23 source hashes, 2-file delta, patch hash, and frozen control hashes."
+    }
+  ],
+  "codereview_status": "PASS_WITH_RISKS",
+  "precommit_status": "Source precommit PASS010/W02; exactsource unchanged; proof publication pending W02",
+  "audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "route": "grok-cli/grok-4.7/high requested; grok-4.7-build responseclaimed; observed effort/providerattestation UNKNOWN"
+  },
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1526; signed import and hosted CI pending; final-head security release not granted",
+  "residual_risks": [
+    "A writer that changes, removes, or makes the envrc unreadable after the pre-stop read and during _stop_services still causes Docker stop. The start re-read then refuses compose up, so dope-memory remains stopped.",
+    "Task-orchestrator stop runs before the under-lock re-read. A successful stop is started again after instance_lock is released. A failed orchestrator stop stays down.",
+    "After both re-reads match, compose applies the preflight boolean. A later writer can leave the envrc and the started container on different ingestion modes until a later guarded attach.",
+    "LOW F1 remains OPEN and unaccepted.",
+    "F2 to F6 are open and not accepted",
+    "005 low findings R005-L1 to L6 and older F2-F5 and A3/A4 remain open and unaccepted; they were not re-adjudicated",
+    "New tests use in-process ASGI transport, not a real server socket",
+    "Cancellation is tested only after a confirmed write, not during a transaction",
+    "Populated recap and reflection generation paths have no new coverage",
+    "Production lifespan does not close cached stores",
+    "enable() compare-then-replace is not atomic against a non-cooperating writer",
+    "Checkpoint-to-socket TOCTOU and dependence on the retained worktree and venv remain",
+    "The subject checker and freeze manifest are not themselves hash-pinned by the checker",
+    "ROLLOUT_PLAN.md step 7 or 8 wording still says 'in006' for the no-ConPort-write rule (cosmetic)"
+  ],
+  "unknowns": [
+    "Provider-attested model and observed reasoning effort UNKNOWN",
+    "Full repository integration/installer/live runtime revalidation NOT_RUN in013",
+    "Hosted CI and exact-head security release pending"
+  ],
+  "cleanup_status": "Runtime-dependent worktree retained; original auth unchanged, own temporary login reference removed; raw transcript/reasoning/account data not published",
+  "acceptance": "NOT_GRANTED",
+  "packet_id": "TP-DMX-CODEX-MCP-GROK-W01-20261128-013",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1526,
+  "generated_at": "2026-11-28T15:26:22.555546+00:00",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.7",
+    "invocation": "grok --model grok-4.7 --reasoning-effort high --resume 01a22298-692f-78f3-a9df-5c4d615b45f6 --sandbox dmx-mcp-audit-011 --no-memory --no-subagents --disable-web-search --tools read_file,run_terminal_cmd --permission-mode dontAsk --max-turns 16 --output-format streaming-json -p; frozen exact validation driver; no edit/web/MCP tools or fallback",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-CODEX-MCP-GROK-W01-20261128-013/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "LOW",
+        "title": "The stale-intent blocking message says no start was applied while a split restart can still start an already-stopped task-orchestrator outside the lock.",
+        "status": "OPEN",
+        "body": "src/dopemux/mcp/lifecycle.py:2542\nThe finding text is fixed in _eventbus_intent_blocked_result. After that result is kept, run_lifecycle at lines 2101-2108 calls _start_services for the outside orchestrator when a prior stop action is stopped and the stop part is not FAIL."
+      }
+    ],
+    "fixes_applied": [
+      "Auditor withdrew012F2 after checking captured ANSI failure and independently passing sameassertion with terminal-neutral output; no source edit",
+      "All9requiredchecks independently rerun at unchanged source0daee07f0"
+    ],
+    "remaining_risks": [
+      "A writer that changes, removes, or makes the envrc unreadable after the pre-stop read and during _stop_services still causes Docker stop. The start re-read then refuses compose up, so dope-memory remains stopped.",
+      "Task-orchestrator stop runs before the under-lock re-read. A successful stop is started again after instance_lock is released. A failed orchestrator stop stays down.",
+      "After both re-reads match, compose applies the preflight boolean. A later writer can leave the envrc and the started container on different ingestion modes until a later guarded attach.",
+      "LOW F1 remains OPEN and unaccepted.",
+      "F2 to F6 are open and not accepted",
+      "005 low findings R005-L1 to L6 and older F2-F5 and A3/A4 remain open and unaccepted; they were not re-adjudicated",
+      "New tests use in-process ASGI transport, not a real server socket",
+      "Cancellation is tested only after a confirmed write, not during a transaction",
+      "Populated recap and reflection generation paths have no new coverage",
+      "Production lifespan does not close cached stores",
+      "enable() compare-then-replace is not atomic against a non-cooperating writer",
+      "Checkpoint-to-socket TOCTOU and dependence on the retained worktree and venv remain",
+      "The subject checker and freeze manifest are not themselves hash-pinned by the checker",
+      "ROLLOUT_PLAN.md step 7 or 8 wording still says 'in006' for the no-ConPort-write rule (cosmetic)"
+    ],
+    "skip_reason": null
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "codex-subagent",
+      "model": "gpt-6.1-sol",
+      "model_family": "gpt",
+      "runtime_family": "codex"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.7",
+      "model_family": "grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  },
+  "audit_identity_evidence": {
+    "requested_model": "grok-4.7",
+    "response_claimed_models": [
+      "grok-4.7-build"
+    ],
+    "requested_effort": "high",
+    "observed_effort": "UNKNOWN",
+    "provider_attestation": "UNKNOWN",
+    "independence_basis": "Separate first-party Grok CLI process/session with read-only source sandbox; no source-edit tools. Source implementation belonged to Codex workers. Same auditor session continued under explicit separate allowances; all previous raw verdicts/consumed attempts preserved. Signing attests this evidence, not provider identity.",
+    "actual_tool_surface": "Grok may advertise search_tool/use_tool wrappers; no MCP servers configured, MCP denied; no actual MCP/provider/subagent/source-edit effects observed."
+  },
+  "audited_base_sha": "041934957233427fb9b94dfbcd6dc798f069401d",
+  "audited_source_diff_sha256": "00da56486c88ac6bd8931f8aab512811d11982be55af63701b081ec8a89314bf",
+  "source_sha256": {
+    ".claude/hooks/mcp_health_probe.py": "7fbed37d0d2684392cfa3bd859ff99654fb446cfe0d025dcc45b67319cc068bc",
+    "services/working-memory-assistant/mcp_http.py": "93b8bfdb31b05b2eaddd5c76bbfd10d07f0417f848fbfa4e63fbf093d2b7bce8",
+    "services/working-memory-assistant/tests/test_mcp_sqlite_thread_affinity.py": "8b72b3296dae1070f9d2b1a9437bdccb2d37efa6671d4f9393cdfaeeb5cd5b97",
+    "src/dopemux/commands/mcp_commands.py": "8801c7cc59135638195a5c9723cdce175520ca6f0fa3e1a12037cd8abfbd8daa",
+    "src/dopemux/mcp/bridge_runtime.py": "ec5dada224a13d03711446be2b11693a5f253d8a733063bb30998bcb1d5c1efa",
+    "src/dopemux/mcp/conport_tenant.py": "512436b1bf47e45b4f2c44047fe783882d9832652173aced838f54c946cad86e",
+    "src/dopemux/mcp/docker_runtime.py": "82e0693774ae455303bb7de2814eedbe2ad3829d7f4d538854460bc419b8a225",
+    "src/dopemux/mcp/doctor.py": "7a6a5c3c3ae7049878b1a80d7e0f3116a2c199c41a13de9c382aaa9e2f83bb21",
+    "src/dopemux/mcp/http_stdio_bridge.py": "f5d03903308bc92f0ccbfe3e0b75527efdd4b262db0238552629184645fa41f1",
+    "src/dopemux/mcp/idle_retention.py": "f1c7e4ea3189c304629c668a494644e0f4ee4cc926a169931c599415df2e57d5",
+    "src/dopemux/mcp/launcher.py": "bd137c60534ccaf7bf1545dd2ce1bedf39f1fc61f73372b5e1076376fd82deb6",
+    "src/dopemux/mcp/lifecycle.py": "0c95fb7c96c0efb491f85c8b9872d23a74f3ecb70ff450587f2bddcf8e717bfc",
+    "src/dopemux/mcp/reap.py": "e3da563d3cb1fe951ad333cb7eaea28a0103f1bad2ffbd07c9dc6c2b361facdd",
+    "src/dopemux/mcp/stdio_proxy.py": "2e358b017b144de153441c81f434dbe0722061510e9028d29b2f62f91b662849",
+    "tests/test_mcp_health_probe.py": "d6292675667697b5b716daa97a9c1a79bcbcdf3b971212e2414c970d1ebe50b9",
+    "tests/unit/runner_memory_2a_r2_w04/conftest.py": "2fbc3ae3f06a5b9e2ff78a3119463f98da06ce0d4e784744f503808827cd577f",
+    "tests/unit/test_conport_existing_tenant.py": "ad2d6c86e4fed0b259738f2cff3999684aa4603913e4bd35ddbf318ed47abc65",
+    "tests/unit/test_mcp_bridge_runtime.py": "83e26b5ba1d673a842a85b99eaa23708d5161b9542ebdd73c032755580f0cde7",
+    "tests/unit/test_mcp_commands_lifecycle.py": "324b2ce73b100bb4ae5831e69d7a3e2f63589f5cfdf7f43a5704897422c2eeed",
+    "tests/unit/test_mcp_idle_retention.py": "e1f4918a8776c63c89e65bb50df894154ed9ad51024927a2698c00fa8e74f2c0",
+    "tests/unit/test_mcp_lifecycle.py": "1111375166b5b2cb3742363d95b5663ba0eae2feb320ded21d8224ae77572261",
+    "tests/unit/test_mcp_runtime_launcher.py": "df6c9c69f7c4e1656d54005fda1382820447041d536cde847d5a6067d21d2d4a",
+    "tests/unit/test_mcp_stdio_proxy.py": "340868e3f11b749dcb6569fe9ea9efcc50d7295305e2843e3cd396a17ef6d34f"
+  }
+}
