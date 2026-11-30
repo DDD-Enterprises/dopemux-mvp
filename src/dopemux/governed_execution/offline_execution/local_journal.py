@@ -315,6 +315,7 @@ class LocalJournal:
         self._check_path()
         mode = 'rw' if immediate else 'ro'
         db = sqlite3.connect(f'{self.path.as_uri()}?mode={mode}', uri=True, isolation_level=None, timeout=3)
+        committed = False
         try:
             db.execute('PRAGMA trusted_schema=OFF')
             db.execute('BEGIN IMMEDIATE' if immediate else 'BEGIN')
@@ -325,9 +326,21 @@ class LocalJournal:
                     _commit(db)
                 except Exception as exc:
                     raise CommitUncertain('RECONCILE_ORIGINAL_ATTEMPT') from exc
+                committed = True
             # A read, duplicate or refusal needs no commit.
-        finally:
-            db.close()  # rolls back any still-open transaction
+        except BaseException:
+            try:
+                db.close()  # rolls back any still-open transaction
+            except Exception:
+                pass  # never replace the original failure, including CommitUncertain
+            raise
+        else:
+            try:
+                db.close()
+            except Exception as exc:
+                if committed:
+                    raise CommitUncertain('RECONCILE_ORIGINAL_ATTEMPT') from exc
+                raise
 
     def _check_writer(self, meta):
         if (meta['writer_generation'] < 1 or meta['migration'] is not None

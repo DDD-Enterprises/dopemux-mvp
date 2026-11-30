@@ -620,6 +620,35 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(f.counts()['settlements'], 1)
         self.assertEqual(f.counts()['facts'], 2)
 
+    def test_close_error_after_commit_preserves_uncertainty(self):
+        f = self.fixture()
+        self.assertEqual(f.admit(), f.issue)
+        connect = sqlite3.connect
+
+        class CloseAfterCommit:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def __getattr__(self, name):
+                return getattr(self.connection, name)
+
+            def close(self):
+                wrote_and_committed = self.connection.total_changes > 0 and not self.connection.in_transaction
+                self.connection.close()
+                if wrote_and_committed:
+                    raise sqlite3.OperationalError('synthetic close failure after commit')
+
+        with patch.object(journal.sqlite3, 'connect',
+                          lambda *args, **kwargs: CloseAfterCommit(connect(*args, **kwargs))):
+            with self.assertRaisesRegex(journal.CommitUncertain, '^RECONCILE_ORIGINAL_ATTEMPT$'):
+                f.recover()
+
+        settled = f.counts()
+        self.assertEqual(settled['state'], 'COMPLETE')
+        self.assertEqual(settled['settlements'], 1)
+        self.assertEqual(f.recover(reconcile=True), f.raw)
+        self.assertEqual(f.counts(), settled)
+
     def test_fresh_process_commit_before_acknowledgment(self):
         self.restart_case('committed', 'eligible')
 
