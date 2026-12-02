@@ -2,8 +2,8 @@
   "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
   "repo": "DDD-Enterprises/dopemux-mvp",
   "pr_number": 1528,
-  "head_sha": "21f1f6701827d9c54cfef24f17fbb0e187cb207f",
-  "generated_at": "2026-12-02T04:09:13Z",
+  "head_sha": "22d730c80e0931425dac668fbc0b123ff521d6aa",
+  "generated_at": "2026-12-02T04:18:47Z",
   "risk_lane": "L3",
   "gate_3a_summary": {
     "gate_id": "GATE-3A-AGY-GEMINI4-20261201",
@@ -16,19 +16,19 @@
   },
   "embedded_audit": {
     "required": true,
-    "status": "PASS_WITH_RISKS",
+    "status": "PASS",
     "auditor_tool": "grok-cli",
     "auditor_model": "grok-4.7",
-    "invocation": "grok --model grok-4.7 --reasoning-effort high --resume 01a234e2-e8b1-7540-a41f-26209147fbba --no-memory --no-subagents --disable-web-search --tools read_file,run_terminal_cmd --always-approve --max-turns 20 --output-format json --prompt-file /tmp/grok_audit_pr1528_r2_prompt.txt",
+    "invocation": "grok --model grok-4.7 --reasoning-effort high --resume 01a234e2-e8b1-7540-a41f-26209147fbba --no-memory --no-subagents --disable-web-search --tools read_file,run_terminal_cmd --always-approve --max-turns 10 --output-format json --prompt-file /tmp/grok_audit_pr1528_r3_prompt.txt",
     "exit_code": 0,
     "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
     "findings": [],
     "fixes_applied": [
-      "Closed Round 1 F1 in 21f1f6701: _normalize_verdict_findings now preserves issue, details, message, path, file, and lines; added unit test coverage and deterministically re-projected all 26 Gate 3A trial embedded_audit.json files (123 findings, 0 empty bodies).",
-      "Closed Round 1 F2 in 21f1f6701: excluded SHA256SUMS.txt self-entry so shasum -a 256 -c SHA256SUMS.txt passes 100%."
+      "Closed Round 1 F1 in 21f1f6701: _normalize_verdict_findings preserves issue, details, message, path, file, and lines; unit test added and all 26 Gate 3A trial embedded_audit.json files re-projected (123 findings, 0 empty bodies).",
+      "Closed Round 1 F2 in 21f1f6701: excluded SHA256SUMS.txt self-entry so shasum -a 256 -c SHA256SUMS.txt passes 100%.",
+      "Closed CI change-contract packet schema mismatch in 22d730c80: conformed task-packets/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001.json to canonical dopetask schema (validate_change_contract.py status=PASS)."
     ],
     "remaining_risks": [
-      "Proof-only commit binds packet PROOF.json and signed pr-1528/PROOF.json.sig to audited HEAD 21f1f6701827d9c54cfef24f17fbb0e187cb207f; CI local-attestation acceptance enforces proof-dir-only delta.",
       "AGY CLI global offline MCP connect stall (2 x 300s) remains mitigated via 900s default sealed --print-timeout and documented backup/restore procedure for bulk qualification runs."
     ],
     "skip_reason": null
