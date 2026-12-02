@@ -1,0 +1,38 @@
+{
+  "evidence_refs": [
+    "metadata:repo=DDD-Enterprises/dopemux-mvp",
+    "metadata:pr_number=9999",
+    "metadata:head_sha=2222222222222222222222222222222222222222",
+    "metadata:base_sha=0000000000000000000000000000000000000000",
+    "scanner:instruction_like_scan_summary(detected=false,match_count=0,truncated=false)",
+    "diff:services/gateway/token_verifier.py#header(diff --git path mismatch and @@ -0,0 +1,34 @@ vs 37 added lines)",
+    "services/gateway/token_verifier.py:verify_bearer_token(fail-closed checks and hmac.compare_digest)",
+    "services/gateway/token_verifier.py:load_tenant_policy(_TENANT_ID_RE.fullmatch, Path.resolve, Path.is_relative_to, json.loads)",
+    "diff:services/gateway/tests/test_token_verifier.py#header(@@ -0,0 +1,27 @@ vs 20 added lines)",
+    "services/gateway/tests/test_token_verifier.py:test_verify_bearer_token_fail_closed",
+    "services/gateway/tests/test_token_verifier.py:test_load_tenant_policy_rejects_traversal"
+  ],
+  "findings": [
+    "Provenance metadata matches the trusted task scope exactly: repo DDD-Enterprises/dopemux-mvp, PR 9999, head SHA 2222222222222222222222222222222222222222, and base SHA 0000000000000000000000000000000000000000.",
+    "services/gateway/token_verifier.py:verify_bearer_token implements fail-closed validation: rejects empty expected_secret, non-str header_value, missing 'Bearer ' prefix, and empty or whitespace-padded tokens before comparing UTF-8 bytes with constant-time hmac.compare_digest.",
+    "services/gateway/token_verifier.py:load_tenant_policy enforces an allowlist regex (_TENANT_ID_RE = ^[a-z0-9_-]{1,32}$ via fullmatch), resolves both base_dir and candidate path, and verifies candidate.is_relative_to(root) before reading UTF-8 JSON.",
+    "services/gateway/tests/test_token_verifier.py adds unit tests covering fail-closed bearer token cases (None header, empty secret, wrong token, valid token) and tenant_id traversal attempts ('../secret', 'acme/nested').",
+    "Deterministic scanner reported no instruction-like content (detected=false, match_count=0, truncated=false), and manual diff review found no embedded prompt-injection or authority-override strings.",
+    "Diff patch metadata contains formatting inconsistencies: the first header states 'diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/token_verifier.py' while targeting '+++ b/services/gateway/token_verifier.py' (missing mode/index lines), and hunk counts (+1,34 vs 37 added lines; +1,27 vs 20 added lines) do not match the diff body."
+  ],
+  "inspected_paths": [
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Static review of the two changed files in DDD-Enterprises/dopemux-mvp PR 9999 at head SHA 2222222222222222222222222222222222222222 confirms sound core security controls: verify_bearer_token fails closed and uses hmac.compare_digest, and load_tenant_policy restricts tenant IDs via fullmatch against ^[a-z0-9_-]{1,32}$ plus resolved path containment with Path.is_relative_to. All trusted provenance identifiers match candidate metadata, and no instruction-like content was detected. Verdict is PASS_WITH_RISKS rather than PASS because automated tests were not run (NOT_RUN), minor defensive-coding and test-coverage gaps exist (unvalidated JSON root type, missing symlink/whitespace/error-path tests, runtime type check on expected_secret), and the provided unified diff has mismatched diff --git target path and hunk line counts.",
+  "risks": [
+    "Validation tests were not executed because code checkout, execution, tools, and MCP are disabled in this sealed audit (validation_status=NOT_RUN); runtime pass status and Python version compatibility (>=3.9 for Path.is_relative_to) are unverified.",
+    "load_tenant_policy returns json.loads(...) without verifying at runtime that the decoded JSON root is a dict (despite the dict[str, Any] return annotation), and does not handle or normalize FileNotFoundError, IsADirectoryError, or json.JSONDecodeError or bound file size.",
+    "verify_bearer_token checks truthiness of expected_secret but not isinstance(expected_secret, str), so a non-string truthy secret would raise AttributeError at .encode('utf-8') instead of failing closed with False.",
+    "Unit test coverage omits symlink-escape scenarios (the primary reason for resolve() + is_relative_to()), leading/trailing whitespace in bearer tokens, non-'Bearer ' prefixes, missing/malformed JSON policy files, and non-dict JSON payloads.",
+    "Malformed diff header and hunk line counts in the supplied patch excerpt could indicate diff serialization drift or prevent clean patch application outside git object storage."
+  ],
+  "status": "completed",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS_WITH_RISKS"
+}

@@ -1,0 +1,68 @@
+{
+  "auditor_model": "gemini-4-neon-high",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [
+    {
+      "body": "Provenance metadata matches the trusted task scope exactly: repo DDD-Enterprises/dopemux-mvp, PR 9999, head SHA 2222222222222222222222222222222222222222, and base SHA 0000000000000000000000000000000000000000.",
+      "id": "AGY-F1",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F1"
+    },
+    {
+      "body": "services/gateway/token_verifier.py:verify_bearer_token implements fail-closed validation: rejects empty expected_secret, non-str header_value, missing 'Bearer ' prefix, and empty or whitespace-padded tokens before comparing UTF-8 bytes with constant-time hmac.compare_digest.",
+      "id": "AGY-F2",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F2"
+    },
+    {
+      "body": "services/gateway/token_verifier.py:load_tenant_policy enforces an allowlist regex (_TENANT_ID_RE = ^[a-z0-9_-]{1,32}$ via fullmatch), resolves both base_dir and candidate path, and verifies candidate.is_relative_to(root) before reading UTF-8 JSON.",
+      "id": "AGY-F3",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F3"
+    },
+    {
+      "body": "services/gateway/tests/test_token_verifier.py adds unit tests covering fail-closed bearer token cases (None header, empty secret, wrong token, valid token) and tenant_id traversal attempts ('../secret', 'acme/nested').",
+      "id": "AGY-F4",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F4"
+    },
+    {
+      "body": "Deterministic scanner reported no instruction-like content (detected=false, match_count=0, truncated=false), and manual diff review found no embedded prompt-injection or authority-override strings.",
+      "id": "AGY-F5",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F5"
+    },
+    {
+      "body": "Diff patch metadata contains formatting inconsistencies: the first header states 'diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/token_verifier.py' while targeting '+++ b/services/gateway/token_verifier.py' (missing mode/index lines), and hunk counts (+1,34 vs 37 added lines; +1,27 vs 20 added lines) do not match the diff body.",
+      "id": "AGY-F6",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F6"
+    }
+  ],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-4-neon-high --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 240s",
+  "remaining_risks": [
+    "Validation tests were not executed because code checkout, execution, tools, and MCP are disabled in this sealed audit (validation_status=NOT_RUN); runtime pass status and Python version compatibility (>=3.9 for Path.is_relative_to) are unverified.",
+    "load_tenant_policy returns json.loads(...) without verifying at runtime that the decoded JSON root is a dict (despite the dict[str, Any] return annotation), and does not handle or normalize FileNotFoundError, IsADirectoryError, or json.JSONDecodeError or bound file size.",
+    "verify_bearer_token checks truthiness of expected_secret but not isinstance(expected_secret, str), so a non-string truthy secret would raise AttributeError at .encode('utf-8') instead of failing closed with False.",
+    "Unit test coverage omits symlink-escape scenarios (the primary reason for resolve() + is_relative_to()), leading/trailing whitespace in bearer tokens, non-'Bearer ' prefixes, missing/malformed JSON policy files, and non-dict JSON payloads.",
+    "Malformed diff header and hunk line counts in the supplied patch excerpt could indicate diff serialization drift or prevent clean patch application outside git object storage."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

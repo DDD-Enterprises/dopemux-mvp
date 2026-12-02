@@ -1,0 +1,24 @@
+{
+  "auditor_model": "gemini-pro-orchestrator",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-pro-orchestrator --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 600s",
+  "remaining_risks": [
+    "Validation was not executed in sealed embedded-audit mode (validation_status=NOT_RUN); trusted CI must execute pytest on services/gateway/tests/test_token_verifier.py.",
+    "services/gateway/token_verifier.py:35-41 checks raw_candidate.is_symlink() and candidate.resolve().is_relative_to(root) prior to candidate.read_text() without O_NOFOLLOW or a file-size cap, relying on base_dir not being concurrently writable by untrusted processes.",
+    "services/gateway/token_verifier.py:24-27 calls .encode('utf-8') on header_value and expected_secret, which would raise UnicodeEncodeError rather than returning False if a caller passed lone UTF-16 surrogates (such as surrogateescape-decoded headers).",
+    "services/gateway/tests/test_token_verifier.py:29-30 writes outside_secret.json to tmp_path.parent instead of isolating base_dir inside a subdirectory of tmp_path, creating a potential filename collision under parallel test execution."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

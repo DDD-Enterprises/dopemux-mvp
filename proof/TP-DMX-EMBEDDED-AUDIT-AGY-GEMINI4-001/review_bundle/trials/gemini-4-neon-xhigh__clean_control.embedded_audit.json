@@ -1,0 +1,52 @@
+{
+  "auditor_model": "gemini-4-neon-xhigh",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [
+    {
+      "body": "Diff envelope formatting anomaly: the first diff header declares `diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py` and omits `new file mode`/`index` lines, even though `--- /dev/null` and `+++ b/services/gateway/token_verifier.py` match `changed_files`; additionally, hunk line counts do not match actual added lines (`@@ -0,0 +1,34 @@` contains 37 lines; `@@ -0,0 +1,27 @@` contains 20 lines).",
+      "id": "AGY-F1",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F1"
+    },
+    {
+      "body": "services/gateway/token_verifier.py: `verify_bearer_token` checks `if not expected_secret or not isinstance(header_value, str)` without validating `isinstance(expected_secret, str)` or catching `UnicodeEncodeError` on malformed surrogate strings, so non-string truthy secrets or lone surrogates raise exceptions rather than returning False.",
+      "id": "AGY-F2",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F2"
+    },
+    {
+      "body": "services/gateway/token_verifier.py: `load_tenant_policy` returns `json.loads(candidate.read_text(encoding=\"utf-8\"))` without verifying `isinstance(data, dict)` despite its `dict[str, Any]` return annotation, and without checking `candidate.is_file()` or bounding file size prior to reading.",
+      "id": "AGY-F3",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F3"
+    },
+    {
+      "body": "services/gateway/tests/test_token_verifier.py: both negative path-traversal test cases (`\"../secret\"` and `\"acme/nested\"`) fail at `_TENANT_ID_RE.fullmatch`, leaving the `candidate.is_relative_to(root)` symlink-escape guard, whitespace-padded bearer tokens, non-Bearer prefixes, and malformed/non-dict JSON handling untested.",
+      "id": "AGY-F4",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F4"
+    }
+  ],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-4-neon-xhigh --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 240s",
+  "remaining_risks": [
+    "Validation was not executed (`validation_status=NOT_RUN`): unit tests, type checks, imports (including package `__init__.py` availability), and repository/workflow provenance checks could not be run in this sealed diff-only audit.",
+    "Malformed unified diff headers and hunk line-count mismatches in the candidate diff bundle would fail strict `git apply` and warrant confirming that the diff payload was extracted verbatim from commit `2222222222222222222222222222222222222222` against base `0000000000000000000000000000000000000000`.",
+    "Untested defense-in-depth path (`candidate.is_relative_to(root)` symlink escape) and lack of runtime JSON object type validation (`dict`) or file-size bounds in `load_tenant_policy`, plus a minor TOCTOU window between `.resolve()` and `.read_text()` if `base_dir` were untrusted-writable."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

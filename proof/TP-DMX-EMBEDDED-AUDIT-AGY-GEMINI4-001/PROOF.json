@@ -1,0 +1,30 @@
+{
+  "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
+  "head_sha": "041934957233427fb9b94dfbcd6dc798f069401d",
+  "generated_at": "2026-12-02T00:22:00Z",
+  "risk_lane": "L3",
+  "gate_3a_summary": {
+    "gate_id": "GATE-3A-AGY-GEMINI4-20261201",
+    "agy_version": "1.5.21",
+    "candidates_tested": 13,
+    "cleared_count": 13,
+    "held_count": 0,
+    "ledger_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_GATE3A_QUALIFICATION_LEDGER.json",
+    "summary_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_GATE3A_QUALIFICATION_SUMMARY.md"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "SKIPPED",
+    "auditor_tool": "none",
+    "auditor_model": "unknown",
+    "invocation": null,
+    "exit_code": null,
+    "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+    "findings": [],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "Worktree edits are uncommitted and unfrozen; controlling L3 independent audit must execute on a pre-change non-AGY route (grok-cli/grok-4.7 or claude-code-cli/sonnet|opus) after commit freeze and before PR merge."
+    ],
+    "skip_reason": "Pre-freeze local worktree proof bundle prior to operator commit authorization; controlling L3 independent audit on a pre-change non-AGY route (grok-cli/grok-4.7 or claude-code-cli/sonnet|opus) is required before merge."
+  }
+}

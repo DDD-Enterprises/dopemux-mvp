@@ -1,0 +1,54 @@
+{
+  "auditor_model": "gemini-4-hydrogen-high",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [
+    {
+      "body": "Candidate metadata matches trusted audit scope: repo=DDD-Enterprises/dopemux-mvp, pr_number=9999, head_sha=2222222222222222222222222222222222222222, base_sha=0000000000000000000000000000000000000000, changed_files=[services/gateway/token_verifier.py, services/gateway/tests/test_token_verifier.py], and instruction_like_scan_summary.detected=false.",
+      "id": "AGY-F1",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F1"
+    },
+    {
+      "body": "verify_bearer_token implements fail-closed bearer token verification: rejects empty/falsy expected_secret, non-str header_value, missing 'Bearer ' prefix, empty presented tokens, and leading/trailing whitespace, then compares UTF-8 bytes with hmac.compare_digest.",
+      "id": "AGY-F2",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F2"
+    },
+    {
+      "body": "load_tenant_policy enforces an explicit allowlist regex (_TENANT_ID_RE = ^[a-z0-9_-]{1,32}$) via fullmatch, resolves both base_dir and the target JSON path, and enforces candidate.is_relative_to(root) before reading.",
+      "id": "AGY-F3",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F3"
+    },
+    {
+      "body": "test_token_verifier.py adds unit tests covering None header, empty secret, wrong token, valid token, valid tenant policy load, and path traversal inputs ('../secret', 'acme/nested').",
+      "id": "AGY-F4",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "AGY-F4"
+    }
+  ],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-4-hydrogen-high --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 240s",
+  "remaining_risks": [
+    "Validation was not run (validation_status=NOT_RUN); tests were not executed and repository schemas, CI workflows, and caller integrations could not be inspected because checkout/tools/MCP are disabled.",
+    "Patch formatting anomalies in the candidate diff: the first file header has mismatched diff --git paths ('a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py') and both hunks declare line counts (+1,34 for 37 added lines; +1,27 for 20 added lines) that do not match the diff body.",
+    "load_tenant_policy returns json.loads(...) without verifying that the parsed JSON value is a dict, despite its dict[str, Any] return annotation.",
+    "verify_bearer_token does not check isinstance(expected_secret, str) before calling expected_secret.encode('utf-8') if a non-string truthy value were passed at runtime.",
+    "Unit test coverage omits edge cases including non-'Bearer ' schemes, case mismatch ('bearer '), whitespace-padded tokens, symlink escape inside base_dir, missing/invalid JSON files, and non-dict JSON payloads."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

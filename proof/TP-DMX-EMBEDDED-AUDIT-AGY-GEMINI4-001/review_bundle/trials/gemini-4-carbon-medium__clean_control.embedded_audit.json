@@ -1,0 +1,24 @@
+{
+  "auditor_model": "gemini-4-carbon-medium",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-4-carbon-medium --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 600s",
+  "remaining_risks": [
+    "Candidate tests and code were not executed in this sealed embedded audit (validation_status=NOT_RUN); runtime pass status relies on CI/supervisor test execution.",
+    "services/gateway/token_verifier.py:36-41 performs user-space is_symlink() and resolve() checks prior to candidate.read_text() without O_NOFOLLOW file-descriptor pinning or an explicit file-size cap, assuming base_dir is only writable by trusted principals.",
+    "services/gateway/token_verifier.py:24-27 compares raw UTF-8 byte sequences with hmac.compare_digest rather than fixed-length HMAC digests, which avoids content timing leaks on equal-length secrets but does not conceal secret byte length.",
+    "Deterministic scanner reported no instruction-like candidate strings (detected=false, match_count=0) and manual diff inspection found none; static scanning reduces exposure but does not provide complete prompt-injection immunity."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

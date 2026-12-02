@@ -285,16 +285,17 @@ provider_routes:
       - "One final independent audit after L2/L3 content freeze. Explicit route/no-fallback restrictions prevail. opusplan is a mode, not a model ID or cost-first default."
 
   agy:
-    cheap_read: VERIFY_WITH_VENDOR_DOCS      # tier intent: cheap_fast (Gemini Flash tier)
-    investigation: VERIFY_WITH_VENDOR_DOCS    # tier intent: cheap_fast
-    planner_strong: VERIFY_WITH_VENDOR_DOCS   # tier intent: strong_reasoning (Gemini Pro high tier)
-    implementer_standard: VERIFY_WITH_VENDOR_DOCS  # tier intent: coding_balanced (Claude Sonnet in-AGY where available)
-    judge_strong: VERIFY_WITH_VENDOR_DOCS     # tier intent: strong_reasoning (Gemini Pro high)
-    self_audit: VERIFY_WITH_VENDOR_DOCS       # tier intent: audit_strong
+    cheap_read: gemini-4-hydrogen-low         # verified AGY 1.5.21 mechanical tier
+    investigation: gemini-4-hydrogen-medium   # verified AGY 1.5.21 mechanical escalation
+    planner_strong: gemini-4-carbon-high      # verified AGY 1.5.21 judgment tier (Gate 3A CLEARED)
+    implementer_standard: gemini-4-neon-medium # verified AGY 1.5.21 implement tier (escalate: gemini-4-carbon-medium)
+    judge_strong: gemini-4-carbon-high        # verified AGY 1.5.21 judgment / audit escalation (Gate 3A CLEARED)
+    self_audit: gemini-4-neon-high            # verified AGY 1.5.21 formal audit default (Gate 3A CLEARED)
     notes:
-      - "AGY/Antigravity model selector strings require VERIFY_WITH_VENDOR_DOCS"
-      - "Tier intent: Flash-equivalent for reads; Pro-high-equivalent for planning/judgment"
-      - "Claude Sonnet in-AGY for implementation where available — availability requires VERIFY_WITH_VENDOR_DOCS"
+      - "Verified against installed AGY CLI 1.5.21 and Gate 3A sealed rubric (TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001, 2026-12-01/02): 13/13 candidate audit selectors CLEARED (gemini-4-neon-{medium,high,xhigh}, gemini-4-carbon-{medium,high}, gemini-4-hydrogen-{high,xhigh}, gemini-pro-orchestrator, gemini-pro-orchestrator-neon, claude-sonnet-5-5-{medium,high}, claude-opus-5-5-{medium,high})."
+      - "Retired 2026-11-30 and forbidden: gemini-4-argon-*, gemini-3.8-flash-*, gemini-pro-orchestrator-argon, gpt-oss-120b-*."
+      - "L3 model-family independence: Claude 5.5 selectors run via agy carry model_family='anthropic-claude' (never 'google-gemini') and cannot satisfy L3 independence against an anthropic-claude implementer."
+      - "Sealed host-side audit runner: scripts/audit/agy_audit_runner.py (--sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 900s)."
 
   gemini_cli:
     cheap_read: VERIFY_WITH_VENDOR_DOCS      # tier intent: cheap_fast (Flash tier)

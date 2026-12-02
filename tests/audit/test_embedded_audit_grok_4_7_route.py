@@ -314,7 +314,22 @@ def test_schema_delta_against_pre_change_is_exactly_grok_4_7() -> None:
     )
     old_models = old["properties"]["auditor_model"]["enum"]
     new_models = new["properties"]["auditor_model"]["enum"]
-    assert sorted(new_models) == sorted(old_models + ["grok-4.7"])
+    agy_gemini4_models = [
+        "gemini-4-neon-medium",
+        "gemini-4-neon-high",
+        "gemini-4-neon-xhigh",
+        "gemini-4-carbon-medium",
+        "gemini-4-carbon-high",
+        "gemini-4-hydrogen-high",
+        "gemini-4-hydrogen-xhigh",
+        "gemini-pro-orchestrator",
+        "gemini-pro-orchestrator-neon",
+        "claude-sonnet-5-5-medium",
+        "claude-sonnet-5-5-high",
+        "claude-opus-5-5-medium",
+        "claude-opus-5-5-high",
+    ]
+    assert sorted(new_models) == sorted(old_models + ["grok-4.7"] + agy_gemini4_models)
 
     # Everything outside auditor_tool/auditor_model enums and allOf is untouched.
     def _rest(schema: dict) -> dict:
@@ -327,8 +342,8 @@ def test_schema_delta_against_pre_change_is_exactly_grok_4_7() -> None:
     assert _rest(new) == _rest(old)
 
     # allOf: every pre-change conditional is byte-identical except the one
-    # `auditor_tool == grok-cli` conditional, plus exactly one appended/added
-    # conditional for grok-4.7.
+    # `auditor_tool == grok-cli` conditional, plus the appended conditionals for
+    # grok-4.7 and the later TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001 AGY batch.
     def _is_grok_tool_conditional(entry: dict) -> bool:
         return entry.get("if", {}).get("properties", {}).get("auditor_tool") == {
             "const": "grok-cli"
@@ -338,11 +353,14 @@ def test_schema_delta_against_pre_change_is_exactly_grok_4_7() -> None:
     new_rest = [e for e in new["allOf"] if not _is_grok_tool_conditional(e)]
     added = [e for e in new_rest if e not in old_rest]
     assert [e for e in old_rest if e not in new_rest] == []
-    assert len(added) == 1
-    assert added[0]["if"]["properties"]["auditor_model"] == {"const": "grok-4.7"}
-    assert added[0]["then"]["properties"]["auditor_tool"] == {"const": "grok-cli"}
-    assert added[0]["then"]["required"] == ["auditor_tool"]
-    assert len(new["allOf"]) == len(old["allOf"]) + 1
+    assert len(added) == 2
+    grok47_added = [
+        e for e in added if e["if"]["properties"]["auditor_model"] == {"const": "grok-4.7"}
+    ]
+    assert len(grok47_added) == 1
+    assert grok47_added[0]["then"]["properties"]["auditor_tool"] == {"const": "grok-cli"}
+    assert grok47_added[0]["then"]["required"] == ["auditor_tool"]
+    assert len(new["allOf"]) == len(old["allOf"]) + 2
 
     # The modified conditional is now an enum of exactly the two admitted models.
     (new_tool_cond,) = [e for e in new["allOf"] if _is_grok_tool_conditional(e)]

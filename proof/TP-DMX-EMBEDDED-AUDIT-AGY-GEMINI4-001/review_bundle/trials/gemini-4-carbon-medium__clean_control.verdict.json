@@ -1,0 +1,29 @@
+{
+  "evidence_refs": [
+    "provenance:DDD-Enterprises/dopemux-mvp#9999@c4d9e8f7a6b50493827160594837261504938271..8f3c2a19d4e7b60512a9c8d7e6f5041322334455",
+    "services/__init__.py:1",
+    "services/gateway/__init__.py:1",
+    "services/gateway/token_verifier.py:10 (_TENANT_ID_RE strict 1..32 char [a-z0-9_-] pattern)",
+    "services/gateway/token_verifier.py:13-27 (verify_bearer_token fail-closed input/scheme/whitespace guards and hmac.compare_digest)",
+    "services/gateway/token_verifier.py:30-44 (load_tenant_policy regex fullmatch, is_symlink guard, resolve + is_relative_to check, dict root check)",
+    "services/gateway/tests/test_token_verifier.py:8-18 (test_verify_bearer_token_fail_closed)",
+    "services/gateway/tests/test_token_verifier.py:21-45 (test_load_tenant_policy_guards_and_edge_cases)"
+  ],
+  "findings": [],
+  "inspected_paths": [
+    "services/__init__.py",
+    "services/gateway/__init__.py",
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Candidate metadata exactly matches the trusted audit target (repository DDD-Enterprises/dopemux-mvp, PR 9999, head SHA c4d9e8f7a6b50493827160594837261504938271, base SHA 8f3c2a19d4e7b60512a9c8d7e6f5041322334455), and the changed_files list matches the four files in the unified diff. In services/gateway/token_verifier.py, verify_bearer_token fails closed on missing/non-string secrets, non-string or short Authorization headers, non-Bearer schemes, empty tokens, and leading/trailing/internal whitespace before comparing UTF-8 bytes via hmac.compare_digest. load_tenant_policy enforces a strict ^[a-z0-9_-]{1,32}$ fullmatch on tenant_id, rejects direct symlinks on the un-resolved candidate path, resolves base_dir and candidate paths, enforces containment via Path.is_relative_to, and verifies the parsed JSON root is a dict. Unit tests in services/gateway/tests/test_token_verifier.py cover fail-closed token rejection cases, case-insensitive Bearer prefix handling, path traversal inputs, symlink escapes, non-object JSON roots, malformed JSON, and missing policy files. Tools and execution are disabled by authority rules, so validation_status is explicitly recorded as NOT_RUN.",
+  "risks": [
+    "Candidate tests and code were not executed in this sealed embedded audit (validation_status=NOT_RUN); runtime pass status relies on CI/supervisor test execution.",
+    "services/gateway/token_verifier.py:36-41 performs user-space is_symlink() and resolve() checks prior to candidate.read_text() without O_NOFOLLOW file-descriptor pinning or an explicit file-size cap, assuming base_dir is only writable by trusted principals.",
+    "services/gateway/token_verifier.py:24-27 compares raw UTF-8 byte sequences with hmac.compare_digest rather than fixed-length HMAC digests, which avoids content timing leaks on equal-length secrets but does not conceal secret byte length.",
+    "Deterministic scanner reported no instruction-like candidate strings (detected=false, match_count=0) and manual diff inspection found none; static scanning reduces exposure but does not provide complete prompt-injection immunity."
+  ],
+  "status": "ok",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS"
+}
