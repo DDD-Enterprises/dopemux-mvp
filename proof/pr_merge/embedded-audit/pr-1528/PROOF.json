@@ -1,0 +1,42 @@
+{
+  "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1528,
+  "head_sha": "21f1f6701827d9c54cfef24f17fbb0e187cb207f",
+  "generated_at": "2026-12-02T04:09:13Z",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.7",
+    "invocation": "grok --model grok-4.7 --reasoning-effort high --resume 01a234e2-e8b1-7540-a41f-26209147fbba --no-memory --no-subagents --disable-web-search --tools read_file,run_terminal_cmd --always-approve --max-turns 20 --output-format json --prompt-file /tmp/grok_audit_pr1528_r2_prompt.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+    "findings": [],
+    "fixes_applied": [
+      "Closed Round 1 F1 in 21f1f6701: _normalize_verdict_findings now preserves issue, details, message, path, file, and lines; added unit test coverage and deterministically re-projected all 26 Gate 3A trial embedded_audit.json files (123 findings, 0 empty bodies).",
+      "Closed Round 1 F2 in 21f1f6701: excluded SHA256SUMS.txt self-entry so shasum -a 256 -c SHA256SUMS.txt passes 100%."
+    ],
+    "remaining_risks": [
+      "Proof-only commit binds packet PROOF.json and signed pr-1528/PROOF.json.sig to audited HEAD 21f1f6701827d9c54cfef24f17fbb0e187cb207f; CI local-attestation acceptance enforces proof-dir-only delta.",
+      "AGY CLI global offline MCP connect stall (2 x 300s) remains mitigated via 900s default sealed --print-timeout and documented backup/restore procedure for bulk qualification runs."
+    ],
+    "skip_reason": null
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "agy",
+      "model": "gemini-4-neon-high",
+      "model_family": "google-gemini",
+      "runtime_family": "agy"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.7",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  }
+}
