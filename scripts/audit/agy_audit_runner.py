@@ -421,16 +421,41 @@ def _normalize_verdict_findings(payload: Mapping[str, Any]) -> dict[str, Any]:
             body_val = (
                 item.get("body")
                 or item.get("detail")
+                or item.get("details")
                 or item.get("description")
+                or item.get("issue")
+                or item.get("message")
                 or item.get("summary")
                 or ""
             )
             body = str(body_val).strip()
+            loc_path = str(item.get("path") or item.get("file") or "").strip()
+            loc_lines = item.get("lines") if item.get("lines") is not None else item.get("line")
+            if loc_path:
+                location = (
+                    f"{loc_path}:{str(loc_lines).strip()}"
+                    if loc_lines is not None and str(loc_lines).strip()
+                    else loc_path
+                )
+                if location not in body:
+                    body = f"[{location}] {body}".strip() if body else location
             evidence = item.get("evidence")
             if isinstance(evidence, str) and evidence.strip() and evidence.strip() not in body:
                 body = f"{body} (evidence: {evidence.strip()})".strip() if body else evidence.strip()
-            title_val = item.get("title") or item.get("summary") or finding_id
-            title = str(title_val).strip() or finding_id
+            elif isinstance(evidence, list):
+                ev_str = ", ".join(str(e).strip() for e in evidence if str(e).strip())
+                if ev_str and ev_str not in body:
+                    body = f"{body} (evidence: {ev_str})".strip() if body else ev_str
+            title_val = (
+                item.get("title")
+                or item.get("summary")
+                or item.get("issue")
+                or item.get("message")
+                or finding_id
+            )
+            title = str(title_val).strip().splitlines()[0] if str(title_val).strip() else finding_id
+            if len(title) > 120:
+                title = title[:117].rstrip() + "..."
             normalized.append(
                 {
                     "id": finding_id,

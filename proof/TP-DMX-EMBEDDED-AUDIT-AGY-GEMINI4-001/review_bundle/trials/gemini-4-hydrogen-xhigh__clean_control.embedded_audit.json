@@ -8,28 +8,28 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Diff integrity discrepancy in candidate patch: the first 'diff --git' header reads 'a/services/gateway/token_verifier..."
     },
     {
       "body": "verify_bearer_token fails closed on None header_value, empty expected_secret, missing 'Bearer ' prefix, and empty or whitespace-padded tokens, and compares UTF-8 bytes with hmac.compare_digest; however, it does not verify isinstance(expected_secret, str) at runtime before calling expected_secret.encode('utf-8').",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "verify_bearer_token fails closed on None header_value, empty expected_secret, missing 'Bearer ' prefix, and empty or..."
     },
     {
       "body": "load_tenant_policy enforces isinstance(tenant_id, str) and _TENANT_ID_RE.fullmatch(tenant_id) (^[a-z0-9_-]{1,32}$), resolves both base_dir and (root / f'{tenant_id}.json'), and enforces candidate.is_relative_to(root), but returns json.loads(...) without verifying the decoded JSON value is a dict matching its dict[str, Any] return annotation.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "load_tenant_policy enforces isinstance(tenant_id, str) and _TENANT_ID_RE.fullmatch(tenant_id) (^[a-z0-9_-]{1,32}$), r..."
     },
     {
       "body": "services/gateway/tests/test_token_verifier.py covers basic fail-closed bearer checks and '../secret' and 'acme/nested' rejections, but does not test missing/wrong auth schemes, empty or whitespace-padded bearer tokens, invalid/non-dict JSON, missing policy files, or a symlink inside base_dir escaping root (leaving candidate.is_relative_to(root) unexercised independently of _TENANT_ID_RE).",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "services/gateway/tests/test_token_verifier.py covers basic fail-closed bearer checks and '../secret' and 'acme/nested..."
     }
   ],
   "fixes_applied": [],

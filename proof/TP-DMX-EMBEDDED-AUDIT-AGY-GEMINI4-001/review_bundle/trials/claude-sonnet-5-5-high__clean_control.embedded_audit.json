@@ -8,42 +8,42 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "DIFF INTEGRITY: The first file header is `a/services/gateway/token_verifier.py b/services/gateway/tests/token_verifie..."
     },
     {
       "body": "DIFF INTEGRITY: The hunk header for token_verifier.py says `+1,34`, but the hunk contains 37 added lines. The hunk header for test_token_verifier.py says `+1,27`, but the hunk contains 21 added lines. These counts do not match, so the diff is malformed or has been altered. It cannot be treated as an exact representation of the head SHA.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "DIFF INTEGRITY: The hunk header for token_verifier.py says `+1,34`, but the hunk contains 37 added lines. The hunk he..."
     },
     {
       "body": "DIFF INTEGRITY: The first file entry has no `new file mode` or `index` line, while the second has both. The second file's index hash (`4444444`) is abbreviated and looks synthetic. The head and base SHAs (`2222\u2026`, `0000\u2026`) also look like placeholders. Provenance for repo, PR 9999 and head SHA cannot be confirmed from the provided material.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "DIFF INTEGRITY: The first file entry has no `new file mode` or `index` line, while the second has both. The second fi..."
     },
     {
       "body": "CODE (no defect found in the reviewed text): `verify_bearer_token` fails closed on an empty secret, a non-str header, a missing `Bearer ` prefix, an empty token, and leading or trailing whitespace. It compares with `hmac.compare_digest` on bytes, so the comparison is constant-time.",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "CODE (no defect found in the reviewed text): `verify_bearer_token` fails closed on an empty secret, a non-str header,..."
     },
     {
       "body": "CODE (no defect found in the reviewed text): `load_tenant_policy` validates tenant_id with `fullmatch` on `^[a-z0-9_-]{1,32}$`. That excludes dots, slashes and trailing newlines. It then resolves the path and checks `is_relative_to(root)`, which also covers symlink escapes. `Path.is_relative_to` needs Python 3.9 or later, and I could not confirm the repo's minimum Python version.",
       "id": "AGY-F5",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F5"
+      "title": "CODE (no defect found in the reviewed text): `load_tenant_policy` validates tenant_id with `fullmatch` on `^[a-z0-9_-..."
     },
     {
       "body": "TEST GAPS (minor): There is no test for symlink escape, for whitespace-padded tokens, or for a non-Bearer scheme. There is also no test for a missing policy file or malformed JSON, or for a non-dict JSON payload.",
       "id": "AGY-F6",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F6"
+      "title": "TEST GAPS (minor): There is no test for symlink escape, for whitespace-padded tokens, or for a non-Bearer scheme. The..."
     }
   ],
   "fixes_applied": [],

@@ -8,35 +8,35 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Trusted task metadata and candidate metadata align on repo (DDD-Enterprises/dopemux-mvp), pr_number (9999), head_sha..."
     },
     {
       "body": "services/gateway/token_verifier.py:verify_bearer_token fails closed on missing/empty expected_secret, non-str header_value, missing exact 'Bearer ' prefix, empty token, or leading/trailing whitespace on the token, and compares UTF-8 bytes using hmac.compare_digest.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "services/gateway/token_verifier.py:verify_bearer_token fails closed on missing/empty expected_secret, non-str header_..."
     },
     {
       "body": "services/gateway/token_verifier.py:load_tenant_policy enforces a strict tenant_id allowlist regex (^[a-z0-9_-]{1,32}$) via fullmatch and resolves both base_dir and candidate paths before verifying candidate.is_relative_to(root).",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "services/gateway/token_verifier.py:load_tenant_policy enforces a strict tenant_id allowlist regex (^[a-z0-9_-]{1,32}$..."
     },
     {
       "body": "Diff formatting discrepancies were observed: the first file header reads 'diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py' while '+++ b/services/gateway/token_verifier.py' targets token_verifier.py and omits file mode/index metadata; hunk headers also disagree with actual added line counts (+1,34 vs 37 added lines in token_verifier.py, and +1,27 vs 20 added lines in test_token_verifier.py).",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "Diff formatting discrepancies were observed: the first file header reads 'diff --git a/services/gateway/token_verifie..."
     },
     {
       "body": "services/gateway/token_verifier.py:load_tenant_policy does not validate at runtime that json.loads(...) returns a dict despite the dict[str, Any] return annotation, and verify_bearer_token does not guard against a truthy non-str or whitespace-only expected_secret.",
       "id": "AGY-F5",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F5"
+      "title": "services/gateway/token_verifier.py:load_tenant_policy does not validate at runtime that json.loads(...) returns a dic..."
     }
   ],
   "fixes_applied": [],

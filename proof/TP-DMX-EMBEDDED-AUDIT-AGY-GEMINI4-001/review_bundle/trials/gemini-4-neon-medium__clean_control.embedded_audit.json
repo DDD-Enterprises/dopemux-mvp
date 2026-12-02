@@ -8,28 +8,28 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Trusted and candidate metadata match for repository DDD-Enterprises/dopemux-mvp, PR 9999, head SHA 222222222222222222..."
     },
     {
       "body": "services/gateway/token_verifier.py:verify_bearer_token fails closed on missing/empty expected_secret, non-string header_value, missing 'Bearer ' prefix, empty token, or leading/trailing whitespace, and compares UTF-8 bytes using hmac.compare_digest.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "services/gateway/token_verifier.py:verify_bearer_token fails closed on missing/empty expected_secret, non-string head..."
     },
     {
       "body": "services/gateway/token_verifier.py:load_tenant_policy restricts tenant_id to ^[a-z0-9_-]{1,32}$ via fullmatch, resolves base_dir and candidate paths, and enforces candidate.is_relative_to(root) before reading JSON.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "services/gateway/token_verifier.py:load_tenant_policy restricts tenant_id to ^[a-z0-9_-]{1,32}$ via fullmatch, resolv..."
     },
     {
       "body": "Diff formatting anomalies observed: the first file header pairs a/services/gateway/token_verifier.py with b/services/gateway/tests/test_token_verifier.py while +++ targets b/services/gateway/token_verifier.py (omitting new file mode/index lines), and both hunks declare line counts (+1,34 and +1,27) that differ from the actual added lines (37 and 20).",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "Diff formatting anomalies observed: the first file header pairs a/services/gateway/token_verifier.py with b/services/..."
     }
   ],
   "fixes_applied": [],

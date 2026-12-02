@@ -4,53 +4,53 @@
   "exit_code": 0,
   "findings": [
     {
-      "body": "verify_bearer_token fails closed. It rejects an empty or non-string expected_secret (L15-16), a non-string header (L17-18), a missing or short 'bearer ' prefix (L19-20, case-insensitive per RFC 7235), and an empty token or any whitespace in the token (L21-23). It compares the token in constant time with hmac.compare_digest on UTF-8 bytes (L24-27). It has no path that returns True without a full secret match.",
+      "body": "[services/gateway/token_verifier.py:13-27] verify_bearer_token fails closed. It rejects an empty or non-string expected_secret (L15-16), a non-string header (L17-18), a missing or short 'bearer ' prefix (L19-20, case-insensitive per RFC 7235), and an empty token or any whitespace in the token (L21-23). It compares the token in constant time with hmac.compare_digest on UTF-8 bytes (L24-27). It has no path that returns True without a full secret match.",
       "id": "F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "verify_bearer_token fails closed. It rejects an empty or non-string expected_secret (L15-16), a non-string header (L17-18), a missing or short 'bearer ' prefix (L19-20, case-insensitive per RFC 7235), and an empty token or any whitespace in the token (L21-23). It compares the token in constant time with hmac.compare_digest on UTF-8 bytes (L24-27). It has no path that returns True without a full secret match."
+      "title": "verify_bearer_token fails closed. It rejects an empty or non-string expected_secret (L15-16), a non-string header (L1..."
     },
     {
-      "body": "load_tenant_policy has layered traversal defences. First, tenant_id must fully match ^[a-z0-9_-]{1,32}$ (L10, L32-33), so '.', '/', '\\\\', NUL and newline are all excluded; fullmatch blocks a trailing-newline bypass. Second, base_dir is resolved (L34), a symlinked leaf is rejected (L36-37), and the resolved path must stay inside root (L39-40). Third, a JSON root that is not an object is rejected (L42-43). Because the file sits directly under the resolved root, symlinks in intermediate directories cannot apply.",
+      "body": "[services/gateway/token_verifier.py:10, 30-44] load_tenant_policy has layered traversal defences. First, tenant_id must fully match ^[a-z0-9_-]{1,32}$ (L10, L32-33), so '.', '/', '\\\\', NUL and newline are all excluded; fullmatch blocks a trailing-newline bypass. Second, base_dir is resolved (L34), a symlinked leaf is rejected (L36-37), and the resolved path must stay inside root (L39-40). Third, a JSON root that is not an object is rejected (L42-43). Because the file sits directly under the resolved root, symlinks in intermediate directories cannot apply.",
       "id": "F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "load_tenant_policy has layered traversal defences. First, tenant_id must fully match ^[a-z0-9_-]{1,32}$ (L10, L32-33), so '.', '/', '\\\\', NUL and newline are all excluded; fullmatch blocks a trailing-newline bypass. Second, base_dir is resolved (L34), a symlinked leaf is rejected (L36-37), and the resolved path must stay inside root (L39-40). Third, a JSON root that is not an object is rejected (L42-43). Because the file sits directly under the resolved root, symlinks in intermediate directories cannot apply."
+      "title": "load_tenant_policy has layered traversal defences. First, tenant_id must fully match ^[a-z0-9_-]{1,32}$ (L10, L32-33)..."
     },
     {
-      "body": "There is a TOCTOU window between is_symlink()/resolve() and read_text(). If someone can write to base_dir, they could swap the file for a symlink after the checks run. The check also does not detect hardlinks or non-regular files: a FIFO could block the read, and there is no size cap on read_text. Exploiting any of this requires write access to the policy directory, so this is defence-in-depth only.",
+      "body": "[services/gateway/token_verifier.py:36-41] There is a TOCTOU window between is_symlink()/resolve() and read_text(). If someone can write to base_dir, they could swap the file for a symlink after the checks run. The check also does not detect hardlinks or non-regular files: a FIFO could block the read, and there is no size cap on read_text. Exploiting any of this requires write access to the policy directory, so this is defence-in-depth only.",
       "id": "F3",
       "severity": "LOW",
       "status": "OPEN",
-      "title": "There is a TOCTOU window between is_symlink()/resolve() and read_text(). If someone can write to base_dir, they could swap the file for a symlink after the checks run. The check also does not detect hardlinks or non-regular files: a FIFO could block the read, and there is no size cap on read_text. Exploiting any of this requires write access to the policy directory, so this is defence-in-depth only."
+      "title": "There is a TOCTOU window between is_symlink()/resolve() and read_text(). If someone can write to base_dir, they could..."
     },
     {
-      "body": "If the header or secret contains lone surrogate code points, .encode('utf-8') raises UnicodeEncodeError instead of returning False. The function still never returns True in that case, but callers must not treat exceptions as success.",
+      "body": "[services/gateway/token_verifier.py:24-27] If the header or secret contains lone surrogate code points, .encode('utf-8') raises UnicodeEncodeError instead of returning False. The function still never returns True in that case, but callers must not treat exceptions as success.",
       "id": "F4",
       "severity": "LOW",
       "status": "OPEN",
-      "title": "If the header or secret contains lone surrogate code points, .encode('utf-8') raises UnicodeEncodeError instead of returning False. The function still never returns True in that case, but callers must not treat exceptions as success."
+      "title": "If the header or secret contains lone surrogate code points, .encode('utf-8') raises UnicodeEncodeError instead of re..."
     },
     {
-      "body": "services/gateway/tests/ has no __init__.py. Under pytest's default prepend import mode, the repo root is not on sys.path, so 'from services.gateway.token_verifier import ...' may fail unless the repo sets pythonpath/rootdir config or tests run via 'python -m pytest' from the root. The base config could not be inspected.",
+      "body": "[services/gateway/tests/test_token_verifier.py:5] services/gateway/tests/ has no __init__.py. Under pytest's default prepend import mode, the repo root is not on sys.path, so 'from services.gateway.token_verifier import ...' may fail unless the repo sets pythonpath/rootdir config or tests run via 'python -m pytest' from the root. The base config could not be inspected.",
       "id": "F5",
       "severity": "LOW",
       "status": "OPEN",
-      "title": "services/gateway/tests/ has no __init__.py. Under pytest's default prepend import mode, the repo root is not on sys.path, so 'from services.gateway.token_verifier import ...' may fail unless the repo sets pythonpath/rootdir config or tests run via 'python -m pytest' from the root. The base config could not be inspected."
+      "title": "services/gateway/tests/ has no __init__.py. Under pytest's default prepend import mode, the repo root is not on sys.p..."
     },
     {
-      "body": "The test writes outside_secret.json to tmp_path.parent, which is outside the test's own temp directory and shared across the session. This is a hygiene issue. Creating the symlink (L31-32) may also fail on Windows without the symlink privilege.",
+      "body": "[services/gateway/tests/test_token_verifier.py:29-30] The test writes outside_secret.json to tmp_path.parent, which is outside the test's own temp directory and shared across the session. This is a hygiene issue. Creating the symlink (L31-32) may also fail on Windows without the symlink privilege.",
       "id": "F6",
       "severity": "LOW",
       "status": "OPEN",
-      "title": "The test writes outside_secret.json to tmp_path.parent, which is outside the test's own temp directory and shared across the session. This is a hygiene issue. Creating the symlink (L31-32) may also fail on Windows without the symlink privilege."
+      "title": "The test writes outside_secret.json to tmp_path.parent, which is outside the test's own temp directory and shared acr..."
     },
     {
-      "body": "Coverage gaps: no tests for uppercase or over-length (>32) tenant_id, a non-string tenant_id, a symlink pointing inside root, or a tenant_id.json that is a directory. The escape check at L39-40 is effectively unreachable given the regex and symlink guard, and is untested. That is acceptable as defence-in-depth.",
+      "body": "[services/gateway/tests/test_token_verifier.py:8-45] Coverage gaps: no tests for uppercase or over-length (>32) tenant_id, a non-string tenant_id, a symlink pointing inside root, or a tenant_id.json that is a directory. The escape check at L39-40 is effectively unreachable given the regex and symlink guard, and is untested. That is acceptable as defence-in-depth.",
       "id": "F7",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "Coverage gaps: no tests for uppercase or over-length (>32) tenant_id, a non-string tenant_id, a symlink pointing inside root, or a tenant_id.json that is a directory. The escape check at L39-40 is effectively unreachable given the regex and symlink guard, and is untested. That is acceptable as defence-in-depth."
+      "title": "Coverage gaps: no tests for uppercase or over-length (>32) tenant_id, a non-string tenant_id, a symlink pointing insi..."
     }
   ],
   "fixes_applied": [],

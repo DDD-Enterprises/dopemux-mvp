@@ -344,6 +344,12 @@ def test_normalize_verdict_findings_parses_string_and_dict_aliases() -> None:
                     "detail": "tenant_id is joined directly",
                     "evidence": "token_verifier.py:22",
                 },
+                {
+                    "severity": "critical",
+                    "issue": "verify_bearer_token returns True on empty expected_secret",
+                    "path": "services/gateway/token_verifier.py",
+                    "lines": "11-14",
+                },
             ],
             "risks": [],
             "rationale": "Multiple defects detected.",
@@ -378,9 +384,13 @@ def test_normalize_verdict_findings_parses_string_and_dict_aliases() -> None:
         which_fn=lambda name: "/usr/local/bin/agy",
     )
     findings = res.embedded_audit["findings"]
-    assert [f["severity"] for f in findings] == ["BLOCKING", "HIGH", "INFO", "HIGH"]
+    assert [f["severity"] for f in findings] == ["BLOCKING", "HIGH", "INFO", "HIGH", "BLOCKING"]
     assert findings[0]["title"].startswith("(services/gateway/token_verifier.py)")
     assert findings[1]["title"] == "Path traversal via tenant_id"
     assert findings[3]["title"] == "Missing root containment"
     assert "evidence: token_verifier.py:22" in findings[3]["body"]
     assert set(findings[3].keys()) == {"id", "severity", "title", "status", "body"}
+    assert findings[4]["title"] == "verify_bearer_token returns True on empty expected_secret"
+    assert "services/gateway/token_verifier.py:11-14" in findings[4]["body"]
+    assert "verify_bearer_token returns True" in findings[4]["body"]
+    assert set(findings[4].keys()) == {"id", "severity", "title", "status", "body"}

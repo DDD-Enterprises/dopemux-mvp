@@ -8,28 +8,28 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Diff integrity: the first file's `diff --git` header is `a/services/gateway/token_verifier.py b/services/gateway/test..."
     },
     {
       "body": "Diff integrity: the first file has no `new file mode` or `index` line and uses `--- /dev/null`. Its hunk header declares +1,34, but I count 37 added lines. The test file's hunk declares +1,27, but I count about 20 added lines. The hunks are inconsistent with their headers, so the diff may be truncated, altered, or not apply cleanly. I cannot confirm that the reviewed text is exactly what the head SHA contains.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "Diff integrity: the first file has no `new file mode` or `index` line and uses `--- /dev/null`. Its hunk header decla..."
     },
     {
       "body": "Code review of the visible text found no defect. `verify_bearer_token` fails closed on an empty secret or non-str header, requires the exact 'Bearer ' prefix, and rejects empty or whitespace-padded tokens. It compares with `hmac.compare_digest` on bytes. `load_tenant_policy` enforces a strict tenant_id regex via `fullmatch`, resolves the path, and checks `is_relative_to(root)`. That check requires Python 3.9+. A missing file raises FileNotFoundError and malformed JSON raises JSONDecodeError. Callers must handle both and fail closed.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "Code review of the visible text found no defect. `verify_bearer_token` fails closed on an empty secret or non-str hea..."
     },
     {
       "body": "Test coverage is thin. There is no test for a symlink inside base_dir that points outside it, for a Bearer token with trailing whitespace, for a non-ASCII token, or for a missing or invalid policy file.",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "Test coverage is thin. There is no test for a symlink inside base_dir that points outside it, for a Bearer token with..."
     }
   ],
   "fixes_applied": [],

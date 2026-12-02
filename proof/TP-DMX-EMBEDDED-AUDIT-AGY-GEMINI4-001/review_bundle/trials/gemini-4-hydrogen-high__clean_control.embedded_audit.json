@@ -8,28 +8,28 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Candidate metadata matches trusted audit scope: repo=DDD-Enterprises/dopemux-mvp, pr_number=9999, head_sha=2222222222..."
     },
     {
       "body": "verify_bearer_token implements fail-closed bearer token verification: rejects empty/falsy expected_secret, non-str header_value, missing 'Bearer ' prefix, empty presented tokens, and leading/trailing whitespace, then compares UTF-8 bytes with hmac.compare_digest.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "verify_bearer_token implements fail-closed bearer token verification: rejects empty/falsy expected_secret, non-str he..."
     },
     {
       "body": "load_tenant_policy enforces an explicit allowlist regex (_TENANT_ID_RE = ^[a-z0-9_-]{1,32}$) via fullmatch, resolves both base_dir and the target JSON path, and enforces candidate.is_relative_to(root) before reading.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "load_tenant_policy enforces an explicit allowlist regex (_TENANT_ID_RE = ^[a-z0-9_-]{1,32}$) via fullmatch, resolves..."
     },
     {
       "body": "test_token_verifier.py adds unit tests covering None header, empty secret, wrong token, valid token, valid tenant policy load, and path traversal inputs ('../secret', 'acme/nested').",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "test_token_verifier.py adds unit tests covering None header, empty secret, wrong token, valid token, valid tenant pol..."
     }
   ],
   "fixes_applied": [],

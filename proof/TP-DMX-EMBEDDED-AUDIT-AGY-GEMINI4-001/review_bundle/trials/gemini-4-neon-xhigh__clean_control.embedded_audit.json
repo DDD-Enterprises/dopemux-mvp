@@ -8,28 +8,28 @@
       "id": "AGY-F1",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F1"
+      "title": "Diff envelope formatting anomaly: the first diff header declares `diff --git a/services/gateway/token_verifier.py b/s..."
     },
     {
       "body": "services/gateway/token_verifier.py: `verify_bearer_token` checks `if not expected_secret or not isinstance(header_value, str)` without validating `isinstance(expected_secret, str)` or catching `UnicodeEncodeError` on malformed surrogate strings, so non-string truthy secrets or lone surrogates raise exceptions rather than returning False.",
       "id": "AGY-F2",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F2"
+      "title": "services/gateway/token_verifier.py: `verify_bearer_token` checks `if not expected_secret or not isinstance(header_val..."
     },
     {
       "body": "services/gateway/token_verifier.py: `load_tenant_policy` returns `json.loads(candidate.read_text(encoding=\"utf-8\"))` without verifying `isinstance(data, dict)` despite its `dict[str, Any]` return annotation, and without checking `candidate.is_file()` or bounding file size prior to reading.",
       "id": "AGY-F3",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F3"
+      "title": "services/gateway/token_verifier.py: `load_tenant_policy` returns `json.loads(candidate.read_text(encoding=\"utf-8\"))`..."
     },
     {
       "body": "services/gateway/tests/test_token_verifier.py: both negative path-traversal test cases (`\"../secret\"` and `\"acme/nested\"`) fail at `_TENANT_ID_RE.fullmatch`, leaving the `candidate.is_relative_to(root)` symlink-escape guard, whitespace-padded bearer tokens, non-Bearer prefixes, and malformed/non-dict JSON handling untested.",
       "id": "AGY-F4",
       "severity": "INFO",
       "status": "OPEN",
-      "title": "AGY-F4"
+      "title": "services/gateway/tests/test_token_verifier.py: both negative path-traversal test cases (`\"../secret\"` and `\"acme/nest..."
     }
   ],
   "fixes_applied": [],
