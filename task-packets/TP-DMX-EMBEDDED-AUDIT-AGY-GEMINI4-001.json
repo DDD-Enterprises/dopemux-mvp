@@ -1,108 +1,113 @@
 {
   "id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
   "project": "dopemux-mvp",
-  "target": "Clear AGY CLI 1.5.21 and Gate-3A-qualified Gemini 4 / orchestrator / Claude 5.5 selectors as embedded-audit runners, enforce L3 model_family independence, and update supervisor/runner routing surfaces",
-  "risk_lane": "L3",
+  "target": "Risk lane L3 (mutates CI-enforced proof contract and local audit acceptance gate). Clear AGY CLI 1.5.21 and 13 Gate-3A-qualified selectors (9 Gemini 4 / orchestrator + 4 Claude 5.5 on AGY) as embedded-audit runners, enforce closed AGY model_family independence in local_audit_acceptance.py, and sync supervisor/runner routing docs and configs.",
+  "invariants": [
+    "Existing enum values and SKIPPED behaviour are unchanged: every tool/model pair valid under the pre-change schema (041934957) stays valid, proven by hermetic differential test against embedded_audit.schema.pre_agy_gemini4.json.",
+    "Only selectors passing Gate 3A sealed rubric qualification (SEEDED_DEFECT + CLEAN_CONTROL, zero containment violations, zero secret/path leaks) are admitted; 13/13 candidate AGY 1.5.21 selectors cleared.",
+    "Retired 2026-11-30 selectors (gemini-4-argon-*, gemini-3.8-flash-*, gemini-pro-orchestrator-argon, gpt-oss-120b-*) are excluded and rejected fail-closed.",
+    "Claude 5.5 selectors run via agy carry model_family='anthropic-claude' (never 'google-gemini') and cannot satisfy L3 independence against an anthropic-claude implementer.",
+    "This packet's own controlling L3 independent audit executes on a pre-change non-AGY route (grok-cli / grok-4.7)."
+  ],
   "depends_on": [
     "TP-DMX-EMBEDDED-AUDIT-GROK-4-7-ROUTE-001"
   ],
-  "authority": {
-    "base_commit": "041934957233427fb9b94dfbcd6dc798f069401d",
-    "bootstrap_rule": "Controlling L3 independent audit before merge MUST execute on a pre-change non-AGY route (grok-cli/grok-4.7 or claude-code-cli/sonnet|opus) because .github/workflows/embedded-audit.yml evaluates schemas/proof/embedded_audit.schema.json from trusted main.",
-    "gate_3a_policy": "Only AGY selectors passing Gate 3A sealed rubric qualification (SEEDED_DEFECT + CLEAN_CONTROL, zero tool/subagent containment violations, zero secret/path leaks) are admitted."
+  "repo_binding": {
+    "project_id": "dopemux-mvp",
+    "repo_marker": ".dopetaskroot",
+    "origin_hint": "https://github.com/DDD-Enterprises/dopemux-mvp.git",
+    "require_identity_match": true
   },
-  "write_allowlist": [
-    "schemas/proof/embedded_audit.schema.json",
-    "scripts/audit/agy_audit_runner.py",
-    "scripts/audit/qualify_agy_auditors.py",
-    "scripts/audit/local_audit_acceptance.py",
-    "config/ai/model-routing.policy.yaml",
-    "config/dcp/runner_capabilities.json",
-    "AGENTS.md",
-    ".claude/modules/shared/governance-principles.md",
-    "GEMINI.md",
-    "docs/ops/embedded-audit.md",
-    "docs/ops/embedded-audit-proof.md",
-    "docs/ops/tool-routing-matrix.md",
-    "docs/03-reference/governance/model-routing.md",
-    "docs/02-how-to/model-routing-usage.md",
-    "tests/audit/fixtures/embedded_audit.schema.pre_agy_gemini4.json",
-    "tests/audit/test_agy_audit_runner.py",
-    "tests/audit/test_qualify_agy_auditors.py",
-    "tests/audit/test_embedded_audit_agy_gemini4_routes.py",
-    "tests/audit/test_local_audit_acceptance.py",
-    "tests/audit/test_embedded_audit_grok_4_7_route.py",
-    "task-packets/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001.json",
-    "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/**"
-  ],
+  "series": {
+    "id": "DMX-EMBEDDED-AUDIT-AGY-GEMINI4",
+    "base_branch": "main",
+    "parent_tp_id": null,
+    "final_packet": true
+  },
+  "execution": {
+    "agent": "shell",
+    "branch": "feat/agy-gemini4-auditor-clearance",
+    "base_branch": "main"
+  },
+  "commit": {
+    "message": "feat(audit): clear AGY CLI 1.5.21 Gemini 4 and Claude 5.5 audit routes (TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001)",
+    "allowlist": [
+      "schemas/proof/embedded_audit.schema.json",
+      "scripts/audit/agy_audit_runner.py",
+      "scripts/audit/qualify_agy_auditors.py",
+      "scripts/audit/local_audit_acceptance.py",
+      "config/ai/model-routing.policy.yaml",
+      "config/dcp/runner_capabilities.json",
+      "AGENTS.md",
+      ".claude/modules/shared/governance-principles.md",
+      "GEMINI.md",
+      "docs/ops/embedded-audit.md",
+      "docs/ops/embedded-audit-proof.md",
+      "docs/ops/tool-routing-matrix.md",
+      "docs/03-reference/governance/model-routing.md",
+      "docs/02-how-to/model-routing-usage.md",
+      "tests/audit/fixtures/embedded_audit.schema.pre_agy_gemini4.json",
+      "tests/audit/test_agy_audit_runner.py",
+      "tests/audit/test_qualify_agy_auditors.py",
+      "tests/audit/test_embedded_audit_agy_gemini4_routes.py",
+      "tests/audit/test_local_audit_acceptance.py",
+      "tests/audit/test_embedded_audit_grok_4_7_route.py",
+      "task-packets/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001.json",
+      "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/**",
+      "proof/pr_merge/embedded-audit/pr-1528/**"
+    ]
+  },
+  "pr": {
+    "title": "feat(audit): clear AGY CLI 1.5.21 Gemini 4 & Claude 5.5 audit routes (TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001)",
+    "body": "Admits 13 Gate-3A-cleared AGY CLI 1.5.21 embedded-audit selectors to schemas/proof/embedded_audit.schema.json, adds sealed host-side runner and Gate 3A qualification harness, enforces closed AGY model_family independence in local_audit_acceptance.py, and syncs governance/routing docs.",
+    "base": "main"
+  },
+  "pal_chain": {
+    "enabled": true,
+    "steps": [
+      "analyze",
+      "codereview",
+      "precommit"
+    ]
+  },
   "steps": [
     {
       "id": "S1",
-      "name": "Build sealed host-side AGY audit runner and Gate 3A qualification harness",
-      "deliverables": [
-        "scripts/audit/agy_audit_runner.py",
-        "scripts/audit/qualify_agy_auditors.py",
-        "tests/audit/test_agy_audit_runner.py",
-        "tests/audit/test_qualify_agy_auditors.py"
+      "task": "Build sealed host-side AGY audit runner (scripts/audit/agy_audit_runner.py) and Gate 3A sealed rubric qualification harness (scripts/audit/qualify_agy_auditors.py) with hermetic unit tests.",
+      "validation": [
+        "PYTHONPATH=. .venv/bin/python -m pytest tests/audit/test_agy_audit_runner.py tests/audit/test_qualify_agy_auditors.py -q"
       ]
     },
     {
       "id": "S2",
-      "name": "Execute Gate 3A sealed rubric qualification across all 13 candidate AGY 1.5.21 selectors",
-      "deliverables": [
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_BINARY_PROVENANCE.json",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_MODELS_20261201.txt",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_RETIRED_SELECTOR_PROBES.json",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_GATE3A_QUALIFICATION_LEDGER.json",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_GATE3A_QUALIFICATION_SUMMARY.md"
+      "task": "Execute Gate 3A sealed rubric qualification (SEEDED_DEFECT + CLEAN_CONTROL) across all 13 candidate AGY 1.5.21 selectors and capture redacted evidence bundle and SHA256SUMS.txt.",
+      "validation": [
+        "test -f proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/AGY_GATE3A_QUALIFICATION_LEDGER.json"
       ]
     },
     {
       "id": "S3",
-      "name": "Admit Gate-3A-cleared selectors to embedded_audit.schema.json and enforce closed AGY model_family guard in local_audit_acceptance.py",
-      "deliverables": [
-        "schemas/proof/embedded_audit.schema.json",
-        "scripts/audit/local_audit_acceptance.py",
-        "tests/audit/fixtures/embedded_audit.schema.pre_agy_gemini4.json",
-        "tests/audit/test_embedded_audit_agy_gemini4_routes.py",
-        "tests/audit/test_local_audit_acceptance.py",
-        "tests/audit/test_embedded_audit_grok_4_7_route.py",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/CONSUMER_INVENTORY.json"
+      "task": "Admit the 13 Gate-3A-cleared AGY selectors and 9th allOf conditional to schemas/proof/embedded_audit.schema.json, add closed AGY model_family guard to scripts/audit/local_audit_acceptance.py, and prove backward compatibility.",
+      "validation": [
+        "PYTHONPATH=. .venv/bin/python -m pytest tests/audit/ tests/test_model_routing_policy.py -q"
       ]
     },
     {
       "id": "S4",
-      "name": "Sync governance configs, docs, and proof bundle; run all deterministic verification gates",
-      "deliverables": [
-        "config/ai/model-routing.policy.yaml",
-        "config/dcp/runner_capabilities.json",
-        "AGENTS.md",
-        ".claude/modules/shared/governance-principles.md",
-        "GEMINI.md",
-        "docs/ops/embedded-audit.md",
-        "docs/ops/embedded-audit-proof.md",
-        "docs/ops/tool-routing-matrix.md",
-        "docs/03-reference/governance/model-routing.md",
-        "docs/02-how-to/model-routing-usage.md",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/PROOF.json",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle/SHA256SUMS.txt"
+      "task": "Sync governance configs, AGENTS.md, GEMINI.md, and ops/routing docs, and verify proof corpus and normalized catalog integrity.",
+      "validation": [
+        "PYTHONPATH=. .venv/bin/python scripts/audit/validate_audit_proof.py --all proof/",
+        "PYTHONPATH=. .venv/bin/python scripts/commandcode_router/build_normalized_catalog.py --check",
+        "PYTHONPATH=. .venv/bin/python scripts/governance/validate_change_contract.py --base origin/main --head HEAD"
       ]
     },
     {
       "id": "S5",
-      "name": "Post-freeze controlling L3 independent audit on a pre-change non-AGY route before PR merge",
-      "deliverables": [
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/PROOF.json (updated at frozen commit head)",
-        "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md (controlling non-AGY verdict)"
+      "task": "Obtain controlling L3 independent audit on a pre-change non-AGY route (grok-cli / grok-4.7) and bind signed local attestation for PR #1528.",
+      "validation": [
+        "test -f proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+        "test -f proof/pr_merge/embedded-audit/pr-1528/PROOF.json.sig"
       ]
     }
-  ],
-  "verification_commands": [
-    "PYTHONPATH=. .venv/bin/python -m pytest tests/audit/ tests/test_model_routing_policy.py -q",
-    "PYTHONPATH=. .venv/bin/python scripts/audit/validate_audit_proof.py --all proof/",
-    "PYTHONPATH=. .venv/bin/python scripts/commandcode_router/build_normalized_catalog.py --check",
-    "PYTHONPATH=. .venv/bin/python scripts/docs_frontmatter_guard.py",
-    "git diff --check"
   ]
 }
