@@ -28,6 +28,31 @@ def _load_runner_module() -> types.ModuleType:
     return module
 
 
+def _make_dry_run_fixture_repo(tmp_path: Path) -> Path:
+    """Build a tiny committed git repo for subprocess dry runs.
+
+    The runner scans ``Path.cwd()``. Running it from the real checkout walks
+    the whole repository, which made the dry-run test take ~75s in CI and get
+    its xdist worker killed at the 120s thread timeout. Phase A plans one
+    partition for ``README.md``, which is enough to exercise the dry-run path.
+    """
+    repo = tmp_path / "fixture-repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "README.md").write_text("# fixture\n", encoding="utf-8")
+    (repo / "src" / "a.py").write_text(
+        "def alpha() -> int:\n    return 1\n", encoding="utf-8"
+    )
+    for args in (
+        ["init", "-q"],
+        ["config", "user.name", "Fixture"],
+        ["config", "user.email", "fixture@example.com"],
+        ["add", "."],
+        ["commit", "-q", "-m", "fixture"],
+    ):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    return repo
+
+
 def _assert_no_readonly_artifacts(output_root: Path, run_id: str | None = None) -> None:
     if run_id is not None:
         assert not (output_root / "runs" / run_id).exists()
@@ -237,6 +262,7 @@ def test_help_output_omits_contract_scope_warning() -> None:
 
 
 def test_dry_run_output_omits_unknown_failure_spotlight(tmp_path: Path) -> None:
+    fixture_repo = _make_dry_run_fixture_repo(tmp_path)
     output_root = tmp_path / "dry-run-output"
     result = subprocess.run(
         [
@@ -254,15 +280,29 @@ def test_dry_run_output_omits_unknown_failure_spotlight(tmp_path: Path) -> None:
             "--output-root",
             str(output_root),
         ],
-        cwd=str(_repo_root()),
+        cwd=str(fixture_repo),
         text=True,
         capture_output=True,
         check=False,
+        timeout=90,
     )
     combined_output = f"{result.stdout}\n{result.stderr}"
-    assert result.returncode == 0
+    assert result.returncode == 0, combined_output
     assert "STEP_FAILURE" not in combined_output
     assert "unknown_failure" not in combined_output
+    # The dry run must have planned real work from the fixture repo, so the
+    # absence checks above cannot pass on an empty or misdirected run.
+    checklists = sorted(
+        output_root.glob("runs/tp5_dry_run_noise_probe/*/inputs/DRY_RUN_CHECKLIST.json")
+    )
+    assert len(checklists) == 1, checklists
+    checklist = json.loads(checklists[0].read_text(encoding="utf-8"))
+    resolved = checklist["resolved_inputs"]
+    assert resolved["partition_count"] >= 1
+    assert resolved["sample_paths"]
+    fixture_root = fixture_repo.resolve()
+    for sample in resolved["sample_paths"]:
+        assert Path(sample).resolve().is_relative_to(fixture_root), sample
 
 
 def test_output_root_layout_redirects_run_and_doctor_paths(tmp_path: Path) -> None:
