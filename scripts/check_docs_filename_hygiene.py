@@ -21,7 +21,7 @@ import sys
 import unicodedata
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import yaml
@@ -340,7 +340,13 @@ def _compile_path_ref_pattern(path_map: Dict[str, str]) -> re.Pattern[str]:
     # `archive/docs/Foo.md`, `docs/Foo.md.bak` or `docs/Foo.md-old`; a trailing `.`
     # that ends a sentence is still allowed.
     alternation = "|".join(re.escape(key) for key in sorted(path_map, key=len, reverse=True))
-    return re.compile(rf"(?<![A-Za-z0-9_./-])(?:{alternation})(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_])")
+    # An optional leading `./` is kept outside the match key so `./docs/Foo.md` rewrites
+    # to `./docs/foo.md`; `../docs/Foo.md` and `archive/./docs/Foo.md` stay untouched.
+    return re.compile(
+        r"(?<![A-Za-z0-9_./-])(?P<prefix>\./)?"
+        rf"(?P<path>{alternation})"
+        r"(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_])"
+    )
 
 
 def _rewrite_plain_path_refs(repo_root: Path, path_map: Dict[str, str]) -> Tuple[int, List[str]]:
@@ -393,7 +399,9 @@ def _rewrite_plain_path_refs(repo_root: Path, path_map: Dict[str, str]) -> Tuple
         except UnicodeDecodeError:
             skipped_non_utf8.append(rel)
             continue
-        new_text = pattern.sub(lambda match: path_map[match.group(0)], text)
+        new_text = pattern.sub(
+            lambda match: (match.group("prefix") or "") + path_map[match.group("path")], text
+        )
         if new_text != text:
             path.write_bytes(new_text.encode("utf-8"))
             updated += 1
@@ -502,68 +510,145 @@ def _print_skipped_non_utf8(skipped: List[str]) -> None:
         print(f"docs-filename-hygiene: WARNING skipped non-UTF-8 file (references not rewritten): {rel}", file=sys.stderr)
 
 
+_JOURNAL_PHASES = {"planned", "temp", "final"}
+_JOURNAL_STR_FIELDS = ("old", "temp", "final", "sha256", "phase")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _journal_record_problem(record: Any) -> Optional[str]:
+    if not isinstance(record, dict):
+        return "record is not a JSON object"
+    for key in _JOURNAL_STR_FIELDS:
+        if not isinstance(record.get(key), str):
+            return f"field {key!r} missing or not a string"
+    if record["phase"] not in _JOURNAL_PHASES:
+        return f"unknown phase {record['phase']!r}"
+    if not _SHA256_RE.fullmatch(record["sha256"]):
+        return "sha256 is not 64 lowercase hex digits"
+    for key in ("old", "temp", "final"):
+        value = record[key]
+        parts = PurePosixPath(value).parts
+        if not value:
+            return f"field {key!r} is empty"
+        if PurePosixPath(value).is_absolute():
+            return f"field {key!r} is not a relative path: {value!r}"
+        if ".." in parts:
+            return f"field {key!r} contains a '..' segment: {value!r}"
+    return None
+
+
+def _parse_journal(journal_path: Path) -> Any:
+    """Return (planned by old, finals journaled) or an error string; never raises on bad content."""
+    data = journal_path.read_bytes()
+    segments = data.split(b"\n")
+    tail = segments.pop()
+    if tail:
+        print(
+            f"docs-filename-hygiene: WARNING ignoring truncated journal tail in {journal_path}: "
+            f"byte offset {len(data) - len(tail)}, {len(tail)} bytes (interrupted append)",
+            file=sys.stderr,
+        )
+    planned_records: List[Dict[str, str]] = []
+    final_done: set[str] = set()
+    for number, raw in enumerate(segments, start=1):
+        if not raw.strip():
+            continue
+        try:
+            record = json.loads(raw.decode("utf-8"))
+        except (ValueError, RecursionError) as exc:
+            return f"line {number}: not valid UTF-8 JSON ({type(exc).__name__})"
+        problem = _journal_record_problem(record)
+        if problem:
+            return f"line {number}: {problem}"
+        if record["phase"] == "planned":
+            planned_records.append(record)
+        elif record["phase"] == "final":
+            final_done.add(record["old"])
+
+    # Chained renames are unsupported by repair; apply never produces them.
+    olds = [r["old"] for r in planned_records]
+    finals = [r["final"] for r in planned_records]
+    temps = [r["temp"] for r in planned_records]
+    for label, values in (("old", olds), ("final", finals), ("temp", temps)):
+        if len(set(values)) != len(values):
+            return f"duplicate {label} path among planned records"
+    if set(finals) & set(olds):
+        return "a planned final path equals a planned old path (chained renames are unsupported)"
+    if set(temps) & (set(olds) | set(finals)):
+        return "a planned temp path equals a planned old or final path"
+    return {r["old"]: r for r in planned_records}, final_done
+
+
 def run_repair(repo_root: Path, journal_path: Path, policy: Dict[str, Any], audit_path: Path) -> int:
     """Idempotently complete the forward renames recorded in a rename journal."""
     if not journal_path.is_file():
         print(f"docs-filename-hygiene: error: journal not found: {journal_path}", file=sys.stderr)
         return 2
 
-    planned: Dict[str, Dict[str, str]] = {}
-    for line in journal_path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        record = json.loads(line)
-        if record.get("phase") == "planned":
-            planned[record["old"]] = record
+    parsed = _parse_journal(journal_path)
+    if isinstance(parsed, str):
+        print(f"docs-filename-hygiene: error: invalid journal {journal_path}: {parsed}", file=sys.stderr)
+        return 2
+    planned, final_done = parsed
     if not planned:
         print("docs-filename-hygiene: repair: journal has no planned renames")
         return 0
 
-    completed: Dict[str, str] = {}
-    repaired = 0
+    # Pass 1: classify every entry against the initial filesystem; collect ALL conflicts.
+    conflicts: List[str] = []
+    done: Dict[str, str] = {}
+    actions: List[Tuple[str, str, str, str, str]] = []
     for old_rel in sorted(planned):
         record = planned[old_rel]
         temp_rel, final_rel, expected_sha = record["temp"], record["final"], record["sha256"]
-        temp_path = repo_root / temp_rel
-        if temp_path.exists():
-            if _exists_exact(repo_root, final_rel):
-                print(
-                    f"docs-filename-hygiene: error: both {temp_rel} and {final_rel} exist; refusing to overwrite",
-                    file=sys.stderr,
-                )
-                return 1
-            actual_sha = _sha256_file(temp_path)
+        old_exists = _exists_exact(repo_root, old_rel)
+        final_exists = _exists_exact(repo_root, final_rel)
+        if _exists_exact(repo_root, temp_rel):
+            actual_sha = _sha256_file(repo_root / temp_rel)
             if actual_sha != expected_sha:
-                print(
-                    f"docs-filename-hygiene: error: refusing to move {temp_rel}: sha256 {actual_sha} != journal {expected_sha}",
-                    file=sys.stderr,
+                conflicts.append(f"{old_rel}: {temp_rel} sha256 {actual_sha} != journal {expected_sha}")
+            elif final_exists:
+                conflicts.append(f"{old_rel}: both {temp_rel} and {final_rel} exist; refusing to overwrite")
+            elif old_exists:
+                conflicts.append(f"{old_rel}: source path re-occupied while {temp_rel} exists")
+            else:
+                actions.append(("move_temp", old_rel, temp_rel, final_rel, expected_sha))
+        elif final_exists:
+            if old_exists:
+                conflicts.append(
+                    f"{old_rel}: source still present; {final_rel} is not the journaled rename of it"
                 )
-                return 1
-            _safe_move(repo_root=repo_root, src_rel=temp_rel, dst_rel=final_rel)
-            _append_journal(journal_path, old_rel, temp_rel, final_rel, expected_sha, "final")
-            repaired += 1
-        elif _exists_exact(repo_root, final_rel):
-            pass  # already forward
-        elif _exists_exact(repo_root, old_rel):
+            elif old_rel in final_done or _sha256_file(repo_root / final_rel) == expected_sha:
+                done[old_rel] = final_rel
+            else:
+                conflicts.append(f"{old_rel}: {final_rel} exists but does not match the journaled content")
+        elif old_exists:
             actual_sha = _sha256_file(repo_root / old_rel)
             if actual_sha != expected_sha:
-                print(
-                    f"docs-filename-hygiene: error: refusing to move {old_rel}: sha256 {actual_sha} != journal {expected_sha}",
-                    file=sys.stderr,
-                )
-                return 1
+                conflicts.append(f"{old_rel}: sha256 {actual_sha} != journal {expected_sha}")
+            else:
+                actions.append(("move_old", old_rel, temp_rel, final_rel, expected_sha))
+        else:
+            conflicts.append(f"{old_rel}: none of {old_rel}, {temp_rel}, {final_rel} exist; cannot repair")
+    if conflicts:
+        for message in conflicts:
+            print(f"docs-filename-hygiene: error: {message}", file=sys.stderr)
+        print(
+            f"docs-filename-hygiene: error: repair refused: {len(conflicts)} conflict(s); no files were changed",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Pass 2: execute.
+    completed: Dict[str, str] = dict(done)
+    for kind, old_rel, temp_rel, final_rel, expected_sha in actions:
+        if kind == "move_old":
             _safe_move(repo_root=repo_root, src_rel=old_rel, dst_rel=temp_rel)
             _append_journal(journal_path, old_rel, temp_rel, final_rel, expected_sha, "temp")
-            _safe_move(repo_root=repo_root, src_rel=temp_rel, dst_rel=final_rel)
-            _append_journal(journal_path, old_rel, temp_rel, final_rel, expected_sha, "final")
-            repaired += 1
-        else:
-            print(
-                f"docs-filename-hygiene: error: none of {old_rel}, {temp_rel}, {final_rel} exist; cannot repair",
-                file=sys.stderr,
-            )
-            return 1
+        _safe_move(repo_root=repo_root, src_rel=temp_rel, dst_rel=final_rel)
+        _append_journal(journal_path, old_rel, temp_rel, final_rel, expected_sha, "final")
         completed[old_rel] = final_rel
+    repaired = len(actions)
 
     markdown_updates, docs_index_updates = _PLACEMENT_MODULE.rewrite_links_and_indices(
         repo_root=repo_root,
