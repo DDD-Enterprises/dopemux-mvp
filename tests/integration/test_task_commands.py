@@ -79,9 +79,8 @@ class TestTaskIntegration:
         mock_task_decomposer.get_progress.return_value = {
             "tasks": [
                 {
-                    "name": "Integration Test Task",
-                    "completed": False,
-                    "in_progress": True,
+                    "description": "Integration Test Task",
+                    "status": "in_progress",
                     "progress": 0.5,
                 }
             ],
