@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import types
@@ -28,15 +29,80 @@ def _load_runner_module() -> types.ModuleType:
     return module
 
 
-def _make_dry_run_fixture_repo(tmp_path: Path) -> Path:
+_FIXTURE_GIT_TIMEOUT_SECONDS = 30
+_FIXTURE_TRACKED_FILES = {"README.md", "src/a.py"}
+
+
+def _isolated_git_env(tmp_path: Path) -> dict[str, str]:
+    """Return an environment whose git calls see only the fixture repo.
+
+    Every inherited ``GIT_*`` variable is dropped (``GIT_DIR``,
+    ``GIT_WORK_TREE``, ``GIT_INDEX_FILE``, ``GIT_CONFIG_PARAMETERS`` and so
+    on), so a test run from inside a git hook or a ``git -c`` wrapper cannot
+    redirect the fixture. User and system config, templates, hooks, signing
+    and the XDG ignore/attributes files are replaced with empty or disabled
+    values. Only git-scoped variables change; ``HOME`` and the rest of the
+    environment are left alone so the runner's non-git behaviour is the same.
+    Needs git >= 2.32 for ``GIT_CONFIG_GLOBAL``/``GIT_CONFIG_SYSTEM``.
+    """
+    base = tmp_path.resolve()
+    templates = base / "git-empty-template"
+    hooks = base / "git-empty-hooks"
+    templates.mkdir(exist_ok=True)
+    hooks.mkdir(exist_ok=True)
+    env = {
+        key: value for key, value in os.environ.items() if not key.startswith("GIT_")
+    }
+    env.update(
+        {
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_TEMPLATE_DIR": str(templates),
+            "GIT_CEILING_DIRECTORIES": str(base),
+            "GIT_TERMINAL_PROMPT": "0",
+        }
+    )
+    overrides = {
+        "core.hooksPath": str(hooks),
+        "core.excludesFile": os.devnull,
+        "core.attributesFile": os.devnull,
+        "commit.gpgSign": "false",
+        "tag.gpgSign": "false",
+    }
+    env["GIT_CONFIG_COUNT"] = str(len(overrides))
+    for index, (key, value) in enumerate(overrides.items()):
+        env[f"GIT_CONFIG_KEY_{index}"] = key
+        env[f"GIT_CONFIG_VALUE_{index}"] = value
+    return env
+
+
+def _fixture_git(repo: Path, env: dict[str, str], *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=_FIXTURE_GIT_TIMEOUT_SECONDS,
+    )
+    detail = f"git {' '.join(args)} failed ({result.returncode}): {result.stderr}"
+    assert result.returncode == 0, detail
+    return result.stdout
+
+
+def _make_dry_run_fixture_repo(tmp_path: Path, env: dict[str, str]) -> Path:
     """Build a tiny committed git repo for subprocess dry runs.
 
     The runner scans ``Path.cwd()``. Running it from the real checkout walks
     the whole repository, which made the dry-run test take ~75s in CI and get
     its xdist worker killed at the 120s thread timeout. Phase A plans one
     partition for ``README.md``, which is enough to exercise the dry-run path.
+    Every git call uses ``env`` from ``_isolated_git_env`` and is bounded, and
+    the repo's root, git dir and committed files are checked before returning.
     """
-    repo = tmp_path / "fixture-repo"
+    repo = tmp_path.resolve() / "fixture-repo"
     (repo / "src").mkdir(parents=True)
     (repo / "README.md").write_text("# fixture\n", encoding="utf-8")
     (repo / "src" / "a.py").write_text(
@@ -49,7 +115,19 @@ def _make_dry_run_fixture_repo(tmp_path: Path) -> Path:
         ["add", "."],
         ["commit", "-q", "-m", "fixture"],
     ):
-        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+        _fixture_git(repo, env, *args)
+
+    toplevel = _fixture_git(repo, env, "rev-parse", "--show-toplevel").strip()
+    assert Path(toplevel).resolve() == repo, toplevel
+    git_dir = _fixture_git(repo, env, "rev-parse", "--absolute-git-dir").strip()
+    assert Path(git_dir).resolve() == repo / ".git", git_dir
+    # Read the commit, not the index, so a redirected index cannot hide drift.
+    committed = _fixture_git(repo, env, "ls-tree", "-r", "-z", "--name-only", "HEAD")
+    assert set(filter(None, committed.split("\0"))) == _FIXTURE_TRACKED_FILES, committed
+    status = _fixture_git(
+        repo, env, "status", "--porcelain", "-z", "--untracked-files=all"
+    )
+    assert status == "", status
     return repo
 
 
@@ -262,7 +340,8 @@ def test_help_output_omits_contract_scope_warning() -> None:
 
 
 def test_dry_run_output_omits_unknown_failure_spotlight(tmp_path: Path) -> None:
-    fixture_repo = _make_dry_run_fixture_repo(tmp_path)
+    git_env = _isolated_git_env(tmp_path)
+    fixture_repo = _make_dry_run_fixture_repo(tmp_path, git_env)
     output_root = tmp_path / "dry-run-output"
     result = subprocess.run(
         [
@@ -281,6 +360,7 @@ def test_dry_run_output_omits_unknown_failure_spotlight(tmp_path: Path) -> None:
             str(output_root),
         ],
         cwd=str(fixture_repo),
+        env=git_env,
         text=True,
         capture_output=True,
         check=False,
