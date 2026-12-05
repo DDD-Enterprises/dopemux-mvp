@@ -1,0 +1,317 @@
+{
+  "packet_id": "TP-DMX-PR1464-L3-AUDIT-002",
+  "branch": "claude/rr-docs-filename-apply-safety",
+  "base": "main",
+  "base_sha": "93050d135ffc2592000c1d0edef82b2912935525",
+  "head_sha": "4534e6f7193a06d684a0543ff6c7a94e5dd97013",
+  "kind": "docs_filename_apply_safety_fix",
+  "risk_lane": "L3",
+  "implementer": "Claude Code: claude-fable-5-1 developer subagents implemented F1-F4 test-first (7908ae81c) and the three Codex review fixes (4534e6f71: keep ./ refs, validate the journal, refuse repair collisions) under a claude-opus-5-5 supervisor session, which verified RED/GREEN independently, built the audit prompt with the repo's trusted builder and this proof bundle. All implementer runtimes are Anthropic Claude via Claude Code; the auditor is xAI Grok via grok-cli.",
+  "audited_files": [
+    "scripts/check_docs_filename_hygiene.py",
+    "tests/scripts/test_docs_filename_hygiene_apply.py"
+  ],
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code-cli",
+      "model": "UNKNOWN_NOT_PROVIDER_ATTESTED",
+      "model_family": "Anthropic Claude",
+      "runtime_family": "Claude Code CLI"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.5",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  },
+  "fallback_auditor_approval": {
+    "approved_by": "operator",
+    "approval_text": "Grok, one attempt",
+    "approved_at": "2026-12-05",
+    "exact_model": "grok-4.5",
+    "recorded_auditor_model": "grok-4.5",
+    "question_answered": "PR #1464's last audit covered 8a5f60d2e. The Codex fix commit 4534e6f7 makes it stale, so the embedded-audit and PR Steward checks will fail. Run a new audit on the new head? Options: 'Grok, one attempt' / 'Wait for AGY Gemini' / 'Leave it'.",
+    "bounded_input": "trusted prompt built by scripts/audit/pal_clink_runner.py --build-prompt from the PR diff (proof/** excluded); sealed run directory containing only AUDIT_PROMPT.txt; empty tool list (45 built-in ids disallowed incl. use_tool/search_tool and server-side x_search); replaced system prompt; --sandbox workspace",
+    "no_secret_constraints": "prompt contains only the public PR diff and metadata; no env values, tokens, keys or local paths beyond repo-relative names; the auditor had no tool able to read files",
+    "rationale": "Operator chose 'Grok, one attempt' in Claude Code desktop session f10afffd-f9c0-4a2e-86ad-17f8109a3a3a for the head created by the Codex review fixes; same contained route the operator approved on 2026-10-22 ('Use Grok') after AGY gemini-4-argon-high returned HTTP 429. Precedents PR #1420, #1459 and TP-DMX-PR1464-L3-AUDIT-001."
+  },
+  "superseded_attempts": [],
+  "auditor_run": {
+    "grok_cli_version": "grok 1.0.100 (a43f92cc35ed) [stable]",
+    "session_id": "01a245af-551f-7681-9ef4-efb2fba02e4a",
+    "requested_model": "grok-4.5",
+    "requested_effort": "high",
+    "observed_model": "grok-4.5",
+    "observed_reasoning_effort": "high",
+    "init_model": "grok-4.5",
+    "init_permission_mode": "default",
+    "result_subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "stop_reason": "end_turn",
+    "duration_seconds": 58,
+    "model_usage": {
+      "grok-4.5-build": {
+        "inputTokens": 30684,
+        "outputTokens": 3982,
+        "cacheReadInputTokens": 1152,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0856056
+      }
+    },
+    "total_cost_usd": 0.0856056,
+    "containment": {
+      "init_tools": [],
+      "init_mcp_servers": [
+        "MCP_DOCKER",
+        "dope-context",
+        "gpt-researcher",
+        "pal-stdio",
+        "serena"
+      ],
+      "tool_use_blocks_observed": [],
+      "session_tool_definitions": [],
+      "system_prompt_replaced": true,
+      "sealed_dir_before": [
+        "AUDIT_PROMPT.txt"
+      ],
+      "sealed_dir_after": [
+        "AUDIT_PROMPT.txt"
+      ],
+      "global_context_residual": "Grok still injects home-level instruction files and the skill-name list as context (no secret values); changing that requires editing ~/.grok/config.toml, which was not authorized. MCP servers start but are unreachable because use_tool/search_tool are disallowed."
+    },
+    "raw_output_sha256": "83ec9886b4c5fe71d34cd447ac76fa4ea2ecd0c461a4254fd41ac7b7f3c3aa05",
+    "prompt_sha256": "d21ba030cbd492d5ea8eb69bfb4e165d18dff109431aeb5db4d68deed1a89f5d"
+  },
+  "validations": [
+    {
+      "name": "CI: 📊 CI Pipeline Summary",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145625842344"
+    },
+    {
+      "name": "CI: recheck",
+      "result": "FAIL",
+      "detail": "FAILURE at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504412355/job/145625368891"
+    },
+    {
+      "name": "CI: CodeQL",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/runs/145624957965"
+    },
+    {
+      "name": "CI: Analyze (ruby)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624739035"
+    },
+    {
+      "name": "CI: 🗺️ Model Routing Consistency",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739444"
+    },
+    {
+      "name": "CI: 🧪 Extractor Smoke",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739416"
+    },
+    {
+      "name": "CI: identity-check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215512/job/145624738903"
+    },
+    {
+      "name": "CI: 💅 Code Quality & Linting",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739369"
+    },
+    {
+      "name": "CI: Analyze (python)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624738984"
+    },
+    {
+      "name": "CI: Analyze (javascript-typescript)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624738821"
+    },
+    {
+      "name": "CI: 🔒 Security Review",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739339"
+    },
+    {
+      "name": "CI: 📚 Documentation Check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739356"
+    },
+    {
+      "name": "CI: 🧪 Unit Tests",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739328"
+    },
+    {
+      "name": "CI: checks",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215420/job/145624738560"
+    },
+    {
+      "name": "CI: 🔍 Audit Proof Validator (--all)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739366"
+    },
+    {
+      "name": "CI: 🛡️ Clobber Guard",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215464/job/145624738853"
+    },
+    {
+      "name": "CI: 🧪 Extractor Full",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739286"
+    },
+    {
+      "name": "CI: 🧪 Auditor Router",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739338"
+    },
+    {
+      "name": "CI: 🔍 Extractor Lint",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739082"
+    },
+    {
+      "name": "CI: preflight",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215418/job/145624738484"
+    },
+    {
+      "name": "CI: 🧪 Installer Smoke",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740187"
+    },
+    {
+      "name": "CI: 📊 Scoped Coverage",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740736"
+    },
+    {
+      "name": "CI: 🔗 Integration Tests",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740536"
+    },
+    {
+      "name": "CI: identity-check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 4534e6f7193a06d684a0543ff6c7a94e5dd97013 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504210009/job/145624722288"
+    },
+    {
+      "name": "RED->GREEN (supervisor re-run)",
+      "result": "PASS",
+      "detail": "tests/scripts/test_docs_filename_hygiene_apply.py against prior head 8a5f60d2e source: 8 failed, 16 passed in 2.71s; against main 93050d135 source: 21 failed, 3 passed in 2.08s; at 4534e6f71 the three filename/placement suites: 48 passed in 0.49s"
+    },
+    {
+      "name": "existing filename + placement suites",
+      "result": "PASS",
+      "detail": "test_docs_filename_hygiene_apply.py + test_docs_filename_hygiene.py + test_docs_hygiene.py: 48 passed (re-run at head)"
+    },
+    {
+      "name": "flake8 --isolated --select=E402,F401,F811,F841",
+      "result": "PASS",
+      "detail": "only finding is scripts/check_docs_filename_hygiene.py:27 F401 'yaml', present on main 93050d135 (line 25); no new codes"
+    },
+    {
+      "name": "git diff --check (scripts/ tests/)",
+      "result": "PASS",
+      "detail": "clean for 93050d135..HEAD"
+    },
+    {
+      "name": "full make test / lint / mypy",
+      "result": "NOT_RUN",
+      "detail": "targeted suites only; CI runs the unit pipeline"
+    },
+    {
+      "name": "auditor validation",
+      "result": "NOT_RUN",
+      "detail": "Auditor had no tools or checkout access; validation_status=NOT_RUN."
+    }
+  ],
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.5",
+    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1464-L3-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F-001",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Apply path fail-closes before any rename when planned sources are missing (_exists_exact +",
+        "body": "scripts/check_docs_filename_hygiene.py — Apply path fail-closes before any rename when planned sources are missing (_exists_exact + FileNotFoundError), journals planned/temp/final with fsync, and adds --repair with conflict-first classification, sha256 checks, and relative-path / no-.. journal validation."
+      },
+      {
+        "id": "F-002",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Plain-ref rewrite moved to a single longest-key regex with whole-token boundaries, optiona",
+        "body": "scripts/check_docs_filename_hygiene.py — Plain-ref rewrite moved to a single longest-key regex with whole-token boundaries, optional ./ prefix handling, strict UTF-8 bytes round-trip, non-UTF-8 skip+warn, and exclusion of .worktrees/ and .claude/worktrees/."
+      },
+      {
+        "id": "F-003",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "New tmp_path-only suite covers missing-source fail-closed apply, token rewrite edges, CRLF",
+        "body": "tests/scripts/test_docs_filename_hygiene_apply.py — New tmp_path-only suite covers missing-source fail-closed apply, token rewrite edges, CRLF/BOM preservation, non-UTF-8 skip, crash→journal→repair idempotency, truncated/corrupt/traversal journals, multi-conflict refusal, and CLI --repair acceptance."
+      },
+      {
+        "id": "F-004",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverg",
+        "body": "scripts/check_docs_filename_hygiene.py — run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverge from --apply for placement/index rewrites that depend on pre-move text snapshots."
+      },
+      {
+        "id": "F-005",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring",
+        "body": "scripts/check_docs_filename_hygiene.py — main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring the journal file to remain under repo_root after resolve (operator-supplied recovery path trust)."
+      },
+      {
+        "id": "F-006",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Embedded auditor could not execute the new tests or CI; behavioral claims rest on static d",
+        "body": "Embedded auditor could not execute the new tests or CI; behavioral claims rest on static diff review only."
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "{'severity': 'low', 'path': 'scripts/check_docs_filename_hygiene.py', 'summary': 'run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverge from --apply for placement/index rewrites that depend on pre-move text snapshots.'}",
+      "{'severity': 'low', 'path': 'scripts/check_docs_filename_hygiene.py', 'summary': 'main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring the journal file to remain under repo_root after resolve (operator-supplied recovery path trust).'}",
+      "{'severity': 'info', 'summary': 'Embedded auditor could not execute the new tests or CI; behavioral claims rest on static diff review only.'}",
+      "Auditor ran with an empty tool list and a replaced system prompt (validation_status=NOT_RUN); test evidence at the audited head comes from CI and the local runs in this packet's validations."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "prior_audits": [
+    {
+      "packet_id": "TP-DMX-PR1464-L3-AUDIT-001",
+      "subject_head": "7908ae81cda75e6dfeffdd1e53a9f7037ff9cd81",
+      "verdict": "PASS_WITH_RISKS",
+      "note": "Audited the pre-review head; superseded by this packet because 4534e6f71 changed audited code."
+    }
+  ]
+}
