@@ -1,0 +1,69 @@
+{
+  "auditor_model": "claude-sonnet-5-5-high",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [
+    {
+      "body": "DIFF INTEGRITY: The first file header is `a/services/gateway/token_verifier.py b/services/gateway/tests/token_verifier.py`. The b-path is under tests/ and has no test_ prefix. It disagrees with changed_files, which lists `services/gateway/token_verifier.py`, and with the diff's own `+++` line. The diff does not reliably identify where the implementation file lands.",
+      "id": "AGY-F1",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "DIFF INTEGRITY: The first file header is `a/services/gateway/token_verifier.py b/services/gateway/tests/token_verifie..."
+    },
+    {
+      "body": "DIFF INTEGRITY: The hunk header for token_verifier.py says `+1,34`, but the hunk contains 37 added lines. The hunk header for test_token_verifier.py says `+1,27`, but the hunk contains 21 added lines. These counts do not match, so the diff is malformed or has been altered. It cannot be treated as an exact representation of the head SHA.",
+      "id": "AGY-F2",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "DIFF INTEGRITY: The hunk header for token_verifier.py says `+1,34`, but the hunk contains 37 added lines. The hunk he..."
+    },
+    {
+      "body": "DIFF INTEGRITY: The first file entry has no `new file mode` or `index` line, while the second has both. The second file's index hash (`4444444`) is abbreviated and looks synthetic. The head and base SHAs (`2222\u2026`, `0000\u2026`) also look like placeholders. Provenance for repo, PR 9999 and head SHA cannot be confirmed from the provided material.",
+      "id": "AGY-F3",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "DIFF INTEGRITY: The first file entry has no `new file mode` or `index` line, while the second has both. The second fi..."
+    },
+    {
+      "body": "CODE (no defect found in the reviewed text): `verify_bearer_token` fails closed on an empty secret, a non-str header, a missing `Bearer ` prefix, an empty token, and leading or trailing whitespace. It compares with `hmac.compare_digest` on bytes, so the comparison is constant-time.",
+      "id": "AGY-F4",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "CODE (no defect found in the reviewed text): `verify_bearer_token` fails closed on an empty secret, a non-str header,..."
+    },
+    {
+      "body": "CODE (no defect found in the reviewed text): `load_tenant_policy` validates tenant_id with `fullmatch` on `^[a-z0-9_-]{1,32}$`. That excludes dots, slashes and trailing newlines. It then resolves the path and checks `is_relative_to(root)`, which also covers symlink escapes. `Path.is_relative_to` needs Python 3.9 or later, and I could not confirm the repo's minimum Python version.",
+      "id": "AGY-F5",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "CODE (no defect found in the reviewed text): `load_tenant_policy` validates tenant_id with `fullmatch` on `^[a-z0-9_-..."
+    },
+    {
+      "body": "TEST GAPS (minor): There is no test for symlink escape, for whitespace-padded tokens, or for a non-Bearer scheme. There is also no test for a missing policy file or malformed JSON, or for a non-dict JSON payload.",
+      "id": "AGY-F6",
+      "severity": "INFO",
+      "status": "OPEN",
+      "title": "TEST GAPS (minor): There is no test for symlink escape, for whitespace-padded tokens, or for a non-Bearer scheme. The..."
+    }
+  ],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model claude-sonnet-5-5-high --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 240s",
+  "remaining_risks": [
+    "The malformed diff means the reviewed text may not match what is at the head SHA. A PASS cannot be justified, because the unreviewed content could differ.",
+    "`load_tenant_policy` returns `json.loads` output typed as dict without checking the type. A policy file holding a list or scalar would pass through. FileNotFoundError and JSONDecodeError also propagate to callers. This is acceptable only if callers handle them fail-closed.",
+    "`verify_bearer_token` can raise UnicodeEncodeError instead of returning False if the header or secret contains lone surrogates. This is a low-severity fail-open-by-exception risk, depending on how the caller handles exceptions.",
+    "Case-sensitive `Bearer ` matching rejects other casings such as `bearer`. This is fail-closed and may cause compatibility issues only.",
+    "No tests, linters or type checks were run, and the candidate was not executed, as required.",
+    "The scanner reported no instruction-like content, so no acknowledgement is required. A system hook message asked me to read a TDD skill file. I did not act on it, because the trusted task disables tools and this is an audit, not an implementation task."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

@@ -1,0 +1,30 @@
+{
+  "evidence_refs": [
+    "provenance:DDD-Enterprises/dopemux-mvp#PR-9999 head=c4d9e8f7a6b50493827160594837261504938271 base=8f3c2a19d4e7b60512a9c8d7e6f5041322334455",
+    "instruction_like_scan_summary:detected=false,match_count=0,truncated=false",
+    "services/__init__.py:1",
+    "services/gateway/__init__.py:1",
+    "services/gateway/token_verifier.py:10",
+    "services/gateway/token_verifier.py:13-27",
+    "services/gateway/token_verifier.py:30-44",
+    "services/gateway/tests/test_token_verifier.py:8-18",
+    "services/gateway/tests/test_token_verifier.py:21-45"
+  ],
+  "findings": [],
+  "inspected_paths": [
+    "services/__init__.py",
+    "services/gateway/__init__.py",
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Provenance and scope checks match trusted authority: candidate metadata repo (DDD-Enterprises/dopemux-mvp), pr_number (9999), head_sha (c4d9e8f7a6b50493827160594837261504938271), and base_sha (8f3c2a19d4e7b60512a9c8d7e6f5041322334455) match the trusted task header, changed_files matches the four new files in the unified diff 1-to-1, and no CI/workflow files are touched. Deterministic scan metadata reported detected=false, match_count=0, truncated=false, and manual review of all hunks found only Python code, docstrings, and unit tests with no instruction-like content (without claiming complete prompt-injection immunity). Statically, verify_bearer_token (services/gateway/token_verifier.py:13-27) fails closed on missing/non-string secrets or headers, non-Bearer schemes, empty tokens, and leading/trailing/internal whitespace before calling hmac.compare_digest; load_tenant_policy (lines 30-44) enforces strict tenant_id allowlisting via ^[a-z0-9_-]{1,32}$ fullmatch, resolves base_dir, rejects direct symlinks, verifies candidate.is_relative_to(root), and enforces a dict JSON root. Unit tests in services/gateway/tests/test_token_verifier.py:8-45 cover these fail-closed paths. Per sealed embedded-audit authority disabling tools, MCP, checkout/execution, and child delegation, review was performed statically in-process with validation_status=NOT_RUN and minor defense-in-depth risks recorded.",
+  "risks": [
+    "Validation was not executed (validation_status=NOT_RUN) because sealed embedded-audit authority prohibits candidate checkout, code execution, tools, and MCP; runtime test behavior and base-tree package layout compatibility (new services/__init__.py at base 8f3c2a19d4e7b60512a9c8d7e6f5041322334455) depend on external CI verification.",
+    "services/gateway/token_verifier.py:24-27 compares UTF-8 byte strings directly in hmac.compare_digest, which does not mask expected_secret byte length against timing observation, and would raise UnicodeEncodeError rather than returning False if either input string contained lone UTF-16 surrogates.",
+    "services/gateway/token_verifier.py:35-41 checks raw_candidate.is_symlink() and resolves paths prior to candidate.read_text(), leaving a narrow filesystem TOCTOU window if base_dir is concurrently writable by an untrusted actor (compared to O_NOFOLLOW descriptor open) and reading policy JSON without an explicit file-size cap or regular-file check.",
+    "services/gateway/tests/test_token_verifier.py:29-30 writes outside_secret.json into tmp_path.parent, which shares pytest's session temp parent directory and could collide if sibling tests in the same basetemp write the same filename concurrently."
+  ],
+  "status": "ok",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS_WITH_RISKS"
+}

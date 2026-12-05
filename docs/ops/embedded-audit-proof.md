@@ -47,21 +47,21 @@ series stop condition for `DMX-EMBEDDED-AUDIT-PR-CLEANUP-RECONCILED`.
 
 **`status`** — `PASS`, `PASS_WITH_RISKS`, `FAIL`, `NEEDS_SUPERVISOR`, `SKIPPED`
 
-**`auditor_tool`** — `agy`, `antigravity`, `claude-code-cli`, `copilot-cli`, `gemini-cli`, `pal-mcp-clink`, `none`
+**`auditor_tool`** — `agy`, `antigravity`, `claude-code-cli`, `copilot-cli`, `gemini-cli`, `grok-cli`, `opencode-cli`, `pal-mcp-clink`, `none`
 
-`pal-mcp-clink` is not new here: it is already present in the trusted schema on `main`.
-This line previously omitted it, and the omission is corrected as documentation catching
-up to the enacted schema — no `auditor_tool` value is added by this change.
+`pal-mcp-clink`, `grok-cli`, and `opencode-cli` are present in the trusted schema on `main`.
 
-**`auditor_model`** — `sonnet`, `claude-sonnet-4.6`, `opus`, `gemini`, `gemini-3.1-pro-high`, `unknown`
+**`auditor_model`** — `sonnet`, `claude-sonnet-4.6`, `opus`, `gemini`, `gemini-3.1-pro-high`, `grok-4.5`, `grok-4.7`, `kimi-k3`, `unknown`, plus the 13 Gate-3A-cleared AGY 1.5.21 selectors admitted by `TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001`:
+- Gemini 4 Neon: `gemini-4-neon-medium`, `gemini-4-neon-high`, `gemini-4-neon-xhigh`
+- Gemini 4 Carbon: `gemini-4-carbon-medium`, `gemini-4-carbon-high`
+- Gemini 4 Hydrogen: `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`
+- Composite Orchestrators: `gemini-pro-orchestrator`, `gemini-pro-orchestrator-neon`
+- Claude 5.5 on AGY (`model_family: "anthropic-claude"`): `claude-sonnet-5-5-medium`, `claude-sonnet-5-5-high`, `claude-opus-5-5-medium`, `claude-opus-5-5-high`
 
-`gemini-3.1-pro-high` is the exact approved model identifier for an AGY audit.
-Use it only when the invocation proves explicit selection, for example
-`agy --model gemini-3.1-pro-high --print ...`, and the captured AGY evidence
-shows no fallback to another model. The generic `gemini` value remains valid for
-backward compatibility and for bootstrap audits performed before this enum change
-is present on the trusted branch; new post-merge proofs should prefer the exact
-identifier.
+New AGY audits should use one of the 13 cleared selectors via `scripts/audit/agy_audit_runner.py`
+(`agy --model <selector> --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 900s`).
+`gemini-3.1-pro-high` and generic `gemini` remain valid for historical proof compatibility only.
+Retired selectors (`gemini-4-argon-*`, `gemini-3.8-flash-*`, `gemini-pro-orchestrator-argon`, `gpt-oss-120b-*`) are excluded.
 
 ### Conditional constraints
 
@@ -79,7 +79,7 @@ identifier.
 - `exit_code` must be an integer
 - `skip_reason` must be `null`
 
-**Exact AGY model** (`auditor_model == "gemini-3.1-pro-high"`):
+**Exact AGY models** (`auditor_model == "gemini-3.1-pro-high"` or any of the 13 cleared AGY 1.5.21 selectors above):
 - `auditor_tool` must be present and must be `"agy"`
 
 The `required` inside that conditional is deliberate. JSON Schema `properties` is vacuous
