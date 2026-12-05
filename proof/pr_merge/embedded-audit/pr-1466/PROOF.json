@@ -1,32 +1,60 @@
 {
   "repo": "DDD-Enterprises/dopemux-mvp",
   "pr_number": 1466,
-  "head_sha": "7c12570f28df4cfa738001ae3b909e4a951d63b8",
-  "generated_at": "2026-10-22T11:28:45Z",
+  "head_sha": "9b2a84968f65adb54b3c0178cda979b89c591721",
+  "generated_at": "2026-12-05T14:03:17Z",
   "embedded_audit": {
     "required": true,
     "status": "PASS_WITH_RISKS",
     "auditor_tool": "grok-cli",
     "auditor_model": "grok-4.5",
-    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
+    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --no-memory --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
     "exit_code": 0,
-    "report_path": "proof/TP-DMX-PR1466-L3-AUDIT-001/AUDITOR_REPORT.md",
-    "findings": [],
+    "report_path": "proof/TP-DMX-PR1466-L3-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1-L3-coverage",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "L3 path rules correctly broaden secret dotted variants (.env.production), .github/actions/",
+        "body": "L3 path rules correctly broaden secret dotted variants (.env.production), .github/actions/, and auth-family directory/basename tokens; negative cases (author.py, PLAN-AUTH directory names) remain non-L3 in the provided tests."
+      },
+      {
+        "id": "F2-L0-tightening",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "L0 proof/task-packet classification and _PROOF_ONLY_ALLOWED now require _SAFE_SEG segments",
+        "body": "L0 proof/task-packet classification and _PROOF_ONLY_ALLOWED now require _SAFE_SEG segments, blocking '.', '..', empty, and non-text proof payloads; critical PR1447-style proof paths remain L0 per tests."
+      },
+      {
+        "id": "F3-fail-closed-ranking",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "max_lane raises on unknown lane tokens; evaluate() fails closed on empty path sets to _DEF",
+        "body": "max_lane raises on unknown lane tokens; evaluate() fails closed on empty path sets to _DEFAULT_LANE with an explicit note and model_audit_required."
+      },
+      {
+        "id": "L0-vs-allowlist-breadth",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "classify_path L0 still admits any safe-segment *.txt|*.json|*.md under proof/<pkg>/, while",
+        "body": "classify_path L0 still admits any safe-segment *.txt|*.json|*.md under proof/<pkg>/, while _PROOF_ONLY_ALLOWED remains a narrower named-artifact closure. Residual mismatch is reduced versus prior arbitrary-depth/script acceptance but is not fully eliminated."
+      }
+    ],
     "fixes_applied": [],
     "remaining_risks": [
-      "validation_status is NOT_RUN: tools and execution are disabled for this embedded audit, so the new tests/governance/test_validate_change_contract_lanes.py suite and any broader governance regression suite were not executed against head 7c12570f28df4cfa738001ae3b909e4a951d63b8.",
-      "max_lane([]) still returns L0 as a pure-function edge; fail-closed empty-diff behavior is only in evaluate() via _DEFAULT_LANE. Any other caller of max_lane on an empty iterable retains the low-lane result.",
-      "Auth basename/token regexes are intentionally narrower than a naive substring match; unusual auth-related names outside the tested token grammar could still miss L3, and unusual non-auth names that fit the token grammar could still escalate.",
-      "L0 proof/task-packet rules are narrower than the prior patterns (safe segments only; txt/json/md or PROOF.json.sig). Legitimate packaging paths with unsafe segments or other extensions will now fail closed to the L2 default; CRITICAL_PROOF_ONLY_DELTA is pinned in tests but is not a full corpus proof.",
-      "Auditor route: grok-cli / grok-4.5 is a packet-specific operator-approved fallback (operator selected 'Use Grok' on 2026-10-22) because the operator-approved AGY gemini-4-argon-high route returned HTTP 429 RESOURCE_EXHAUSTED (individual quota, reset ~40h) with no verdict.",
+      "validation_status=NOT_RUN: tests in tests/governance/test_validate_change_contract_lanes.py were not executed in this embedded audit (tools disabled; candidate not checked out).",
+      "_DEFAULT_LANE is referenced by evaluate() but not defined in the supplied diff; behavior is pinned only by the new empty-set test expecting non-L0 and model_audit_required=true.",
+      "Overlapping legacy L3 auth/oauth/permission/migrate rule plus new auth token rules may over-classify some benign paths; covered negatives are limited to the listed cases.",
+      "Diff-only review without full-file/provenance workflow receipts beyond the trusted SHA pair; fail-closed residual uncertainty remains on unshown helpers.",
       "Auditor ran with an empty tool list and a replaced system prompt (validation_status=NOT_RUN); test evidence at the audited head comes from CI and the local runs in this packet's validations."
     ],
     "skip_reason": null,
     "instruction_like_content": {
       "detected": false,
       "match_count": 0,
-      "truncated": false,
-      "matches": []
+      "matches": [],
+      "truncated": false
     }
   },
   "audit_identity": {
