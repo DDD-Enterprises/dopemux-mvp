@@ -163,6 +163,7 @@ packages = [
     "core",
     "core.config",
     "dopemux",
+    "dopemux.governed_execution.offline_execution",
     "dopemux.adhd",
     "dopemux.agent",
     "dopemux.analysis",
