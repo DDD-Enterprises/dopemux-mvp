@@ -1,0 +1,117 @@
+[
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145697822489",
+    "name": "\ud83d\udcca CI Pipeline Summary",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/145696934252",
+    "name": "CodeQL",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527374079/job/145696806920",
+    "name": "identity-check",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781707",
+    "name": "\ud83d\udd12 Security Review",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781659",
+    "name": "\ud83d\udd0d Audit Proof Validator (--all)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781575",
+    "name": "\ud83d\udcda Documentation Check",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781630",
+    "name": "\ud83d\uddfa\ufe0f Model Routing Consistency",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781263",
+    "name": "Analyze (python)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781368",
+    "name": "Analyze (javascript-typescript)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365984/job/145696781240",
+    "name": "preflight",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781418",
+    "name": "Analyze (ruby)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781424",
+    "name": "\ud83e\uddea Unit Tests",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781739",
+    "name": "\ud83e\uddea Extractor Smoke",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365987/job/145696781091",
+    "name": "checks",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781572",
+    "name": "\ud83d\udc85 Code Quality & Linting",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781736",
+    "name": "\ud83e\uddea Extractor Full",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781704",
+    "name": "\ud83d\udd0d Extractor Lint",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781774",
+    "name": "\ud83e\uddea Auditor Router",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365992/job/145696781326",
+    "name": "identity-check",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365902/job/145696781171",
+    "name": "\ud83d\udee1\ufe0f Clobber Guard",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782563",
+    "name": "\ud83d\udd17 Integration Tests",
+    "state": "SKIPPED"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782954",
+    "name": "\ud83d\udcca Scoped Coverage",
+    "state": "SKIPPED"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782579",
+    "name": "\ud83e\uddea Installer Smoke",
+    "state": "SKIPPED"
+  }
+]
