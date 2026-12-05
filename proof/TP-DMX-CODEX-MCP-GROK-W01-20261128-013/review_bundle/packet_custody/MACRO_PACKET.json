@@ -1,0 +1,247 @@
+{
+  "schema_version": "dopemux.governed_execution.macro_packet.v2",
+  "macro_id": "MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013",
+  "objective": "Execute approved terminal-neutral same-session Grok final continuation; conditionally publish corrected PR1526; preserve prior verdicts, no merge.",
+  "repository": "dopemux-mvp",
+  "base_policy": "Exact retained source head0daee07f0e3970d835f385b42d313135b9aa27af; source base041934957233427fb9b94dfbcd6dc798f069401d; remote PR326f95ab31746ba34887d6173ba2f3f19cbd75cf; preserve all010budget/failure evidence.",
+  "issued_by": "control_tower_supervisor",
+  "authority": {
+    "operator_refs": [
+      "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release."
+    ],
+    "global_allowed_actions": [
+      "commit_allowed_proof",
+      "one_grok_independent_audit",
+      "push_branch",
+      "read",
+      "rerun_trusted_workflows",
+      "resolve_corrected_review_thread",
+      "sign_existing_key",
+      "update_pr_description",
+      "validate",
+      "write_proof"
+    ],
+    "global_forbidden_actions": [
+      "source_semantic_edits",
+      "merge",
+      "auto_merge",
+      "close",
+      "force_push",
+      "history_rewrite",
+      "service_mutation",
+      "credentials_or_permissions",
+      "copy_or_export_credentials",
+      "new_signer_or_key",
+      "trust_policy_changes",
+      "paid_API_fallback",
+      "credit_fallback",
+      "additional_audit_attempts",
+      "model_provider_substitution",
+      "security_release_authorization_comment",
+      "security_residual_risk_acceptance"
+    ],
+    "global_stop_conditions": [
+      "Secret exposure",
+      "Source/head drift",
+      "Final independent audit FAIL or NEEDS_SUPERVISOR"
+    ]
+  },
+  "team_lead": {
+    "execution_binding_ref": {
+      "path": "EXECUTION_BINDING.json",
+      "sha256": "716b091039b097c14612b067c3ccb37f0e7266a1b66f34ebc3ac48e03a328064"
+    },
+    "authority_ceiling": "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release.",
+    "may_delegate": true,
+    "may_create_canonical_packets": false,
+    "may_merge": false,
+    "may_activate": false,
+    "binding_policy": "one mutating implementer per workstream; bindings are constraints, not grants"
+  },
+  "workstreams": [
+    {
+      "workstream_id": "W01",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W01/TASK_PACKET.json",
+        "sha256": "7772564b7d1c5d1c475d69b9db33172c4edef68e31c8005c479225ff3a09ecb4"
+      },
+      "objective": "One authorized same-session Grok final continuation at frozen0daee07f0 with terminal-neutral test subprocess output; independently rerun all9checks and reconsider F2; preserve prior verdicts.",
+      "dependencies": [],
+      "parallel_group": "W01",
+      "mutating": true,
+      "write_surface": [
+        "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/"
+      ],
+      "canonical_writers": [
+        "W01-sole-writer"
+      ],
+      "semantic_scope": [
+        "isolated_grok_audit_runtime"
+      ],
+      "allowed_actions": [
+        "read",
+        "validate",
+        "write_proof",
+        "one_grok_independent_audit"
+      ],
+      "forbidden_actions": [
+        "source_semantic_edits",
+        "merge",
+        "auto_merge",
+        "close",
+        "force_push",
+        "history_rewrite",
+        "service_mutation",
+        "credentials_or_permissions",
+        "copy_or_export_credentials",
+        "new_signer_or_key",
+        "trust_policy_changes",
+        "paid_API_fallback",
+        "credit_fallback",
+        "additional_audit_attempts",
+        "model_provider_substitution",
+        "security_release_authorization_comment",
+        "security_residual_risk_acceptance"
+      ],
+      "rollback_boundary": "Preserve prior work and published history; no destructive rollback, runtime restore or key/trust changes. Scoped corrective successor only.",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "PENDING013ownadmission",
+      "execution_route": {
+        "preferred": {
+          "runner": "grok-cli",
+          "model": "grok-4.7",
+          "effort": "high"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "Same independent Grok auditor, exactsource0daee, all9checks required; independently reconsider formatting F2; preserve previous verdicts."
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "route",
+        "files",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "GROK011_FINAL_AUDIT",
+      "return_contract": [
+        "Preserve per-child outcomes and exact subject, route, budget, validation, audit and operator hold.",
+        "No global readiness or acceptance minted; final-head security release remains separate."
+      ]
+    },
+    {
+      "workstream_id": "W02",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W02/TASK_PACKET.json",
+        "sha256": "6431e1e14e7d989013b9e5fed5d65125d07f315e7058de9ba6d489285e7cbffd"
+      },
+      "objective": "Only after passing Grok final continuation, sign/publish canonical proof and source correction nonforce to PR1526, settle CI and resolve corrected thread; no merge or security-release comment.",
+      "dependencies": [
+        "W01"
+      ],
+      "parallel_group": "W02",
+      "mutating": true,
+      "write_surface": [
+        "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W02/",
+        "proof/TP-DMX-CODEX-MCP-GROK-W01-20261128-013/",
+        "proof/pr_merge/embedded-audit/pr-1526/"
+      ],
+      "canonical_writers": [
+        "W02-sole-writer"
+      ],
+      "semantic_scope": [
+        "proof_publication_readiness"
+      ],
+      "allowed_actions": [
+        "read",
+        "validate",
+        "write_proof",
+        "commit_allowed_proof",
+        "sign_existing_key",
+        "push_branch",
+        "rerun_trusted_workflows",
+        "update_pr_description",
+        "resolve_corrected_review_thread"
+      ],
+      "forbidden_actions": [
+        "source_semantic_edits",
+        "merge",
+        "auto_merge",
+        "close",
+        "force_push",
+        "history_rewrite",
+        "service_mutation",
+        "credentials_or_permissions",
+        "copy_or_export_credentials",
+        "new_signer_or_key",
+        "trust_policy_changes",
+        "paid_API_fallback",
+        "credit_fallback",
+        "additional_audit_attempts",
+        "model_provider_substitution",
+        "security_release_authorization_comment",
+        "security_residual_risk_acceptance"
+      ],
+      "rollback_boundary": "Preserve prior work and published history; no destructive rollback, runtime restore or key/trust changes. Scoped corrective successor only.",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "PENDING013ownadmission",
+      "execution_route": {
+        "preferred": {
+          "runner": "local-shell",
+          "model": "NOT_REQUIRED",
+          "effort": "NOT_REQUIRED"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "Same independent Grok auditor, exactsource0daee, all9checks required; independently reconsider formatting F2; preserve previous verdicts."
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "route",
+        "files",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "GROK011_FINAL_AUDIT",
+      "return_contract": [
+        "Preserve per-child outcomes and exact subject, route, budget, validation, audit and operator hold.",
+        "No global readiness or acceptance minted; final-head security release remains separate."
+      ]
+    }
+  ],
+  "joins": [],
+  "parallelism": {
+    "max_mutating_workstreams": 1,
+    "one_mutating_implementer_per_workstream": true,
+    "overlap_policy": "fail_closed"
+  },
+  "evidence_budget": {
+    "intermediate_model_audits": 0,
+    "final_audit_policy": "One NEW CLI continuation exactsession01a22298-692f-78f3-a9df-5c4d615b45f6, grok4.7/high max16turns/900s. Terminal-neutral subprocess environment only, no new source changes or sandbox relaxation. Previous011and012verdicts/attempts retained; no further retries/fallback.",
+    "proof_transport": "sanitized"
+  },
+  "return_contract": {
+    "aggregate_return_required": true,
+    "immediate_return_triggers": [
+      "authority_conflict",
+      "global_stop"
+    ]
+  },
+  "execution_authority": "NONE"
+}

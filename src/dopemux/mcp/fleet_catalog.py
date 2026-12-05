@@ -11,7 +11,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import yaml
@@ -25,6 +25,27 @@ class MCPFleetCatalogError(ValueError):
 
 class DuplicateKeyError(MCPFleetCatalogError):
     """Raised when a YAML mapping repeats a key."""
+
+
+def catalog_client_shape(spec: dict[str, Any]) -> Literal["launcher", "direct"]:
+    """How a client connects to a catalog entry.
+
+    `client: launcher` means clients get a stdio `dopemux mcp launch <name>`
+    entry that resolves the sidecar at connect time; the entry's `transport`
+    and `url_template` then describe the sidecar, not the client. Absent (or
+    `direct`) means the client connects to `url`/`url_template` itself.
+    """
+    client = spec.get("client", "direct")
+    if client not in {"launcher", "direct"}:
+        raise MCPFleetCatalogError(f"unsupported catalog `client` value: {client!r}")
+    return "launcher" if client == "launcher" else "direct"
+
+
+def expected_client_type(spec: dict[str, Any]) -> str:
+    """The `type` a client config (.mcp.json) must carry for this entry."""
+    if catalog_client_shape(spec) == "launcher":
+        return "stdio"
+    return str(spec["transport"])
 
 
 _ENV_DEFAULT_RE = re.compile(r"\$\{[^:}]+:-([0-9]+)\}")
@@ -660,13 +681,16 @@ def render_copilot_proxy_config(catalog: dict[str, Any]) -> str:
                 deferred.append(name)
             continue
         transport = spec.get("transport", "http")
-        if transport == "stdio":
+        entry: dict[str, Any]
+        if catalog_client_shape(spec) == "launcher":
+            entry = mcp_commands._launcher_entry(name)
+        elif transport == "stdio":
             command = spec.get("command")
             if not command:
                 raise MCPFleetCatalogError(
                     f"`{name}` requires `command` for the Copilot proxy config."
                 )
-            entry: dict[str, Any] = {
+            entry = {
                 "type": "stdio",
                 "command": command,
                 "args": list(spec.get("args") or []),
@@ -874,6 +898,29 @@ def _json_mcp_server_names(payload: str) -> set[str]:
     return set()
 
 
+_PROFILE_STARTABLE_OUTPUT_RE = re.compile(
+    r"^profiles/[^/]+/(?:mcpServers\.json|\.mcp\.json)$"
+)
+
+
+def _mapping_server_names(
+    output_path: str, data: Any, key: str, errors: list[str]
+) -> set[str]:
+    """Server names under ``data[key]``; records a shape error instead of raising."""
+    if data is None:
+        return set()
+    if not isinstance(data, dict):
+        errors.append(f"{output_path} top level is not a mapping")
+        return set()
+    section = data.get(key)
+    if section is None:
+        return set()
+    if not isinstance(section, dict):
+        errors.append(f"{output_path} `{key}` is not a mapping")
+        return set()
+    return set(section)
+
+
 def validate_decision_required_generated_config_quarantine(
     catalog: dict[str, Any],
     outputs: dict[str, str] | None = None,
@@ -910,16 +957,29 @@ def validate_decision_required_generated_config_quarantine(
         except json.JSONDecodeError:
             errors.append("opencode/opencode.managed.jsonc is not parseable JSONC")
         else:
-            startable_outputs["opencode/opencode.managed.jsonc"] = set(
-                opencode_data.get("mcp") or {}
+            opencode_path = "opencode/opencode.managed.jsonc"
+            startable_outputs[opencode_path] = _mapping_server_names(
+                opencode_path, opencode_data, "mcp", errors
             )
 
     copilot_payload = rendered.get("copilot/mcp-proxy-config.copilot.yaml")
     if copilot_payload:
-        copilot_data = yaml.safe_load(copilot_payload) or {}
-        startable_outputs["copilot/mcp-proxy-config.copilot.yaml"] = set(
-            copilot_data.get("mcpServers") or {}
-        )
+        try:
+            copilot_data = yaml.safe_load(copilot_payload)
+        except yaml.YAMLError:
+            errors.append("copilot/mcp-proxy-config.copilot.yaml is not parseable YAML")
+        else:
+            copilot_path = "copilot/mcp-proxy-config.copilot.yaml"
+            startable_outputs[copilot_path] = _mapping_server_names(
+                copilot_path, copilot_data, "mcpServers", errors
+            )
+
+    # Profile-plane outputs (ADR-DMX-MCPPROF-001) are startable server maps too.
+    for output_path in sorted(rendered):
+        if _PROFILE_STARTABLE_OUTPUT_RE.match(output_path):
+            startable_outputs[output_path] = _json_mcp_server_names(
+                rendered[output_path]
+            )
 
     for output_path, names in startable_outputs.items():
         for name in sorted(names & decision_required):
@@ -1352,6 +1412,7 @@ _V2_PASSTHROUGH_FIELDS: tuple[str, ...] = (
     "requires_env",
     "optional_env",
     "doctor_args",
+    "client",
     "env_template",
     "description",
     "tool_aliases",
@@ -1609,7 +1670,7 @@ _ENDPOINT_FIELDS: tuple[str, ...] = (
     "extra_port_vars",
     "docker_compose_service",
 )
-_COMMAND_FIELDS: tuple[str, ...] = ("command", "args")
+_COMMAND_FIELDS: tuple[str, ...] = ("command", "args", "client")
 _TOOL_METADATA_FIELDS: tuple[str, ...] = ("tools", "admin_tools", "aux_surfaces", "tool_aliases", "agents")
 
 

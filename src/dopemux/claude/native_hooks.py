@@ -78,6 +78,11 @@ try:
 except ImportError:
     def on_facade_edit(_root, _fp, _sid=None): return None  # type: ignore[misc]
 
+try:
+    from dopemux.claude.dispatch_gate import check as _desk_gate_check
+except ImportError:
+    def _desk_gate_check(_r, _b, task=None): return None  # type: ignore[misc]
+
 from dopemux.workflow import WorkflowStatus, contains_completion_token, parse_workflow_checkpoint  # noqa: E402
 from dopemux.workflow.service import WorkflowKernel  # noqa: E402
 from dopemux.memory.capture_client import PRINCIPAL_HOOKS, try_emit_promotable_capture_event  # noqa: E402
@@ -274,6 +279,20 @@ def _workflow_context_lines(state, *, include_gates: bool = False) -> str:
     return "\n".join(lines)
 
 
+def _best_effort_reap(**kwargs: Any) -> None:
+    """Reap sidecars of removed or idle worktrees (design D8); never affects the hook.
+
+    ``reap.maybe_reap`` is throttled and honours the kill switch (``reap.disabled``
+    file, ``DOPEMUX_MCP_REAP=0``). Any failure, including an import error, is swallowed.
+    """
+    try:
+        from dopemux.mcp import reap
+
+        reap.maybe_reap(**kwargs)
+    except Exception:  # noqa: BLE001 - a cleanup failure must never change a hook decision
+        pass
+
+
 class NativeHookAdapter:
     """Handle Claude Code command hooks for Dopemux workflow continuity."""
 
@@ -374,11 +393,36 @@ class NativeHookAdapter:
             return self._allow(system_message=f"Dopemux hook fallback: {type(exc).__name__}")
         return self._allow()
 
+    def _desk_gate_context(self) -> Optional[str]:
+        """Advisory Dispatch desk gate text; never raises, never denies."""
+        try:
+            # The dispatcher cannot tell Claude Code from Codex: generic `by`.
+            task = os.environ.get("DISPATCH_DESK_TASK") or None
+            result = _desk_gate_check(self.project_root, "native-hook", task)
+            state = getattr(result, "state", None)
+            if state == "UNKNOWN":
+                return "Dispatch desk gate state is UNKNOWN; work is allowed."
+            if state == "PAUSE_REQUESTED":
+                reason = "the operator requested a pause on the Dispatch desk."
+            elif state == "UNAPPROVED":
+                reason = "no operator approval recorded on the Dispatch desk."
+            else:
+                return None
+            return (
+                f"[DISPATCH DESK ADVISORY] {reason}\n"
+                "Stop, change nothing further, and report to the operator."
+            )
+        except Exception:
+            return None
+
     def _on_session_start(self) -> Tuple[int, Dict[str, Any]]:
         reset_edit_counter(self.project_root, self.session_id)
         mcp_health = emit_mcp_health(self.project_root)
         orch_ctx = emit_session_context(self.project_root)
         untracked_ctx = emit_untracked_work_advisory(self.project_root, self.session_id)
+        desk_ctx = self._desk_gate_context()
+        extra = [untracked_ctx, desk_ctx]
+        untracked_ctx = "\n\n".join(filter(None, extra)) or None
         state = self._active_state()
         if not state:
             combined = "\n\n".join(filter(None, [mcp_health, orch_ctx, untracked_ctx]))
@@ -614,6 +658,7 @@ class NativeHookAdapter:
         return self._allow()
 
     def _on_stop(self, data: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        _best_effort_reap(deadline_s=60)  # Stop/SubagentStop: hook defaults, 60 s deadline
         state = self._active_state()
         if not state:
             return self._allow()
@@ -655,6 +700,15 @@ class NativeHookAdapter:
         )
 
     def _on_session_end(self, data: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        # SessionEnd hooks share a short budget (settings.json raises ours to 60 s):
+        # one candidate, launcher-style docker bounds, 45 s deadline.
+        _best_effort_reap(
+            throttle_s=0,
+            max_candidates=1,
+            deadline_s=45,
+            stop_time_s=3,
+            cmd_timeout_s=10.0,
+        )
         state = self._active_state()
         if not state:
             return self._allow()
@@ -670,16 +724,21 @@ class NativeHookAdapter:
 
 def main() -> None:
     """CLI entry point for the hook script."""
-    raw_input = sys.stdin.read()
-    if not raw_input:
+    # Fail open: an unreadable or non-JSON payload must never block the session.
+    try:
+        raw_input = sys.stdin.read()
+        payload = json.loads(raw_input) if raw_input else None
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        sys.exit(EXIT_SUCCESS)
+    if not isinstance(payload, dict):
         sys.exit(EXIT_SUCCESS)
 
-    try:
-        payload = json.loads(raw_input)
-    except json.JSONDecodeError:
-        sys.exit(1)
-
-    adapter = NativeHookAdapter()
+    # Claude Code runs hooks with cwd set to the session checkout, which the
+    # payload's "cwd" also names; honour it so workflow state follows the checkout.
+    cwd = payload.get("cwd")
+    adapter = NativeHookAdapter(
+        project_root=Path(cwd) if isinstance(cwd, str) and cwd else None
+    )
     exit_code, response = adapter.handle_event(payload)
     if response:
         sys.stdout.write(json.dumps(response))
