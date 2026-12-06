@@ -303,6 +303,7 @@ services:
 
   # Zen - Multi-Model Reasoning
   pal:
+    profiles: ["legacy-pal"]
     build:
       context: docker/mcp-servers-source/pal
       dockerfile: Dockerfile
@@ -327,19 +328,13 @@ services:
       retries: 3
       interval: 30s
 
-  # PAL Stdio - Docker MCP Toolkit variant (runs server.py directly on stdio)
+  # PAL MCP — streamable HTTP (one process, many clients). Port 3003.
   pal-stdio:
     build:
       context: .
       dockerfile: docker/mcp-servers-source/pal-stdio/Dockerfile
     container_name: mcp-pal-stdio
     restart: unless-stopped
-    # Keep stdin open so the MCP stdio server.py does not read EOF and exit
-    # immediately under `docker compose up -d` (which, with restart:
-    # unless-stopped, would otherwise become a restart loop). The Docker MCP
-    # Toolkit execs into the persistent container for the actual stdio session.
-    stdin_open: true
-    tty: true
     networks:
       - dopemux-network
     environment:
@@ -350,7 +345,21 @@ services:
       - CUSTOM_API_KEY=${CHEAPERINFERENCE_API_KEY}
       - CUSTOM_MODEL_NAME=glm-4.6
       - CUSTOM_MODELS_CONFIG_PATH=/app/conf/custom_models.direct-ci.json
-    # No ports exposed - Docker MCP Toolkit execs into container for stdio transport
+      - MCP_SERVER_PORT=3003
+    ports:
+      - "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/app/.venv/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/health')",
+        ]
+      timeout: 10s
+      retries: 3
+      interval: 30s
+      start_period: 10s
 
   # LiteLLM - Model Router
   litellm:

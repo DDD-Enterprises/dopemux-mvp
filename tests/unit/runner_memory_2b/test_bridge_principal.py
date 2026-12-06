@@ -10,6 +10,7 @@ import io
 import json
 import stat
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -208,6 +209,15 @@ def _stub_security(path: Path, body: str) -> Path:
 def test_security_failure_or_timeout_fails_startup_without_hanging(clean_env, capsys, tmp_path):
     _checkout_with_envrc(tmp_path)
     clean_env.chdir(tmp_path)
+
+    # The fake checkout has no provable Git identity, so the runtime custody step that main
+    # added ahead of the token read would stop first. This test is about the keychain read,
+    # so it uses the same explicit synthetic custody as the 2A protocol tests (no production bypass).
+    @contextmanager
+    def fake_runtime(discovery):
+        yield lambda: None
+
+    clean_env.setattr(bridge, "runtime_session", fake_runtime)
     argv = ["--server", "dope-memory", "--principal", "runner:codex"]
 
     # (a) the keychain read fails (locked, no login session): exit 1 from security

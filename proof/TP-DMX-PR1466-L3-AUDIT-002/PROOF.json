@@ -1,0 +1,304 @@
+{
+  "packet_id": "TP-DMX-PR1466-L3-AUDIT-002",
+  "branch": "claude/rr-governance-lane-classifier",
+  "base": "main",
+  "base_sha": "e096156650d49c41a32252fd23dd5600a79637d3",
+  "head_sha": "9b2a84968f65adb54b3c0178cda979b89c591721",
+  "kind": "governance_lane_classifier_fix",
+  "risk_lane": "L3",
+  "implementer": "Claude Code (Anthropic Claude): a developer subagent implemented F1-F3 test-first under a supervisor session (details in TP-DMX-PR1466-L3-AUDIT-001). This packet's head 9b2a84968 adds only a merge of main (e0961566) into the branch; the PR's own diff is unchanged. The Claude Code supervisor (claude-sonnet-5-5) performed the merge, re-ran the governance suite, built the audit prompt with the repo's trusted builder and this proof bundle. All implementer runtimes are Anthropic Claude via Claude Code; the auditor is xAI Grok via grok-cli.",
+  "audited_files": [
+    "scripts/governance/validate_change_contract.py",
+    "tests/governance/test_validate_change_contract_lanes.py"
+  ],
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code-cli",
+      "model": "UNKNOWN_NOT_PROVIDER_ATTESTED",
+      "model_family": "Anthropic Claude",
+      "runtime_family": "Claude Code CLI"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.5",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  },
+  "fallback_auditor_approval": {
+    "approved_by": "operator",
+    "approval_text": "yes both",
+    "approved_at": "2026-12-05",
+    "exact_model": "grok-4.5",
+    "recorded_auditor_model": "grok-4.5",
+    "question_answered": "Operator was asked (Claude Code desktop session, 2026-12-05): PR #1466's audit covered 7c12570f2, but the branch head 7aae92edf (a merge of main) changed audited code paths so the embedded-audit and PR Steward checks fail with delta_touches_code. Re-freeze at the merged head and run one new Grok audit? Options offered: approve one Grok attempt (the same contained route as #1464) / decline. Operator reply: 'yes both'.",
+    "bounded_input": "trusted prompt built by scripts/audit/pal_clink_runner.py --build-prompt from the PR diff (proof/** excluded); sealed run directory containing only AUDIT_PROMPT.txt; empty tool list (45 built-in ids disallowed incl. use_tool/search_tool and server-side x_search); replaced system prompt; --sandbox workspace",
+    "no_secret_constraints": "prompt contains only the public PR diff and metadata; no env values, tokens, keys or local paths beyond repo-relative names; the auditor had no tool able to read files",
+    "rationale": "Operator approved the contained grok-cli/grok-4.5 route with the reply 'yes both' on 2026-12-05 for this head. Same route the operator approved for PR #1464 ('Grok, one attempt') after AGY gemini-4-argon-high returned HTTP 429 quota exhaustion; precedents #1420, #1459, #1464. One audit attempt only; no retry or fallback was used."
+  },
+  "superseded_attempts": [],
+  "auditor_run": {
+    "grok_cli_version": "grok 1.0.104 (c886b8920efa) [stable]",
+    "session_id": "01a24680-b4bd-7c63-872f-93333442cfe5",
+    "requested_model": "grok-4.5",
+    "requested_effort": "high",
+    "observed_model": "grok-4.5",
+    "observed_reasoning_effort": "high",
+    "init_model": "grok-4.5",
+    "init_permission_mode": "default",
+    "result_subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "stop_reason": "end_turn",
+    "duration_seconds": 66,
+    "model_usage": {
+      "grok-4.5-build": {
+        "inputTokens": 22309,
+        "outputTokens": 4329,
+        "cacheReadInputTokens": 1152,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0709376
+      }
+    },
+    "total_cost_usd": 0.0709376,
+    "containment": {
+      "init_tools": [],
+      "init_mcp_servers": [
+        "MCP_DOCKER",
+        "dope-context",
+        "gpt-researcher",
+        "pal-stdio",
+        "serena"
+      ],
+      "tool_use_blocks_observed": [],
+      "session_tool_definitions": [],
+      "system_prompt_replaced": true,
+      "sealed_dir_before": [
+        "AUDIT_PROMPT.txt"
+      ],
+      "sealed_dir_after": [
+        "AUDIT_PROMPT.txt"
+      ],
+      "global_context_residual": "Grok still injects home-level instruction files and the skill-name list as context (no secret values); changing that requires editing ~/.grok/config.toml, which was not authorized. MCP servers start but are unreachable because use_tool/search_tool are disallowed."
+    },
+    "raw_output_sha256": "65ce4617e9c3a448e673bc8b779ee533309c9c9c7a27293f67d22581d586d93b",
+    "prompt_sha256": "356110e8978a68a2972708bd23c83eb6df122c1b68dd0f51e4cbb124f6937375"
+  },
+  "validations": [
+    {
+      "name": "CI: 📊 CI Pipeline Summary",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145697822489"
+    },
+    {
+      "name": "CI: CodeQL",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/runs/145696934252"
+    },
+    {
+      "name": "CI: identity-check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527374079/job/145696806920"
+    },
+    {
+      "name": "CI: 🔒 Security Review",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781707"
+    },
+    {
+      "name": "CI: 🔍 Audit Proof Validator (--all)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781659"
+    },
+    {
+      "name": "CI: 📚 Documentation Check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781575"
+    },
+    {
+      "name": "CI: 🗺️ Model Routing Consistency",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781630"
+    },
+    {
+      "name": "CI: Analyze (python)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781263"
+    },
+    {
+      "name": "CI: Analyze (javascript-typescript)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781368"
+    },
+    {
+      "name": "CI: preflight",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365984/job/145696781240"
+    },
+    {
+      "name": "CI: Analyze (ruby)",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365933/job/145696781418"
+    },
+    {
+      "name": "CI: 🧪 Unit Tests",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781424"
+    },
+    {
+      "name": "CI: 🧪 Extractor Smoke",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781739"
+    },
+    {
+      "name": "CI: checks",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365987/job/145696781091"
+    },
+    {
+      "name": "CI: 💅 Code Quality & Linting",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781572"
+    },
+    {
+      "name": "CI: 🧪 Extractor Full",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781736"
+    },
+    {
+      "name": "CI: 🔍 Extractor Lint",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781704"
+    },
+    {
+      "name": "CI: 🧪 Auditor Router",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696781774"
+    },
+    {
+      "name": "CI: identity-check",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365992/job/145696781326"
+    },
+    {
+      "name": "CI: 🛡️ Clobber Guard",
+      "result": "PASS",
+      "detail": "SUCCESS at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365902/job/145696781171"
+    },
+    {
+      "name": "CI: 🔗 Integration Tests",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782563"
+    },
+    {
+      "name": "CI: 📊 Scoped Coverage",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782954"
+    },
+    {
+      "name": "CI: 🧪 Installer Smoke",
+      "result": "NOT_RUN",
+      "detail": "SKIPPED at head 9b2a84968f65adb54b3c0178cda979b89c591721 (snapshot before proof commits; audit-gate checks fail by design until this signed proof lands): https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47527365961/job/145696782579"
+    },
+    {
+      "name": "RED->GREEN (supervisor re-run)",
+      "result": "PASS",
+      "detail": "New tests/governance/test_validate_change_contract_lanes.py: 21 failed / 23 passed against main's scripts (RED); all pass at head 9b2a84968."
+    },
+    {
+      "name": "tests/governance full directory at head",
+      "result": "PASS",
+      "detail": "396 passed in 14.9s with the repo venv (LITELLM_LOCAL_MODEL_COST_MAP=True)."
+    },
+    {
+      "name": "flake8 --isolated --select=E9,F63,F7,F82,F401,F811,F841 (both PR files)",
+      "result": "PASS",
+      "detail": "exit 0"
+    },
+    {
+      "name": "git diff --check (scripts/ tests/)",
+      "result": "PASS",
+      "detail": "clean against origin/main"
+    },
+    {
+      "name": "merge of main into branch",
+      "result": "PASS",
+      "detail": "no conflicts; PR diff vs main is still exactly the two audited files (193 insertions, 11 deletions)."
+    },
+    {
+      "name": "full make test / lint / mypy",
+      "result": "NOT_RUN",
+      "detail": "Not run locally; CI runs the repo gates."
+    },
+    {
+      "name": "auditor validation",
+      "result": "NOT_RUN",
+      "detail": "Auditor had no tools or checkout access; validation_status=NOT_RUN."
+    }
+  ],
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.5",
+    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --no-memory --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1466-L3-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1-L3-coverage",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "L3 path rules correctly broaden secret dotted variants (.env.production), .github/actions/",
+        "body": "L3 path rules correctly broaden secret dotted variants (.env.production), .github/actions/, and auth-family directory/basename tokens; negative cases (author.py, PLAN-AUTH directory names) remain non-L3 in the provided tests."
+      },
+      {
+        "id": "F2-L0-tightening",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "L0 proof/task-packet classification and _PROOF_ONLY_ALLOWED now require _SAFE_SEG segments",
+        "body": "L0 proof/task-packet classification and _PROOF_ONLY_ALLOWED now require _SAFE_SEG segments, blocking '.', '..', empty, and non-text proof payloads; critical PR1447-style proof paths remain L0 per tests."
+      },
+      {
+        "id": "F3-fail-closed-ranking",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "max_lane raises on unknown lane tokens; evaluate() fails closed on empty path sets to _DEF",
+        "body": "max_lane raises on unknown lane tokens; evaluate() fails closed on empty path sets to _DEFAULT_LANE with an explicit note and model_audit_required."
+      },
+      {
+        "id": "L0-vs-allowlist-breadth",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "classify_path L0 still admits any safe-segment *.txt|*.json|*.md under proof/<pkg>/, while",
+        "body": "classify_path L0 still admits any safe-segment *.txt|*.json|*.md under proof/<pkg>/, while _PROOF_ONLY_ALLOWED remains a narrower named-artifact closure. Residual mismatch is reduced versus prior arbitrary-depth/script acceptance but is not fully eliminated."
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "validation_status=NOT_RUN: tests in tests/governance/test_validate_change_contract_lanes.py were not executed in this embedded audit (tools disabled; candidate not checked out).",
+      "_DEFAULT_LANE is referenced by evaluate() but not defined in the supplied diff; behavior is pinned only by the new empty-set test expecting non-L0 and model_audit_required=true.",
+      "Overlapping legacy L3 auth/oauth/permission/migrate rule plus new auth token rules may over-classify some benign paths; covered negatives are limited to the listed cases.",
+      "Diff-only review without full-file/provenance workflow receipts beyond the trusted SHA pair; fail-closed residual uncertainty remains on unshown helpers.",
+      "Auditor ran with an empty tool list and a replaced system prompt (validation_status=NOT_RUN); test evidence at the audited head comes from CI and the local runs in this packet's validations."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "prior_audits": [
+    {
+      "packet_id": "TP-DMX-PR1466-L3-AUDIT-001",
+      "subject_head": "7c12570f2",
+      "verdict": "PASS_WITH_RISKS",
+      "note": "Audited the pre-merge head; superseded by this packet because merging main added unaudited code to the branch (delta_touches_code)."
+    }
+  ]
+}
