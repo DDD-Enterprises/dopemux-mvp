@@ -1,0 +1,81 @@
+{
+  "packet_id": "TP-DMX-PR1532-L2-AUDIT-001",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1532,
+  "branch": "fix/mcp-http-leak",
+  "base": "main",
+  "base_sha": "63633e9f056d3d4a01f74a1c26894699c6b0b934",
+  "head_sha": "d1904d5c108c52dc4ead2d67ee1cc59af9044578",
+  "generated_at": "2026-12-06T02:50:00Z",
+  "risk_lane": "L2",
+  "kind": "mcp_http_cutover_pal_gptr",
+  "file_hashes": {
+    "compose.yml": "0c5fa3cc3bd4794f94365cb2af9686644f466580e1f85e0acf3ab40d745d84cb",
+    "docker/mcp-servers-source/gptr-mcp/Dockerfile": "0055d7186e14a011b8b670700feb0acc681d0b18d20451b77a1a226dc5924c4c",
+    "docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py": "cea29c1cd1070fbb5bffd95c487415e602535acf69766713fa9dee1774f76bde",
+    "docker/mcp-servers-source/pal-stdio/Dockerfile": "64ed6ac8d4bfea26c70faade8688bff83c00df6ef5209e82bae9215397f05dfd",
+    "docker/mcp-servers-source/pal/pal_streamable_http.py": "96bc72096f739d0dc25c2a5a3221702936fb9ed16cc7da5f161034c71f7a152b",
+    "mcp-proxy-config.copilot.yaml": "5ef2d4ac7024df900ca0d7b4db6283f80fe1a93af4c2a89cb593dc760e6fde8a",
+    "mcp_catalog.yaml": "a6c5e5feb5b438412f40bc9116ede5c546b3390a9574cd37e7476953e4a6dcbf",
+    "opencode.jsonc": "2ee9638531ecc8c8c2e0ee53a70cb5cc83ed375f56a9eb78a72873147c4f94c5",
+    "scripts/ensure_pal_stdio.sh": "f6e6ccfd43fcda1314cf974600f1c36155670a2e3b30b922057a80de93f5ee09",
+    "src/dopemux/mcp/default_catalog.yaml": "a6c5e5feb5b438412f40bc9116ede5c546b3390a9574cd37e7476953e4a6dcbf",
+    "src/dopemux/mcp/fleet_catalog.py": "a890764f3d22843d0975b4b5218e0bf30a03e10189eb4ae42a95a0f3f1e55015",
+    "tests/arch/test_mcp_fleet_catalog_contract.py": "cbefca2ad06ca0fc67807d7c2fd64897a7f78e9c677f00ebe567ff7d7d4b9adb",
+    "tests/docker/test_gptr_mcp_dockerfile.py": "1d67c0173298f0ffdc635f6a6fbb54beda004ed8417eb68d2969eca0d04a5dfb",
+    "tests/test_mcp_pal_runtime_contract.py": "cb93337530489eeb59fdeaa5bcd35c45522e272e6fd261c3de13291a796c4d8a",
+    "tests/unit/test_mcp_fleet_catalog.py": "59db7070d160b44664a02b8c15b40598435b0e9b56281cdd9bc8219760344af3"
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "grok-cli",
+      "model": "grok-4.7",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.7",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "medium"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.7",
+    "invocation": "grok spawn_subagent security-engineer isolation=worktree independent-audit of pinned SHA d1904d5c108c52dc4ead2d67ee1cc59af9044578; subagent_id=01a2493c-e57d-7b71-ab36-4bc12ece9f57; duration_ms=321655; no product-code edits",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1532-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "LOW",
+        "title": "gptr-mcp listen port still follows GPT_RESEARCHER_PORT",
+        "status": "OPEN",
+        "body": "docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py:21 uses MCP_SERVER_PORT (default 3009) as the listen port. compose.yml gptr-mcp still sets MCP_SERVER_PORT=${GPT_RESEARCHER_PORT:-3009} while publishing 127.0.0.1:${GPT_RESEARCHER_PORT:-3009}:3009 and health-checking localhost:3009/health. Default 3009 works. A non-default GPT_RESEARCHER_PORT strands /mcp. PAL received an explicit MCP_SERVER_PORT=3003 pin in d1904d5c1; gptr did not."
+      }
+    ],
+    "fixes_applied": [
+      "Codex P2 pal-stdio container port pin applied in content commit d1904d5c1 before this audit freeze"
+    ],
+    "remaining_risks": [
+      "No live docker compose build/up or MCP initialize against running pal-stdio / gptr-mcp in this audit; new entrypoints are static-tested only.",
+      "Leftover docker-exec PAL/GPTR callers outside the candidate diff: scripts/mcp_health_check.sh, scripts/pal/run_pal_chain.py, scripts/utilities/fix_mcp_config.py.",
+      "scripts/ensure_pal_stdio.sh default PAL_URL is http://127.0.0.1:3003/mcp and does not follow PAL_STDIO_PORT (override PAL_STDIO_URL).",
+      "Legacy pal profile still publishes ${PAL_PORT:-3003}:3003 without 127.0.0.1 if enabled.",
+      "Unauthenticated streamable HTTP on localhost and dopemux-network (fleet-typical).",
+      "LOW F1 remains OPEN: gptr-mcp listen port still follows GPT_RESEARCHER_PORT."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "truncated": false,
+      "matches": []
+    }
+  }
+}
