@@ -152,7 +152,7 @@ REQUIRED_SERVER_PERSONALITIES: dict[str, dict[str, str]] = {
         "plane": "reasoning",
         "authority_role": "reasoning-infrastructure",
         "lifecycle": "operator-managed",
-        "management_model": "docker-exec",
+        "management_model": "compose-service",
         "identity_scope": "singleton",
         "follow_on_decision": "none",
     },

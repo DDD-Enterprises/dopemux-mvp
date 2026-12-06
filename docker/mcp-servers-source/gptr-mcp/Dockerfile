@@ -67,6 +67,7 @@ PY
 
 # Copy wrapper and environment files (relative to root)
 COPY docker/mcp-servers-source/gptr-mcp/wrapper.py /app/wrapper.py
+COPY docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py /app/gptr_streamable_http.py
 
 # Expose MCP server ports
 EXPOSE 3009 3013
@@ -76,15 +77,14 @@ ENV MCP_SERVER_PORT=3009
 ENV GPTR_UPSTREAM_PORT=3013
 ENV PYTHONUNBUFFERED=1
 
-# Health check - MCP servers don't expose HTTP endpoints, just verify python process is running
 HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
-    CMD pgrep -f "python.*server.py" > /dev/null || exit 1
+    CMD curl -f http://localhost:3009/health || exit 1
 
 # Labels
 LABEL mcp.role="research"
 LABEL mcp.priority="high"
-LABEL mcp.transport="mcp"
-LABEL mcp.description="GPT Researcher MCP server with direct MCP protocol"
+LABEL mcp.transport="http"
+LABEL mcp.description="GPT Researcher MCP server with streamable HTTP"
 
-# Run the long-lived container service as SSE; bare docker exec uses stdio.
-CMD ["sh", "-c", "DOPEMUX_GPTR_TRANSPORT=sse exec python /app/server.py"]
+# One process, many MCP clients. Upstream gptr-mcp forces SSE inside Docker.
+CMD ["python", "/app/gptr_streamable_http.py"]

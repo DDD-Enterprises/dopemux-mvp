@@ -60,6 +60,22 @@ def test_pal_http_wrapper_keeps_local_health_endpoint() -> None:
     assert "mcp_process.poll()" in wrapper
 
 
+def test_pal_stdio_serves_streamable_http() -> None:
+    runner = (PAL_ROOT / "pal_streamable_http.py").read_text(encoding="utf-8")
+    stdio_dockerfile = (
+        ROOT / "docker/mcp-servers-source/pal-stdio/Dockerfile"
+    ).read_text(encoding="utf-8")
+    compose = yaml.safe_load((ROOT / "compose.yml").read_text(encoding="utf-8"))
+
+    assert "StreamableHTTPSessionManager" in runner
+    assert '"/health"' in runner or "'/health'" in runner
+    assert "pal_streamable_http.py" in stdio_dockerfile
+    assert compose["services"]["pal-stdio"]["ports"] == [
+        "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
+    ]
+    assert compose["services"]["pal"].get("profiles") == ["legacy-pal"]
+
+
 def test_pal_services_select_generated_direct_ci_manifest() -> None:
     compose = yaml.safe_load((ROOT / "compose.yml").read_text(encoding="utf-8"))
 

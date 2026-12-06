@@ -173,11 +173,9 @@ servers:
   # ---------- Singletons (live in ~/.claude.json) ----------
 
   pal:
-    # Transport truth (P0 claim 11, ADR-MCPINT-001 §4): the pal-http wrapper is a
-    # health/lifecycle shim only — /mcp, /sse, /messages all 404. pal-stdio
-    # (docker exec) is the sole PAL MCP surface. This entry is quarantined from
-    # generated configs until PAL-HTTP-RETROFIT is decided (wire-or-retire).
-    # The url below is the health endpoint, kept for doctor/health probing.
+    # Legacy pal-http wrapper image. pal-stdio now owns :3003 as streamable HTTP.
+    # This entry stays quarantined (agents: none). Default compose uses profile
+    # `legacy-pal` so it does not bind 3003.
     scope: singleton
     transport: http
     plane: reasoning
@@ -192,7 +190,7 @@ servers:
     tools:
       snapshot_key: pal
       schema_version: 1
-    description: "PAL http wrapper — health/lifecycle shim only (no MCP endpoint; P0 claim 11). Use pal-stdio for PAL tools. Retrofit decision: PAL-HTTP-RETROFIT."
+    description: "Legacy PAL HTTP wrapper (profile legacy-pal). Use pal-stdio on :3003 for PAL tools."
 
   serena:
     scope: singleton
@@ -259,15 +257,14 @@ servers:
 
   gpt-researcher:
     scope: singleton
-    transport: stdio
+    transport: http
     plane: research
     authority_role: deep-research
     lifecycle: active
-    management_model: docker-exec
+    management_model: compose-service
     identity_scope: external-provider
     follow_on_decision: none
-    command: docker
-    args: ["exec", "-i", "dopemux-mcp-gptr-mcp", "python", "/app/server.py"]
+    url: "http://localhost:3009/mcp"
     docker_compose_service: gptr-mcp
     reserved_port: 3009  # gptr-mcp container binds ${GPT_RESEARCHER_PORT:-3009}
     requires_env: ["OPENAI_API_KEY"]
@@ -282,28 +279,20 @@ servers:
     tools:
       snapshot_key: gpt-researcher
       schema_version: 1
-    aux_surfaces:
-      # Transport truth (P0 claim 12, GPTR-TRANSPORT-TRUTH): the container also
-      # serves an SSE-style /messages endpoint on :3009. It is NOT the
-      # contractual agent transport — stdio docker-exec above is.
-      - url: "http://localhost:3009/messages"
-        protocol: sse
-        contractual: false
-        note: "Runtime-observed SSE-style endpoint (400 on wrong content-type, not 404); non-contractual per ADR-MCPINT-001 §4."
-    description: "Deep multi-source research (PR #575: gpt-researcher==0.14.8 pinned)"
+    description: "Deep multi-source research — streamable HTTP, one process"
 
   pal-stdio:
     scope: singleton
-    transport: stdio
+    transport: http
     plane: reasoning
     authority_role: reasoning-infrastructure
     lifecycle: operator-managed
-    management_model: docker-exec
+    management_model: compose-service
     identity_scope: singleton
     follow_on_decision: none
-    command: docker
-    args: ["exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py"]
+    url: "http://localhost:3003/mcp"
     docker_compose_service: pal-stdio
+    reserved_port: 3003
     requires_env: ["OPENAI_API_KEY", "GEMINI_API_KEY", "CHEAPERINFERENCE_API_KEY"]
     agents:
       claude: full
@@ -315,7 +304,7 @@ servers:
     tools:
       snapshot_key: pal-stdio
       schema_version: 1
-    description: "PAL via Docker MCP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface (P0 claim 11)"
+    description: "PAL streamable HTTP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface"
 
   MCP_DOCKER:
     scope: singleton
