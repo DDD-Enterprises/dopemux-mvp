@@ -46,6 +46,7 @@
     "out",
     ".claude",
     ".codex",
+    ".grok",
     ".taskorchestrator",
     "profiles",
     "docs",
