@@ -1,0 +1,7 @@
+{
+  "case": "claude-PostToolUse",
+  "event": "PostToolUse",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

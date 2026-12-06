@@ -4,6 +4,11 @@ Entry points: ``run_hook`` (pure: bytes in, ``(exit, stdout, stderr)`` out) and
 ``main`` (``python -m dopemux.runner_hooks.core --runner NAME --event EVENT``,
 which is what the generated hook files start through ``dopemux-run.sh``).
 
+For Claude Code and Codex the red-lane block is decided here and everything else is
+answered by ``dopemux.claude.native_hooks`` (workflow kernel, orchestrator hooks,
+plan and skill warnings), which takes its guard warnings and advisories from here.
+For Grok the whole call is answered here.
+
 Rules this module keeps (Amendment 03, T05 and T08-T10):
 
 * Hooks fail open. A malformed payload, a missing helper or any exception exits 0
@@ -33,6 +38,9 @@ BLOCK: Mapping[str, Literal["exit2_stderr", "json_deny_exit0"]] = {
     "codex": "exit2_stderr",
     "grok": "json_deny_exit0",
 }
+
+# Runners whose hook calls the native adapter answers, once the red-lane block has not fired.
+_NATIVE_ADAPTER_RUNNERS = frozenset({"claude", "codex"})
 
 # Runners whose SessionStart cannot carry context: their session advisories wait for the first tool event.
 _DEFERRED_SESSION_ADVISORIES = frozenset({"grok"})
@@ -78,7 +86,7 @@ def _context_result(event: NormalizedEvent, parts: Sequence[str]) -> Result:
     return 0, json.dumps(body), ""
 
 
-def _guard_block(event: NormalizedEvent, root: Path) -> Optional[str]:
+def guard_block(event: NormalizedEvent, root: Path) -> Optional[str]:
     """The guard's block reason for the first blocked path, else None (T08, T09)."""
     guard = events.hook_modules().surface_guard_block
     for path in event.file_paths:
@@ -88,7 +96,7 @@ def _guard_block(event: NormalizedEvent, root: Path) -> Optional[str]:
     return None
 
 
-def _guard_warnings(event: NormalizedEvent, root: Path) -> List[str]:
+def guard_warnings(event: NormalizedEvent, root: Path) -> List[str]:
     warn = events.hook_modules().surface_guard_warnings
     out: List[str] = []
     for path in event.file_paths:
@@ -96,7 +104,7 @@ def _guard_warnings(event: NormalizedEvent, root: Path) -> List[str]:
     return out
 
 
-def _shell_warning(event: NormalizedEvent, root: Path) -> List[str]:
+def shell_warning(event: NormalizedEvent, root: Path) -> List[str]:
     if event.tool_kind != "shell" or not event.command:
         return []
     mentions = translators.shell_red_lane_mentions(event.command, root)
@@ -116,10 +124,18 @@ def _own_mcp_config(runner: str, root: Path) -> Optional[Path]:
     return None
 
 
+def mcp_health_line(runner: str, root: Path) -> Optional[str]:
+    """The MCP health line, read from the runner's own config when it has one."""
+    return events.hook_modules().emit_mcp_health(root, config_path=_own_mcp_config(runner, root))
+
+
+def untracked_work_line(root: Path, session_id: Optional[str]) -> Optional[str]:
+    return events.hook_modules().emit_untracked_work_advisory(root, session_id)
+
+
 def _session_advisories(event: NormalizedEvent, root: Path) -> List[str]:
-    mods = events.hook_modules()
-    health = mods.emit_mcp_health(root, config_path=_own_mcp_config(event.runner, root))
-    untracked = mods.emit_untracked_work_advisory(root, event.session_id)
+    health = mcp_health_line(event.runner, root)
+    untracked = untracked_work_line(root, event.session_id)
     return [p for p in (health, untracked) if p]
 
 
@@ -160,7 +176,7 @@ def _capture(event: NormalizedEvent, root: Path) -> None:
         return None
 
 
-def _post_tool_advisories(event: NormalizedEvent, root: Path) -> List[str]:
+def post_tool_advisories(event: NormalizedEvent, root: Path) -> List[str]:
     """Proof-tracking and facade-denylist advisories, each read against the file's own repo (T10)."""
     mods = events.hook_modules()
     parts: List[str] = []
@@ -183,10 +199,10 @@ def _handle(event: NormalizedEvent, root: Path) -> Result:
 
     if event.event == "pre_tool":
         _capture(event, root)
-        reason = _guard_block(event, root)
+        reason = guard_block(event, root)
         if reason:
             return _block_result(event.runner, reason)
-        parts = _guard_warnings(event, root) + _shell_warning(event, root)
+        parts = guard_warnings(event, root) + shell_warning(event, root)
         if event.runner in _DEFERRED_SESSION_ADVISORIES and _first_for_session(event, root):
             parts = _session_advisories(event, root) + parts
         return _context_result(event, parts)
@@ -194,8 +210,30 @@ def _handle(event: NormalizedEvent, root: Path) -> Result:
     if event.event in ("post_tool", "post_tool_failure"):
         _capture(event, root)
         if event.event == "post_tool":
-            return _context_result(event, _post_tool_advisories(event, root))
+            return _context_result(event, post_tool_advisories(event, root))
     return _SILENT
+
+
+def _run_native_adapter(runner: str, event: str, payload: Mapping[str, Any], root: Path) -> Result:
+    """Claude Code and Codex: the red-lane block here, every other answer from the native adapter.
+
+    The block comes first and needs nothing but the guard, so it holds even when the
+    adapter cannot be imported.
+    """
+    named = payload.get("hook_event_name")
+    data = dict(payload, hook_event_name=named if isinstance(named, str) and named else event)
+    if translators.event_name(data["hook_event_name"]) == "pre_tool":
+        normalized = translators.translate(runner, data["hook_event_name"], data)
+        reason = guard_block(normalized, root)
+        if reason:
+            _capture(normalized, root)
+            return _block_result(runner, reason)
+
+    from dopemux.claude import native_hooks
+
+    adapter = native_hooks.NativeHookAdapter(project_root=root, runner=runner)
+    code, response = adapter.handle_event(data)
+    return code, json.dumps(response) if response else "", ""
 
 
 def run_hook(runner: str, event: str, stdin: bytes, root: Path) -> tuple[int, str, str]:
@@ -206,6 +244,8 @@ def run_hook(runner: str, event: str, stdin: bytes, root: Path) -> tuple[int, st
         payload: Any = json.loads(stdin.decode("utf-8")) if stdin else None
         if not isinstance(payload, dict):
             return _SILENT
+        if runner in _NATIVE_ADAPTER_RUNNERS:
+            return _run_native_adapter(runner, event, payload, Path(root))
         if translators.event_name(event) is None:
             return _SILENT
         return _handle(translators.translate(runner, event, payload), Path(root))

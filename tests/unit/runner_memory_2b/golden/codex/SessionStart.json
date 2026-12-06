@@ -1,0 +1,7 @@
+{
+  "case": "codex-SessionStart",
+  "event": "SessionStart",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": "{\"hookSpecificOutput\": {\"additionalContext\": \"HEALTH-LINE\\n\\nORCH-CONTEXT\\n\\nUNTRACKED-LINE\", \"hookEventName\": \"SessionStart\"}}"
+}

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event PreToolUse"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event PermissionRequest"
           }
         ]
       }
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event PostToolUse"
           }
         ]
       }
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event PreCompact"
           }
         ]
       }
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event SessionStart"
           }
         ]
       }
@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event SessionEnd"
           }
         ]
       }
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event UserPromptSubmit"
           }
         ]
       }
@@ -75,7 +75,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event SubagentStart"
           }
         ]
       }
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event SubagentStop"
           }
         ]
       }
@@ -95,7 +95,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); PY=\"$ROOT/.venv/bin/python\"; [ -x \"$PY\" ] || PY=python3; CLAUDE_PROJECT_DIR=\"$ROOT\" \"$PY\" \"$ROOT/src/dopemux/claude/native_hooks.py\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner codex --event Stop"
           }
         ]
       }

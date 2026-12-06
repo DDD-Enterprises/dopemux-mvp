@@ -1,0 +1,7 @@
+{
+  "case": "codex-UserPromptSubmit",
+  "event": "UserPromptSubmit",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": ""
+}

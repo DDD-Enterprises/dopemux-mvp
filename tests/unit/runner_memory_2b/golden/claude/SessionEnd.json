@@ -1,0 +1,7 @@
+{
+  "case": "claude-SessionEnd",
+  "event": "SessionEnd",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

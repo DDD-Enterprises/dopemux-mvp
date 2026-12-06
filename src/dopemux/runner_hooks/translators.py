@@ -1,9 +1,10 @@
 """Per-runner translators: one hook payload in, one ``NormalizedEvent`` out.
 
 Tool tables hold exactly the names the W0 fixtures captured (plan row C23, packet
-T04). A tool that is not in a table is ``other``, and any ``file_path`` or
-``notebook_path`` it carries still goes to the red-lane guard (Review Focus 5).
-Runner-specific block conventions live in ``core.BLOCK``, not here.
+T04). Only a file-edit or patch tool of the runner's table gets paths, so only those
+reach the red-lane guard and the edit advisories; any other tool, whatever keys its
+input carries, gets none (Amendment 05 T06). Runner-specific block conventions live
+in ``core.BLOCK``, not here.
 """
 
 from __future__ import annotations
@@ -126,10 +127,10 @@ def translate(runner: str, event: str, payload: Mapping[str, Any]) -> Normalized
         command = value if isinstance(value, str) else None
     elif kind == "patch":
         paths = patch_paths(tool_input.get("command"))
-    elif tool_name:
+    elif kind == "file_edit":
         # The guard's own reader (T09), so a harmless file_path cannot hide a notebook_path.
         paths = tuple(events.hook_modules().tool_edit_paths(tool_input))
-        if runner == "grok" and kind == "file_edit":
+        if runner == "grok":
             paths = _with_grok_path_keys(paths, tool_input)
 
     session = _pick(payload, "session_id", "sessionId")
@@ -161,7 +162,9 @@ def shell_red_lane_mentions(command: str, root: Path) -> tuple[str, ...]:
     found: list[str] = []
     for word in words:
         word = word.lstrip("<>&|;(").rstrip(";&|)")
-        if "/" not in word or word in found:
+        # A word with a control character is script text, not a path; the guard refuses
+        # every such "path", which would report (and echo) any multi-line argument.
+        if "/" not in word or word in found or not word.isprintable():
             continue
         if guard("Write", {"file_path": word}, Path(root)):
             found.append(word)

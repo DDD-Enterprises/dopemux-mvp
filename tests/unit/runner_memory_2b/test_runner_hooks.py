@@ -56,9 +56,12 @@ EXPECTED = {
 
 
 @pytest.fixture(autouse=True)
-def _quiet_environment(monkeypatch):
+def _quiet_environment(monkeypatch, tmp_path_factory):
     """No Redis, no real heartbeat cooldown state, no inherited runner markers."""
     monkeypatch.setenv("DOPEMUX_NATIVE_HOOK_EVENTS_ENABLED", "0")
+    # Claude Code and Codex calls reach the native adapter: no sidecar reaping, no real desk gate.
+    monkeypatch.setenv("DOPEMUX_MCP_REAP", "0")
+    monkeypatch.setenv("DISPATCH_DESK_HOME", str(tmp_path_factory.mktemp("no-desk")))
     for name in ("CLAUDECODE", "GROK_SESSION_ID", "CLAUDE_PROJECT_DIR"):
         monkeypatch.delenv(name, raising=False)
 
@@ -210,8 +213,7 @@ def _red_lane_payload(runner: str, root: Path) -> bytes:
         return _payload(runner, "PreToolUse", "Write", {"file_path": target})
     if runner == "codex":
         return _payload(runner, "PreToolUse", "apply_patch", {"command": _patch(f"*** Update File: {target}")})
-    # Grok's captured tools hold no file edit; a tool with a path field must still reach the guard.
-    return _payload(runner, "PreToolUse", "write_file", {"file_path": target})
+    return _payload(runner, "PreToolUse", "write", {"path": target})
 
 
 @pytest.mark.parametrize("runner,exit_code", [("claude", 2), ("codex", 2), ("grok", 0)])
@@ -312,13 +314,26 @@ def test_a_red_lane_file_in_a_sibling_checkout_is_blocked_with_the_guards_own_ro
     assert code == 2 and "red lane" in err
 
 
-def test_unknown_tool_with_a_path_field_reaches_the_guard(tmp_path):
-    payload = _payload("grok", "PreToolUse", "some_new_edit_tool", {"file_path": str(tmp_path / RED_LANE)})
-    code, out, _err = run_hook("grok", "PreToolUse", payload, tmp_path)
-    assert code == 0 and json.loads(out)["decision"] == "deny"
-    normalized = translators.translate("grok", "PreToolUse", json.loads(payload))
+@pytest.mark.parametrize("key", ["file_path", "notebook_path"])
+@pytest.mark.parametrize("runner", ["claude", "codex", "grok"])
+def test_unknown_tool_with_a_path_field_has_no_paths_and_is_not_blocked(runner, key, tmp_path):
+    """Amendment 05 T06: only the edit and patch tools of the runner's table reach the guard."""
+    control = run_hook(runner, "PreToolUse", _red_lane_payload(runner, tmp_path), tmp_path)
+    assert control[0] == 2 or json.loads(control[1])["decision"] == "deny"
+    payload = _payload(runner, "PreToolUse", "some_new_edit_tool", {key: str(tmp_path / RED_LANE)})
+    assert run_hook(runner, "PreToolUse", payload, tmp_path) == (0, "", "")
+    normalized = translators.translate(runner, "PreToolUse", json.loads(payload))
     assert normalized.tool_kind == "other"
-    assert normalized.file_paths == (str(tmp_path / RED_LANE),)
+    assert normalized.file_paths == ()
+
+
+@pytest.mark.parametrize("runner,tool", [("claude", "Read"), ("codex", "read_file"), ("grok", "read_file"), ("grok", "Read")])
+def test_a_read_tool_naming_a_red_lane_file_is_not_blocked(runner, tool, tmp_path):
+    control = run_hook(runner, "PreToolUse", _red_lane_payload(runner, tmp_path), tmp_path)
+    assert control[0] == 2 or json.loads(control[1])["decision"] == "deny"
+    payload = _payload(runner, "PreToolUse", tool, {"file_path": str(tmp_path / RED_LANE)})
+    assert run_hook(runner, "PreToolUse", payload, tmp_path) == (0, "", "")
+    assert translators.translate(runner, "PreToolUse", json.loads(payload)).file_paths == ()
 
 
 # --- Grok's own file-edit tools (Amendment 04, T11 and T12) ----------------------------
@@ -415,9 +430,11 @@ def test_claude_and_codex_do_not_get_the_grok_path_key_rule(runner, tmp_path):
     normalized = translators.translate(runner, "PreToolUse", json.loads(payload))
     assert normalized.tool_kind == "other"
     assert normalized.file_paths == ()
-    # the guard's own keys still work for them
+    # nor do the guard's own keys, for a tool their table does not name (Amendment 05 T06)
     other = _payload(runner, "PreToolUse", "search_replace", {"file_path": str(tmp_path / RED_LANE)})
-    assert run_hook(runner, "PreToolUse", other, tmp_path)[0] == 2
+    assert run_hook(runner, "PreToolUse", other, tmp_path) == (0, "", "")
+    assert translators.translate(runner, "PreToolUse", json.loads(other)).file_paths == ()
+    assert run_hook(runner, "PreToolUse", _red_lane_payload(runner, tmp_path), tmp_path)[0] == 2
 
 
 def test_a_grok_read_tool_naming_a_red_lane_file_is_not_blocked(tmp_path):
@@ -576,7 +593,8 @@ def test_a_blocked_first_tool_event_keeps_the_advisories_for_the_next_one(monkey
         emit_mcp_health=lambda root, config_path=None: "HEALTH-LINE",
         emit_untracked_work_advisory=lambda root, sid=None: None,
     )
-    blocked = run_hook("grok", "PreToolUse", _payload("grok", "PreToolUse", "write_file", {"file_path": str(tmp_path / RED_LANE)}), tmp_path)
+    blocked = run_hook("grok", "PreToolUse", _red_lane_payload("grok", tmp_path), tmp_path)
+    assert json.loads(blocked[1])["decision"] == "deny"
     assert "HEALTH-LINE" not in blocked[1]
     after = run_hook("grok", "PreToolUse", _payload("grok", "PreToolUse", "search_tool", {"query": "q"}), tmp_path)
     assert "HEALTH-LINE" in after[1]

@@ -1,0 +1,7 @@
+{
+  "case": "claude-workflow.Stop_block",
+  "event": "Stop",
+  "exit_code": 2,
+  "runner": "claude",
+  "stdout": "{\"decision\": \"block\", \"systemMessage\": \"Workflow wf-golden is still active in phase 'brief'.\", \"hookSpecificOutput\": {\"additionalContext\": \"Dopemux workflow wf-golden is active.\\nPhase: brief\\nMode: internal\\nPM authority: local-mirror (reachable=False)\\nTask: \\u2501\\u2501\\u2501\\u25c6 \\u00d8 \\u25c6\\u2501\\u2501\\u2501 [todo]\\nBrief: <PROJECT>/.dopemux/workflows/<STAMP>-project/brief.md\\nExplain your next move before acting.\\nKeep changes evidence-first, anti-slop, and checkpoint-driven.\"}}"
+}

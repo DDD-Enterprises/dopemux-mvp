@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event SessionStart"
           }
         ]
       }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event SubagentStart"
           }
         ]
       }
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event UserPromptSubmit"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event PreToolUse"
           }
         ]
       }
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event PermissionRequest"
           }
         ]
       }
@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event PostToolUse"
           }
         ]
       }
@@ -69,7 +69,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event PostToolUseFailure"
           }
         ]
       }
@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event Stop"
           }
         ]
       }
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event SubagentStop"
           }
         ]
       }
@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\""
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event PreCompact"
           }
         ]
       }
@@ -109,7 +109,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run_native_hooks.sh\"",
+            "command": "[ -x \"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/runner/dopemux-run.sh\" ] || cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; ROOT=$(git rev-parse --show-toplevel 2>/dev/null); [ -x \"$ROOT/scripts/runner/dopemux-run.sh\" ] || exit 0; exec \"$ROOT/scripts/runner/dopemux-run.sh\" --fail-open -- -m dopemux.runner_hooks.core --runner claude --event SessionEnd",
             "timeout": 60
           }
         ]

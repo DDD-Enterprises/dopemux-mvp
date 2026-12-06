@@ -1,0 +1,7 @@
+{
+  "case": "claude-PreToolUse.blocked",
+  "event": "PreToolUse",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

@@ -1,0 +1,7 @@
+{
+  "case": "codex-SubagentStop",
+  "event": "SubagentStop",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": ""
+}

@@ -41,6 +41,7 @@ root=$(git rev-parse --show-toplevel 2>/dev/null)
 
 py="$root/.venv/bin/python"
 if [ -f "$py" ] && [ -x "$py" ]; then
+    PYTHONSAFEPATH=1; export PYTHONSAFEPATH
     exec "$py" "$@"
 fi
 
@@ -49,6 +50,7 @@ py="$main/.venv/bin/python"
 if [ -n "$main" ] && [ -f "$py" ] && [ -x "$py" ]; then
     PYTHONPATH="$root/src${PYTHONPATH:+:$PYTHONPATH}"
     export PYTHONPATH
+    PYTHONSAFEPATH=1; export PYTHONSAFEPATH
     exec "$py" "$@"
 fi
 

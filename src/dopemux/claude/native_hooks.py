@@ -3,6 +3,10 @@ Dopemux Native Hook Adapter for Claude Code.
 
 Implements deterministic workflow-aware hook behavior for context injection,
 tool logging, and stop-gate continuity.
+
+The tracked hook files start ``dopemux.runner_hooks.core``, which calls this
+adapter for Claude Code and Codex. ``main()`` stays the entry for
+``dopemux native-hooks run`` and ``.claude/hooks/run_native_hooks.sh``.
 """
 
 from __future__ import annotations
@@ -52,31 +56,10 @@ except ImportError:
     PRE_PLAN_GUIDANCE = ""  # type: ignore[misc]
     POST_PLAN_GUIDANCE = ""  # type: ignore[misc]
 
-try:
-    from proof_tracking_guard import on_proof_write
-except ImportError:
-    def on_proof_write(_root, _fp, _sid=None): return None  # type: ignore[misc]
-
-try:
-    from mcp_health_probe import emit_mcp_health
-except ImportError:
-    def emit_mcp_health(_root): return None  # type: ignore[misc]
-
-try:
-    from untracked_work_probe import emit_untracked_work_advisory
-except ImportError:
-    def emit_untracked_work_advisory(_root, _sid=None): return None  # type: ignore[misc]
-
-try:
-    from dcp_surface_guard import surface_guard_block, surface_guard_warnings
-except ImportError:
-    def surface_guard_block(_tool, _inp, _root): return None  # type: ignore[misc]
-    def surface_guard_warnings(_tool, _inp, _root, _sid=None): return []  # type: ignore[misc]
-
-try:
-    from dcp_denylist_nudge import on_facade_edit
-except ImportError:
-    def on_facade_edit(_root, _fp, _sid=None): return None  # type: ignore[misc]
+# The red-lane guard, its warnings, the edit advisories and the session probes come
+# from the shared hook core, which Claude Code, Codex and Grok use alike.
+from dopemux.runner_hooks import core as hook_core  # noqa: E402
+from dopemux.runner_hooks import translators as hook_translators  # noqa: E402
 
 try:
     from dopemux.claude.dispatch_gate import check as _desk_gate_check
@@ -302,9 +285,14 @@ def _best_effort_reap(**kwargs: Any) -> None:
 
 
 class NativeHookAdapter:
-    """Handle Claude Code command hooks for Dopemux workflow continuity."""
+    """Handle Claude Code command hooks for Dopemux workflow continuity.
 
-    def __init__(self, project_root: Optional[Path] = None):
+    ``runner`` is the runner whose hook fired (``claude`` or ``codex``); it selects
+    the tool table that says which calls are file edits.
+    """
+
+    def __init__(self, project_root: Optional[Path] = None, runner: str = "claude"):
+        self.runner = runner
         self.project_root = (project_root or Path.cwd()).resolve()
         self.instance_id = os.environ.get("DOPEMUX_INSTANCE_ID") or "A"
         self.session_id: Optional[str] = None
@@ -425,9 +413,9 @@ class NativeHookAdapter:
 
     def _on_session_start(self) -> Tuple[int, Dict[str, Any]]:
         reset_edit_counter(self.project_root, self.session_id)
-        mcp_health = emit_mcp_health(self.project_root)
+        mcp_health = hook_core.mcp_health_line(self.runner, self.project_root)
         orch_ctx = emit_session_context(self.project_root)
-        untracked_ctx = emit_untracked_work_advisory(self.project_root, self.session_id)
+        untracked_ctx = hook_core.untracked_work_line(self.project_root, self.session_id)
         desk_ctx = self._desk_gate_context()
         extra = [untracked_ctx, desk_ctx]
         untracked_ctx = "\n\n".join(filter(None, extra)) or None
@@ -463,6 +451,7 @@ class NativeHookAdapter:
             status="observed",
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         state = self._active_state()
         if not state:
@@ -487,6 +476,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         tool_input = data.get("tool_input") or {}
 
@@ -502,7 +492,8 @@ class NativeHookAdapter:
             return self._deny_tool(block_reason)
 
         # Hard block: DCP red-lane seam guard (DCP-RED-MERGE-SEAM-0001).
-        dcp_block = surface_guard_block(tool_name, tool_input, self.project_root)
+        normalized = hook_translators.translate(self.runner, "PreToolUse", data)
+        dcp_block = hook_core.guard_block(normalized, self.project_root)
         if dcp_block:
             return self._deny_tool(dcp_block)
 
@@ -511,9 +502,8 @@ class NativeHookAdapter:
         if tool_name == "EnterPlanMode" and PRE_PLAN_GUIDANCE:
             extra_parts.append(PRE_PLAN_GUIDANCE)
         extra_parts.extend(skill_enforcement_warnings(tool_name, tool_input, config_text))
-        extra_parts.extend(surface_guard_warnings(
-            tool_name, tool_input, self.project_root, self.session_id
-        ))
+        extra_parts.extend(hook_core.guard_warnings(normalized, self.project_root))
+        extra_parts.extend(hook_core.shell_warning(normalized, self.project_root))
         extra_context = "\n\n".join(p for p in extra_parts if p) or None
 
         state = self._active_state()
@@ -577,6 +567,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         tool_input = data.get("tool_input") or {}
         tool_response = data.get("tool_response")
@@ -600,14 +591,10 @@ class NativeHookAdapter:
             nudge = on_edit_tool(self.project_root, self.session_id)
             if nudge:
                 advisory_parts.append(nudge)
-            fp = str((tool_input or {}).get("file_path") or "")
-            if fp:
-                proof_nudge = on_proof_write(self.project_root, fp, self.session_id)
-                if proof_nudge:
-                    advisory_parts.append(proof_nudge)
-                deny_nudge = on_facade_edit(self.project_root, fp, self.session_id)
-                if deny_nudge:
-                    advisory_parts.append(deny_nudge)
+        # Proof-tracking and facade-denylist advisories, for edit and patch tools only.
+        advisory_parts.extend(hook_core.post_tool_advisories(
+            hook_translators.translate(self.runner, "PostToolUse", data), self.project_root
+        ))
         advisory = "\n\n".join(advisory_parts) or None
 
         state = self._active_state()
@@ -642,6 +629,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         _emit_bounded_hook_error_capture(
             project_root=self.project_root,
