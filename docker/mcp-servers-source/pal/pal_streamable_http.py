@@ -28,6 +28,7 @@ session_manager = StreamableHTTPSessionManager(
     app=server,
     json_response=False,
     stateless=False,
+    session_idle_timeout=1800,
 )
 
 
