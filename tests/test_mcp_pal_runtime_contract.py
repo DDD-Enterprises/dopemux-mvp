@@ -73,6 +73,11 @@ def test_pal_stdio_serves_streamable_http() -> None:
     assert compose["services"]["pal-stdio"]["ports"] == [
         "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
     ]
+    environment = compose["services"]["pal-stdio"]["environment"]
+    assert "MCP_SERVER_PORT=3003" in environment
+    assert not any(
+        item.startswith("MCP_SERVER_PORT=${PAL_STDIO_PORT") for item in environment
+    )
     assert compose["services"]["pal"].get("profiles") == ["legacy-pal"]
 
 

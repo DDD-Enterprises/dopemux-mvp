@@ -345,7 +345,7 @@ services:
       - CUSTOM_API_KEY=${CHEAPERINFERENCE_API_KEY}
       - CUSTOM_MODEL_NAME=glm-4.6
       - CUSTOM_MODELS_CONFIG_PATH=/app/conf/custom_models.direct-ci.json
-      - MCP_SERVER_PORT=${PAL_STDIO_PORT:-3003}
+      - MCP_SERVER_PORT=3003
     ports:
       - "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
     healthcheck:
