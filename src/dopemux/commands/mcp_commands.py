@@ -53,10 +53,26 @@ DEFAULT_MCP_SERVICES = {
     "gptr-mcp",
     "leantime-bridge",
     "litellm",
-    "pal",
+    "pal-stdio",
     "serena",
     "task-orchestrator",
 }
+
+
+def _stop_leftover_mcp_pal() -> None:
+    """Remove a leftover profile-gated pal container so pal-stdio can bind 3003."""
+    inspect = subprocess.run(
+        ["docker", "inspect", "-f", "{{.State.Running}}", "mcp-pal"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if inspect.stdout.strip() != "true":
+        return
+    console.logger.info(
+        "[warning]Stopping leftover mcp-pal so pal-stdio can bind port 3003[/warning]"
+    )
+    subprocess.run(["docker", "rm", "-f", "mcp-pal"], check=False)
 
 
 def _compose_path() -> Path:
@@ -624,6 +640,8 @@ def mcp_up_cmd(
         from ..mcp.docker_runtime import env_with_compose_interpolation
 
         ensure_docker_networks(["dopemux-network"], runner=subprocess.run)
+        if "pal-stdio" in svc_list:
+            _stop_leftover_mcp_pal()
         cmd = ["docker", "compose", "-f", "compose.yml", "up", "-d", "--build"] + svc_list
         console.logger.info(f"[info]{' '.join(cmd)}[/info]")
         subprocess.run(

@@ -355,15 +355,8 @@ def test_opencode_renderer_honors_read_safe_direct_rule():
 
     assert set(servers) == {"pal-stdio"}
     entry = servers["pal-stdio"]
-    assert entry["type"] == "local"
-    assert entry["command"] == [
-        "docker", "exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py",
-    ]
-    assert entry["environment"] == {
-        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
-        "OPENAI_API_KEY": "{env:OPENAI_API_KEY}",
-        "CHEAPERINFERENCE_API_KEY": "{env:CHEAPERINFERENCE_API_KEY}",
-    }
+    assert entry["type"] == "remote"
+    assert entry["url"] == "http://localhost:3003/mcp"
 
 
 def test_opencode_managed_section_names_deferred_facade_servers():
@@ -439,11 +432,13 @@ def test_copilot_proxy_config_renders_catalog_transports_and_env():
         "args": ["mcp", "launch", "conport"],
     }
     assert servers["dope-context"]["type"] == "http"
-    assert servers["pal-stdio"]["command"] == "docker"
-    assert servers["pal-stdio"]["env"] == {
-        "GEMINI_API_KEY": "${GEMINI_API_KEY}",
-        "OPENAI_API_KEY": "${OPENAI_API_KEY}",
-        "CHEAPERINFERENCE_API_KEY": "${CHEAPERINFERENCE_API_KEY}",
+    assert servers["pal-stdio"] == {
+        "type": "http",
+        "url": "http://localhost:3003/mcp",
+    }
+    assert servers["gpt-researcher"] == {
+        "type": "http",
+        "url": "http://localhost:3009/mcp",
     }
     assert "dcp-readonly-facade" not in servers
     assert "dcp-readonly-facade" in rendered  # named in the deferred header comment

@@ -56,6 +56,83 @@ def test_mcp_up_uses_argv_and_validates_services(monkeypatch):
     assert str(compose_kwargs["env"].get("DOPECON_BRIDGE_TOKEN") or "").strip()
 
 
+def test_default_mcp_services_uses_pal_stdio_not_legacy_pal():
+    assert "pal-stdio" in mcp_commands.DEFAULT_MCP_SERVICES
+    assert "pal" not in mcp_commands.DEFAULT_MCP_SERVICES
+
+
+def test_mcp_up_default_starts_pal_stdio_not_pal(monkeypatch):
+    runner = CliRunner()
+    recorded = []
+
+    monkeypatch.setattr(
+        mcp_commands,
+        "_compose_services",
+        lambda *_: {"conport", "pal", "pal-stdio"},
+    )
+
+    def fake_run(cmd, **kwargs):
+        recorded.append((list(cmd), kwargs))
+        if cmd[:3] == ["docker", "inspect", "-f"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
+        if cmd[:4] == ["docker", "network", "ls", "--format"]:
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout="dopemux-network\n",
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
+
+    result = runner.invoke(mcp_commands.mcp, ["up"])
+
+    assert result.exit_code == 0, result.output
+    compose_cmds = [cmd for cmd, _ in recorded if cmd[:2] == ["docker", "compose"]]
+    assert compose_cmds, recorded
+    compose_cmd = compose_cmds[0]
+    assert "pal-stdio" in compose_cmd
+    assert "pal" not in [item for item in compose_cmd if item == "pal"]
+    assert ["docker", "rm", "-f", "mcp-pal"] not in [cmd for cmd, _ in recorded]
+
+
+def test_mcp_up_removes_leftover_mcp_pal_before_pal_stdio(monkeypatch):
+    runner = CliRunner()
+    recorded = []
+
+    monkeypatch.setattr(
+        mcp_commands,
+        "_compose_services",
+        lambda *_: {"pal-stdio"},
+    )
+
+    def fake_run(cmd, **kwargs):
+        recorded.append((list(cmd), kwargs))
+        if cmd[:3] == ["docker", "inspect", "-f"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
+        if cmd[:4] == ["docker", "network", "ls", "--format"]:
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout="dopemux-network\n",
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
+
+    result = runner.invoke(mcp_commands.mcp, ["up"])
+
+    assert result.exit_code == 0, result.output
+    cmds = [cmd for cmd, _ in recorded]
+    assert ["docker", "inspect", "-f", "{{.State.Running}}", "mcp-pal"] in cmds
+    assert ["docker", "rm", "-f", "mcp-pal"] in cmds
+    compose_cmds = [cmd for cmd in cmds if cmd[:2] == ["docker", "compose"]]
+    assert compose_cmds
+    assert cmds.index(["docker", "rm", "-f", "mcp-pal"]) < cmds.index(compose_cmds[0])
+
+
 def test_mcp_up_does_not_compose_up_when_only_task_orchestrator_filtered(
     monkeypatch,
 ):

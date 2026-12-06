@@ -21,33 +21,11 @@ mcpServers:
     command: ${DOPEMUX_BIN:-dopemux}
     type: stdio
   gpt-researcher:
-    args:
-    - exec
-    - -i
-    - dopemux-mcp-gptr-mcp
-    - python
-    - /app/server.py
-    command: docker
-    env:
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-      EXA_API_KEY: ${EXA_API_KEY}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY}
-      TAVILY_API_KEY: ${TAVILY_API_KEY}
-    type: stdio
+    type: http
+    url: http://localhost:3009/mcp
   pal-stdio:
-    args:
-    - exec
-    - -i
-    - mcp-pal-stdio
-    - /app/.venv/bin/python
-    - server.py
-    command: docker
-    env:
-      CHEAPERINFERENCE_API_KEY: ${CHEAPERINFERENCE_API_KEY}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-    type: stdio
+    type: http
+    url: http://localhost:3003/mcp
   serena:
     type: http
     url: http://localhost:3006/mcp

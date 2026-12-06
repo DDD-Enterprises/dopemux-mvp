@@ -11,21 +11,9 @@
   // Deferred to the facade: conport, dcp-readonly-facade, dope-context, dope-memory, gpt-researcher, serena, task-orchestrator
   "mcp": {
     "pal-stdio": {
-      "command": [
-        "docker",
-        "exec",
-        "-i",
-        "mcp-pal-stdio",
-        "/app/.venv/bin/python",
-        "server.py"
-      ],
       "enabled": true,
-      "environment": {
-        "CHEAPERINFERENCE_API_KEY": "{env:CHEAPERINFERENCE_API_KEY}",
-        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
-        "OPENAI_API_KEY": "{env:OPENAI_API_KEY}"
-      },
-      "type": "local"
+      "type": "remote",
+      "url": "http://localhost:3003/mcp"
     }
   },
   // END dopemux-managed mcp
