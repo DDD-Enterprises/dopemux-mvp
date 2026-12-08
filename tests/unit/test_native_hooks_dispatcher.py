@@ -287,11 +287,25 @@ def test_native_hooks_run_reads_stdin_and_exits_with_adapter_code(
 
 
 @pytest.mark.parametrize(
-    "event",
-    tuple(json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]),
+    "event,group_index,hook_index",
+    [
+        (event, group_index, hook_index)
+        for event, groups in json.loads(
+            (REPO_ROOT / ".codex/hooks.json").read_text()
+        )["hooks"].items()
+        for group_index, group in enumerate(groups)
+        for hook_index, _hook in enumerate(group["hooks"])
+    ],
+)
+@pytest.mark.parametrize(
+    "inherit_main_project", [False, True], ids=["clean-parent", "stale-parent"]
 )
 def test_codex_event_uses_main_venv_and_preserves_block_exit(
-    env_with_hook: Env, event: str
+    env_with_hook: Env,
+    event: str,
+    group_index: int,
+    hook_index: int,
+    inherit_main_project: bool,
 ) -> None:
     """Real event commands must not choose PATH Python in a linked worktree."""
     env = env_with_hook
@@ -304,13 +318,15 @@ def test_codex_event_uses_main_venv_and_preserves_block_exit(
     dispatcher.parent.mkdir(parents=True)
     shutil.copy2(DISPATCHER_SRC, dispatcher)
     hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]
-    command = hooks[event][0]["hooks"][0]["command"]
+    command = hooks[event][group_index]["hooks"][hook_index]["command"]
 
     result = subprocess.run(
         ["sh", "-c", command],
         cwd=env.worktree,
         input=json.dumps({"hook_event_name": event, "cwd": str(env.worktree)}),
-        env=env.env(),
+        env=env.env(
+            {"CLAUDE_PROJECT_DIR": str(env.main)} if inherit_main_project else None
+        ),
         capture_output=True,
         text=True,
         check=False,
@@ -318,4 +334,5 @@ def test_codex_event_uses_main_venv_and_preserves_block_exit(
 
     assert result.returncode == 2, result.stderr
     assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
+    assert f"project_dir:{env.worktree}" in result.stdout
     assert result.stderr == ""

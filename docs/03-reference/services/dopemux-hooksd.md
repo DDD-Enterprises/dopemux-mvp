@@ -159,14 +159,16 @@ This local adapter is hook-related, but it is not served by the webhook sidecar 
 ## Codex native hook dispatch
 
 The tracked `.codex/hooks.json` also invokes the local native adapter. Its
-ten registered events delegate to `.claude/hooks/run_native_hooks.sh`:
+ten registered events set `CLAUDE_PROJECT_DIR` to the active Git checkout,
+then delegate to `.claude/hooks/run_native_hooks.sh`:
 PreToolUse, PermissionRequest, PostToolUse, PreCompact, SessionStart,
 SessionEnd, UserPromptSubmit, SubagentStart, SubagentStop, and Stop.
 
 The dispatcher selects a checkout or main-checkout virtual environment before
 trying an installed `dopemux native-hooks run`. It passes stdin and the
 adapter's exit status through. With no usable route, it prints a skip message
-and exits 0. Registration does not establish client trust or runtime execution.
+and exits 0; bare system `python3` is not a fallback. Registration does not
+establish client trust or runtime execution.
 See the [hook troubleshooting procedure](../../02-how-to/mcp-troubleshooting.md#codex-lifecycle-hooks-fail-with-missing-python-dependencies).
 
 ## Known drift and unresolved naming

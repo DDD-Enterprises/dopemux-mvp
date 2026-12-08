@@ -107,8 +107,8 @@ Codex interfaces with Dopemux via the local MCP fabric listed in `docker/mcp-ser
 
 ## Why Codex hooks use the shared dispatcher
 
-The repository's `.codex/hooks.json` resolves the current Git checkout and
-delegates to `.claude/hooks/run_native_hooks.sh`. Keeping interpreter selection
+The repository's `.codex/hooks.json` resolves the current Git checkout, sets
+`CLAUDE_PROJECT_DIR` to it, and delegates to `.claude/hooks/run_native_hooks.sh`. Keeping interpreter selection
 in that existing dispatcher avoids a second policy in each event command.
 A linked worktree often lacks `.venv`; the dispatcher can use the main
 checkout's environment while executing the current checkout's adapter.
@@ -116,9 +116,12 @@ checkout's environment while executing the current checkout's adapter.
 The previous inline `python3` fallback could crash during imports before the
 adapter's fail-open handling was reached. Delegation preserves payload and
 exit-code handling, including blocking exits, without adding dependencies or
-changing the adapter's workflow decisions. The dispatcher still skips when
-no route is usable, so successful process exit alone is weaker evidence than
-observed lifecycle output. MCP connectivity needs its own verification.
+changing the adapter's workflow decisions. Codex explicitly pins the project
+directory, preserving its earlier behavior even when its parent exports a
+foreign value; other dispatcher callers keep their existing inheritance rules.
+The dispatcher still skips when no route is usable and does not fall back to
+bare system `python3`, so successful process exit alone is weaker evidence
+than observed lifecycle output. MCP connectivity needs its own verification.
 
 See [native hook dispatch reference](../services/dopemux-hooksd.md#codex-native-hook-dispatch)
 and [linked-worktree troubleshooting](../../02-how-to/mcp-troubleshooting.md#codex-lifecycle-hooks-fail-with-missing-python-dependencies).

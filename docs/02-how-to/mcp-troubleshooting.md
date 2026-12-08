@@ -41,8 +41,8 @@ occur before any MCP request. In a linked worktree without its own `.venv`,
 an inline fallback to `python3` can select an interpreter without Dopemux's
 dependencies even when the main checkout has a valid environment.
 
-The repository's `.codex/hooks.json` delegates to
-`.claude/hooks/run_native_hooks.sh`. From the affected checkout, verify the
+The repository's `.codex/hooks.json` pins `CLAUDE_PROJECT_DIR` to the current
+Git checkout before delegating to `.claude/hooks/run_native_hooks.sh`. From the affected checkout, verify the
 dispatcher without triggering a real lifecycle event:
 
 ```sh
@@ -53,8 +53,12 @@ printf '%s\n' '{"hook_event_name":"DiagnosticUnsupportedEvent"}' |
 Expect exit 0 and no import traceback. The dispatcher tries the checkout's
 `.venv`, then the main checkout's `.venv`, then an installed `dopemux`.
 If no interpreter is available, it reports that it is skipping; a zero exit
-alone therefore does not prove that the adapter ran. The focused dispatcher
-tests also exercise interpreter selection and block-code propagation:
+alone therefore does not prove that the adapter ran. Bare system `python3`
+is no longer a fallback, even if it has dependencies installed. Without a
+usable virtual environment or installed CLI, hook guards cannot run; provision
+the repository environment before relying on them. The focused dispatcher
+tests also exercise interpreter selection, stale parent identity, and
+block-code propagation:
 
 ```sh
 python -m pytest tests/unit/test_native_hooks_dispatcher.py --no-cov -q
