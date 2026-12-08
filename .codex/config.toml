@@ -9,3 +9,15 @@ default_subagent_reasoning_effort = "medium"
 max_threads = 4
 max_depth = 1
 job_max_runtime_seconds = 1800
+
+# BEGIN dopemux-managed mcp_servers — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`. Do not hand-edit this section.
+
+[mcp_servers."conport"]
+command = "sh"
+args = ["-c", "exec \"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \"$@\"", "dopemux-run", "--server", "conport", "--principal", "runner:codex"]
+
+[mcp_servers."dope-memory"]
+command = "sh"
+args = ["-c", "exec \"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \"$@\"", "dopemux-run", "--server", "dope-memory", "--principal", "runner:codex"]
+
+# END dopemux-managed mcp_servers
