@@ -310,7 +310,7 @@ reporting of unverified writers (read each server's `/health`: `auth_mode`,
 `auth_unverified_calls`), the orchestrator (Wave 2C), the other runners (Wave 2B). Both memory
 images need a rebuild first. Steps and rollbacks:
 [`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md).
-ADR-MCPINT-002 amendment status: **proposed**.
+ADR-MCPINT-002 amendment status: **accepted** (2026-12-08; live Codex acceptance still pending).
 
 **Key docs**:
 - [`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md) — Wave 2A operator steps with rollbacks
