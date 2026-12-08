@@ -164,11 +164,13 @@ then delegate to `.claude/hooks/run_native_hooks.sh`:
 PreToolUse, PermissionRequest, PostToolUse, PreCompact, SessionStart,
 SessionEnd, UserPromptSubmit, SubagentStart, SubagentStop, and Stop.
 
-The dispatcher selects a checkout or main-checkout virtual environment before
-trying an installed `dopemux native-hooks run`. It passes stdin and the
-adapter's exit status through. With no usable route, it prints a skip message
-and exits 0; bare system `python3` is not a fallback. Registration does not
-establish client trust or runtime execution.
+Codex passes `--codex` to the dispatcher. That mode selects the checkout
+virtual environment, then the main-checkout environment, then PATH `python3`.
+It always executes the checkout's adapter, passes stdin and the exit status
+through, and reports missing Python as an error. This preserves Codex's old
+system-Python fallback without introducing an installed-CLI or skip route.
+Other dispatcher callers keep their existing installed-`dopemux` fallback
+and exit-0 skip. Registration does not establish client trust or execution.
 See the [hook troubleshooting procedure](../../02-how-to/mcp-troubleshooting.md#codex-lifecycle-hooks-fail-with-missing-python-dependencies).
 
 ## Known drift and unresolved naming

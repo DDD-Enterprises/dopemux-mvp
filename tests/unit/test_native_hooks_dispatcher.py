@@ -27,6 +27,7 @@ STUB_HOOK = (
     "#!/bin/sh\n"
     'echo "ran:$0"\n'
     'echo "project_dir:${CLAUDE_PROJECT_DIR:-}"\n'
+    'cat\n'
     "exit 2\n"
 )
 # A fake interpreter that runs the hook file it is handed as a shell script.
@@ -335,4 +336,49 @@ def test_codex_event_uses_main_venv_and_preserves_block_exit(
     assert result.returncode == 2, result.stderr
     assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
     assert f"project_dir:{env.worktree}" in result.stdout
+    assert json.dumps({"hook_event_name": event, "cwd": str(env.worktree)}) in result.stdout
     assert result.stderr == ""
+
+
+@pytest.mark.parametrize(
+    "event", tuple(json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"])
+)
+def test_codex_event_keeps_python_fallback_without_installed_cli(
+    env_with_hook: Env, event: str
+) -> None:
+    """Codex retains a usable PATH Python rather than choosing an installed CLI."""
+    env = env_with_hook
+    _write_exe(env.bin / "python3", FAKE_PYTHON)
+    _write_exe(env.bin / "dopemux", '#!/bin/sh\nexit 97\n')
+    dispatcher = env.worktree / ".claude" / "hooks" / "run_native_hooks.sh"
+    dispatcher.parent.mkdir(parents=True)
+    shutil.copy2(DISPATCHER_SRC, dispatcher)
+    hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]
+    command = hooks[event][0]["hooks"][0]["command"]
+    payload = json.dumps({"hook_event_name": event, "cwd": str(env.worktree)})
+    result = subprocess.run(
+        ["sh", "-c", command], cwd=env.worktree, input=payload,
+        env=env.env(), capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2, result.stderr
+    assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
+    assert payload in result.stdout
+    assert result.stderr == ""
+
+
+def test_codex_dispatcher_reports_missing_python_instead_of_skipping(
+    env_with_hook: Env,
+) -> None:
+    """Without Python, Codex reports an error and never substitutes installed code."""
+    env = env_with_hook
+    _write_exe(env.bin / "dopemux", '#!/bin/sh\nexit 97\n')
+    for name in ("git", "dirname", "sh"):
+        (env.bin / name).symlink_to(shutil.which(name))
+    result = subprocess.run(
+        ["sh", str(env.dispatcher), "--codex"], cwd=env.worktree,
+        input="{}", env=env.env({"PATH": str(env.bin)}),
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 1
+    assert "no Python interpreter" in result.stderr
+    assert result.stdout == ""

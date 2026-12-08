@@ -47,18 +47,19 @@ dispatcher without triggering a real lifecycle event:
 
 ```sh
 printf '%s\n' '{"hook_event_name":"DiagnosticUnsupportedEvent"}' |
-  sh .claude/hooks/run_native_hooks.sh
+  sh .claude/hooks/run_native_hooks.sh --codex
 ```
 
-Expect exit 0 and no import traceback. The dispatcher tries the checkout's
-`.venv`, then the main checkout's `.venv`, then an installed `dopemux`.
-If no interpreter is available, it reports that it is skipping; a zero exit
-alone therefore does not prove that the adapter ran. Bare system `python3`
-is no longer a fallback, even if it has dependencies installed. Without a
-usable virtual environment or installed CLI, hook guards cannot run; provision
-the repository environment before relying on them. The focused dispatcher
-tests also exercise interpreter selection, stale parent identity, and
-block-code propagation:
+Expect exit 0 and no import traceback. In Codex mode (`--codex`), the
+dispatcher tries the checkout's `.venv`, then the main checkout's `.venv`,
+then the existing `python3` on PATH. Every route executes the checkout's
+adapter. Codex does not fall back to an installed `dopemux`, and a missing
+Python interpreter is reported as an error instead of a successful skip.
+The system-Python route can still report missing dependencies when neither
+virtual environment is usable; provision the repository environment in that
+case. Other dispatcher callers retain their installed-CLI and skip behavior.
+The focused tests cover interpreter selection, stale parent identity,
+payload delivery, and blocking exit-code propagation:
 
 ```sh
 python -m pytest tests/unit/test_native_hooks_dispatcher.py --no-cov -q

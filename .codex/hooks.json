@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -75,7 +75,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
@@ -95,7 +95,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\""
+            "command": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); export CLAUDE_PROJECT_DIR=\"$ROOT\"; exec sh \"$ROOT/.claude/hooks/run_native_hooks.sh\" --codex"
           }
         ]
       }
