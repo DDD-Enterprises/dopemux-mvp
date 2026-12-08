@@ -8,7 +8,8 @@ rows C16-C25.
 * C18: a runner's own file always passes ``--principal``; only a shared file omits it.
 * C20: no Grok import switch is set; the same-named entries in ``.grok/config.toml``
   outrank the shared files.
-* C22: Command Code's local-scope directory is the slug of the real path.
+* C22: Command Code's local-scope directory is ``@sindresorhus/slugify`` of the real
+  path (Amendment 13); non-ASCII paths are refused.
 * C25: no child creates ``.grok/config.toml``; parity passes while it is absent.
 """
 
@@ -114,9 +115,36 @@ def merge_grok_config_toml(existing_text: str, catalog: dict[str, Any]) -> str:
     return prefix + region + newline
 
 
-def commandcode_slug(real_path: Path) -> str:
-    """Local-scope directory name: lower-cased path, each non-alphanumeric to `-`, no leading `-` (C22)."""
-    return re.sub(r"[^a-z0-9]", "-", str(real_path).lower()).lstrip("-")
+_JS_SPACE = r"[ \t\n\x0b\x0c\r]"  # JavaScript `\s`, ASCII part
+
+
+def commandcode_slug(real_path: Path | str) -> str:
+    """Local-scope directory name: ``@sindresorhus/slugify`` 2.2.1 of the real path, or ``root`` (C22, Amendment 13).
+
+    An exact port for ASCII paths, checked against the library's own output in
+    ``tests/unit/runner_memory_2b/fixtures/commandcode_slugs.json``. A non-ASCII
+    path is refused: upstream transliterates it with a table this port does not carry.
+    """
+    text = str(real_path)
+    if not text.isascii():
+        raise MCPFleetCatalogError(
+            f"Command Code local-scope slug is UNKNOWN for a non-ASCII path: {text!r}"
+        )
+    # transliterate: the `&` replacement, then `\p{Diacritic}` (ASCII part: ^ and `).
+    text = text.replace("&", " and ")
+    text = re.sub(r"[\^`]", "", text)
+    # decamelize
+    text = re.sub(r"([A-Z]{2,})([0-9]+)", r"\1 \2", text)
+    text = re.sub(r"([a-z0-9]+)([A-Z]{2,})", r"\1 \2", text)
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    text = re.sub(r"([A-Z]+)([A-Z][a-rt-z0-9]+)", r"\1 \2", text)
+    text = text.lower()
+    # contractions: `don't` -> `dont`, `it's` -> `its`
+    text = re.sub(rf"([a-zA-Z0-9]+)'([ts])({_JS_SPACE}|\Z)", r"\1\2\3", text)
+    text = re.sub(r"[^a-z0-9]+", "-", text)
+    text = re.sub(r"-{2,}", "-", text)
+    text = re.sub(r"^-|-\Z", "", text)
+    return text or "root"
 
 
 def render_commandcode_local_scope(existing: dict[str, Any] | None, catalog: dict[str, Any]) -> dict[str, Any]:

@@ -76,8 +76,28 @@ def test_unknown_runner_is_refused():
         memory_bridge_entries("opencode")
 
 
-def test_commandcode_slug_matches_the_observed_shape():
-    assert commandcode_slug(Path("/private/var/T/w0b-X_1")) == "private-var-t-w0b-x-1"
+_SLUG_FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "commandcode_slugs.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize(
+    "case", _SLUG_FIXTURE["cases"], ids=lambda c: repr(c["input"])[:40]
+)
+def test_commandcode_slug_matches_upstream_slugify(case):
+    """Expected values were produced by the real @sindresorhus/slugify (Amendment 13)."""
+    assert commandcode_slug(case["input"]) == case["slug"]
+
+
+def test_commandcode_slug_of_a_worktree_path_has_one_dash_before_worktrees():
+    slug = commandcode_slug(Path("/Users/dev/code/dopemux-mvp/.worktrees/runner-memory-2b-r2"))
+
+    assert slug == "users-dev-code-dopemux-mvp-worktrees-runner-memory-2b-r2"
+
+
+def test_commandcode_slug_refuses_a_non_ascii_path():
+    with pytest.raises(MCPFleetCatalogError, match="UNKNOWN"):
+        commandcode_slug(Path("/x/Café"))
 
 
 def test_merge_grok_writes_marked_region_with_principal_and_no_import_switch(catalog):
