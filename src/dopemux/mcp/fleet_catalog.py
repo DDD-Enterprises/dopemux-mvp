@@ -1335,6 +1335,17 @@ def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
     return errors
 
 
+def validate_grok_config_toml_parity(repo_root: Path) -> list[str]:
+    """Parity gate for the gated .grok/config.toml target (plan row C25).
+
+    Passes while the file is absent; reports drift once a managed region exists.
+    The renderers live in `dopemux.mcp.runner_configs`, imported here to avoid a cycle.
+    """
+    from dopemux.mcp import runner_configs
+
+    return runner_configs.validate_runner_config_parity(repo_root, load_root_catalog(repo_root))
+
+
 # ---------------------------------------------------------------------------
 # P1 fleet control plane: catalog-v2 compiler and compatibility projection
 # (TP-DMX-MCP-MULTIPROJECT-P1-FLEET-CONTROL-PLANE-001).
