@@ -280,6 +280,9 @@ Requirements and unknowns (`W07_RETURN.md`, residual risks):
   `--workdir` option.
 - The gate reads `/health` at generation time only. If `enforce` is switched off later,
   nothing re-checks.
+- The gate does not check everything the bridge needs to start. Read
+  [Before step 10](#before-step-10-what-the-bridge-checks-when-it-starts) before you run
+  step 10.
 
 Rollback: `.codex/config.toml` is tracked, so `git checkout -- .codex/config.toml`
 restores it, or delete the managed region between the two marker lines. The command makes
@@ -334,6 +337,50 @@ Known unverified writers to fix or accept (`W05_RETURN.md` open items 2 to 5; de
 | Local writers (`capture_client.py`, `native_hooks.py`, `eventbus_consumer.py`) | no token by design | recorded as self-asserted `internal:*`, not part of the token model (`W06_RETURN.md`) |
 
 Rollback: none; reading `/health` changes nothing.
+
+## Before step 10. What the bridge checks when it starts
+
+Since main's `fix(mcp): restore authenticated Codex memory connections` (`6a1db8688`) the
+bridge (`src/dopemux/mcp/bridge_runtime.py`) checks its target each time it starts, and
+again before each request. It refuses before it sends the token. The generate gate in step 8
+does not check all of this, so a config can be written and the bridge can still refuse.
+Check these before step 10. Nothing here has been run live (`NOT_RUN`).
+
+- Docker is running. Exactly one running container publishes each server's port, and
+  exactly one publishes its health port; it is the same container.
+- That container is this worktree's own sidecar: it carries the `dopemux.managed=true`,
+  `dopemux.project_id`, `dopemux.worktree_hash` and `dopemux.service` labels that
+  `dopemux mcp start` gives it.
+- Both servers report `auth_hash_file` `ok` on `/health`, as well as the fields in step 8.
+  The gate does not read `auth_hash_file`. If it is `missing`, `invalid` or `unconfigured`,
+  the config is written and every bridge start refuses.
+- If the `.envrc` sets the dope-memory ingestion option, it is one literal `true` or
+  `false`, and the running dope-memory container is in that mode.
+- `DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY` is unset, or is the literal `true` or `false`.
+- The runner starts inside the worktree whose `.envrc.dopemux-mcp` step 7 wrote.
+
+A refusal is printed to stderr with one of these codes, answers the runner's first request
+with a JSON-RPC error, and exits nonzero, so the runner shows no memory tools:
+
+| Code | Meaning |
+|---|---|
+| `BRIDGE_HEALTH_UNQUALIFIED` | `/health` could not be read, or a field in step 8 or `auth_hash_file` is not as above |
+| `BRIDGE_POLICY_INVALID` | the API-only variable is neither `true` nor `false` |
+| `BRIDGE_HEALTH_PORT_UNKNOWN` | ConPort's REST port (`CONPORT_HTTP_PORT`) is not in the `.envrc` |
+| `BRIDGE_IDENTITY_UNKNOWN` | the worktree's Git identity cannot be proven |
+| `BRIDGE_CONFIG_UNBOUND` | the `.envrc` is not in this worktree's Git root |
+| `BRIDGE_CONFIG_CHANGED` | ports, identity or the ingestion setting changed while the bridge ran; reconnect |
+| `BRIDGE_POLICY_CONFLICT` | the target asks for ingestion while API-only is required |
+| `BRIDGE_OWNER_UNKNOWN` | Docker cannot be asked, or the server's port is not published by exactly one container |
+| `BRIDGE_HEALTH_OWNER_UNKNOWN` | the health port is published by a different container |
+| `LAUNCH_BACKEND_OWNER_CHANGED` | the container on the port is not this worktree's own sidecar |
+| `DOPE_MEMORY_EVENTBUS_INVALID` | the `.envrc` has more than one, or a non-literal, ingestion setting |
+| `DOPE_MEMORY_EVENTBUS_RESTART_REQUIRED` | the ingestion setting does not match the running container; restart dope-memory |
+
+Source for this section: `AMENDMENT_07.md` in
+`proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/`. The installed-config doctor planned for Wave 2B
+(W08, not built) will report a server that fails the `/health` rules above, but it will not
+run the Docker, label and `.envrc` checks; it will say so.
 
 ## Step 10. Live Codex acceptance (ahead)
 
