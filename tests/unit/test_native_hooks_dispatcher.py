@@ -284,3 +284,38 @@ def test_native_hooks_run_reads_stdin_and_exits_with_adapter_code(
     assert result.exit_code == 2, result.output
     assert json.loads(result.stdout) == {"decision": "block"}
     assert seen == [tmp_path, "PreToolUse"]
+
+
+@pytest.mark.parametrize(
+    "event",
+    tuple(json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]),
+)
+def test_codex_event_uses_main_venv_and_preserves_block_exit(
+    env_with_hook: Env, event: str
+) -> None:
+    """Real event commands must not choose PATH Python in a linked worktree."""
+    env = env_with_hook
+    _write_exe(env.main / ".venv" / "bin" / "python", FAKE_PYTHON)
+    _write_exe(
+        env.bin / "python3",
+        '#!/bin/sh\necho "unexpected PATH Python" >&2\nexit 97\n',
+    )
+    dispatcher = env.worktree / ".claude" / "hooks" / "run_native_hooks.sh"
+    dispatcher.parent.mkdir(parents=True)
+    shutil.copy2(DISPATCHER_SRC, dispatcher)
+    hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]
+    command = hooks[event][0]["hooks"][0]["command"]
+
+    result = subprocess.run(
+        ["sh", "-c", command],
+        cwd=env.worktree,
+        input=json.dumps({"hook_event_name": event, "cwd": str(env.worktree)}),
+        env=env.env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 2, result.stderr
+    assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
+    assert result.stderr == ""

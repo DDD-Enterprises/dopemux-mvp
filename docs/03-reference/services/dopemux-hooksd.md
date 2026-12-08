@@ -3,8 +3,8 @@ id: dopemux-hooksd
 title: Dopemux Hooksd
 type: reference
 owner: '@hu3mann'
-last_review: '2026-04-18'
-next_review: '2026-07-18'
+last_review: '2026-12-08'
+next_review: '2027-03-08'
 author: '@codex'
 date: '2026-04-18'
 prelude: Reference for the current Dopemux hook-facing runtime surfaces. This checkout does not contain a first-class `hooksd` service name; the closest verified operator runtime is the `webhook-receiver` sidecar plus the separate local `native-hooks` Claude adapter.
@@ -155,6 +155,19 @@ Observed responsibilities in `src/dopemux/claude/native_hooks.py`:
 - block stop events when workflow continuity rules require it
 
 This local adapter is hook-related, but it is not served by the webhook sidecar and does not share the same transport contract.
+
+## Codex native hook dispatch
+
+The tracked `.codex/hooks.json` also invokes the local native adapter. Its
+ten registered events delegate to `.claude/hooks/run_native_hooks.sh`:
+PreToolUse, PermissionRequest, PostToolUse, PreCompact, SessionStart,
+SessionEnd, UserPromptSubmit, SubagentStart, SubagentStop, and Stop.
+
+The dispatcher selects a checkout or main-checkout virtual environment before
+trying an installed `dopemux native-hooks run`. It passes stdin and the
+adapter's exit status through. With no usable route, it prints a skip message
+and exits 0. Registration does not establish client trust or runtime execution.
+See the [hook troubleshooting procedure](../../02-how-to/mcp-troubleshooting.md#codex-lifecycle-hooks-fail-with-missing-python-dependencies).
 
 ## Known drift and unresolved naming
 

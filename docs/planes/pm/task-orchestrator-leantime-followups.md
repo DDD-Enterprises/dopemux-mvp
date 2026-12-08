@@ -106,3 +106,15 @@ This document tracks the immediate follow-up ticket set for PM-plane execution a
 - Ticket `PM-TO-005`: `linked` artifact=`docs/05-audit-reports/supervisor-pm-evidence-packet-2026-03-27.md`
 - Ticket `PM-TO-005`: `linked` artifact=`docs/05-audit-reports/supervisor-memory-pm-authority-reconciliation-2026-03-27.md`
 - Ticket `PM-TO-005`: `linked` artifact=`docs/05-audit-reports/supervisor-pm-memory-authority-enforcement-packet-2026-04-01.md`
+
+## Codex hook dispatcher repair — 2026-12-08
+
+- Scope: share the existing native dispatcher across the ten Codex hook commands;
+  document interpreter selection, verification, and client trust reload.
+- Task Orchestrator lookup: `Codex hook` returned related records, but no exact
+  repair item binding was established. No item or transition was changed.
+- Pending sync: associate this PR with an exact Task Orchestrator item before
+  recording progress. Retry after 2026-12-09T00:00:00Z or when the binding is supplied.
+- Canonical index reconciliation: the edited how-to, reference, explanation,
+  and PM ledger retain their existing paths. All eight canonical index files
+  were reviewed; no document move or new page requires navigation changes.

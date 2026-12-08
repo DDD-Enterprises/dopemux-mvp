@@ -32,6 +32,7 @@ All notable changes to Dopemux (including the PR Merge Specialist) will be docum
 - CI now includes wrapper-authority coverage, interactive import smoke, and the production `brand_lint.py` gate.
 
 ### Fixed
+- Codex lifecycle hooks now use the shared native dispatcher, so linked worktrees can use the main checkout's virtual environment instead of an unrelated system Python.
 - Reconciled autoreview integration contracts across PR Steward schemas/runtime, Action Bridge fallback action categories, resolved-thread review-comment handling, proof self-reference freshness states, and PR Steward package entrypoint metadata.
 - Hardened autoreview integration review fixes: embedded-audit CI now captures PAL clink output before proof emission, PR Steward console installs include steward/action-bridge engines, scaffolded downstream workflows install Dopemux before invocation, and steward gates require explicit artifact paths instead of implicit queue-run fallbacks.
 - Tightened follow-up autoreview review fixes: PR Steward recomputes proof freshness from the current PR head, manual embedded-audit dispatch checks out the requested head SHA, and packaged installs include the Copilot repair engine.

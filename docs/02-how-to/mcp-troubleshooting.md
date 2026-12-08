@@ -5,8 +5,8 @@ type: how-to
 owner: claude-code-framework
 date: 2026-02-21
 author: '@hu3mann'
-last_review: '2026-02-23'
-next_review: '2026-05-24'
+last_review: '2026-12-08'
+next_review: '2027-03-08'
 prelude: MCP Server Troubleshooting (how-to) for dopemux documentation and developer
   workflows.
 ---
@@ -33,6 +33,38 @@ If you see `Failed to reconnect to [server-name]` errors:
    ```
 
 ---
+
+## Codex lifecycle hooks fail with missing Python dependencies
+
+A hook error such as `ModuleNotFoundError: No module named 'pydantic'` can
+occur before any MCP request. In a linked worktree without its own `.venv`,
+an inline fallback to `python3` can select an interpreter without Dopemux's
+dependencies even when the main checkout has a valid environment.
+
+The repository's `.codex/hooks.json` delegates to
+`.claude/hooks/run_native_hooks.sh`. From the affected checkout, verify the
+dispatcher without triggering a real lifecycle event:
+
+```sh
+printf '%s\n' '{"hook_event_name":"DiagnosticUnsupportedEvent"}' |
+  sh .claude/hooks/run_native_hooks.sh
+```
+
+Expect exit 0 and no import traceback. The dispatcher tries the checkout's
+`.venv`, then the main checkout's `.venv`, then an installed `dopemux`.
+If no interpreter is available, it reports that it is skipping; a zero exit
+alone therefore does not prove that the adapter ran. The focused dispatcher
+tests also exercise interpreter selection and block-code propagation:
+
+```sh
+python -m pytest tests/unit/test_native_hooks_dispatcher.py --no-cov -q
+```
+
+Run those tests with the repository's provisioned Python environment. After
+changing hook commands, load a fresh Codex session and review any hook-trust
+prompt through the normal client UI. Startup context confirms SessionStart
+output only; verify tool and stop hooks separately. Hook startup and MCP
+connection health are separate checks.
 
 ## Common Issues & Fixes
 
