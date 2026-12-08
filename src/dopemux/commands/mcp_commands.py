@@ -1792,7 +1792,7 @@ def mcp_generate_cmd(
         if not use_profile_plane:
             console.logger.info(
                 "[info]--apply also updates in-repo agent configs: opencode.jsonc (managed "
-                "mcp section), mcp-proxy-config.copilot.yaml, and — only when the "
+                "mcp section) and — only when the "
                 "memory gate holds — .codex/config.toml.[/info]"
             )
         return
@@ -1819,7 +1819,7 @@ def _apply_in_repo_agent_configs(
     ADR-MCPINT-001 §2: the generate pipeline is the sole producer of agent
     configs. opencode.jsonc is a managed-merge — only the marker-delimited `mcp`
     section is replaced; user keys (`permission`, `instructions`, …) are
-    preserved. mcp-proxy-config.copilot.yaml is fully generated.
+    preserved.
     .codex/config.toml carries write-capable memory servers, so the in-repo write
     happens only when `fleet_catalog.evaluate_codex_memory_gate` holds, and then
     only the released servers are written; a preview of every Codex-renderable
@@ -1846,12 +1846,6 @@ def _apply_in_repo_agent_configs(
     console.logger.info(
         f"[success]Wrote {opencode_path} (managed mcp section; non-managed keys preserved)[/success]"
     )
-
-    copilot_path = repo_path / "mcp-proxy-config.copilot.yaml"
-    copilot_path.write_text(
-        fleet_catalog.render_copilot_proxy_config(catalog), encoding="utf-8"
-    )
-    console.logger.info(f"[success]Wrote {copilot_path}[/success]")
 
     codex_path = repo_path / ".codex" / "config.toml"
     gate = evaluate_codex_memory_gate(repo_path)

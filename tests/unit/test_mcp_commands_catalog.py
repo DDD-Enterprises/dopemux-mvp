@@ -508,7 +508,6 @@ def test_mcp_generate_apply_writes_output_dir_and_in_repo_agent_targets(tmp_path
         "claude/mcpServers.json",
         "codex/config.toml",
         "opencode/opencode.managed.jsonc",
-        "copilot/mcp-proxy-config.copilot.yaml",
         "health/mcp-health-probes.json",
         "docs/mcp-fleet.md",
     }
@@ -524,7 +523,6 @@ def test_mcp_generate_apply_writes_output_dir_and_in_repo_agent_targets(tmp_path
     }
     # In-repo agent targets are written by --apply (ADR-MCPINT-001 §2)…
     assert (repo_dir / "opencode.jsonc").exists()
-    assert (repo_dir / "mcp-proxy-config.copilot.yaml").exists()
     # …except the codex target, which is written only when the memory gate holds
     # (no envrc and no token in this temp repo, so it does not).
     assert not (repo_dir / ".codex" / "config.toml").exists()

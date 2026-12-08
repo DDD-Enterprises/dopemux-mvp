@@ -24,7 +24,6 @@ TEXT_FILE_GLOBS = [
     ".claude.json.template",
     "mcp-proxy-config.yaml",
     "mcp-proxy-config.json",
-    "mcp-proxy-config.copilot.yaml",
     "litellm.config",
     "litellm.config.yaml",
     "litellm.config.yaml.backup",
@@ -126,7 +125,7 @@ def parse_yaml_or_json(path: Path, text: str) -> Any:
             return yaml.safe_load(text)
         except Exception:
             return None
-    if yaml is not None and path.name in {"litellm.config", "litellm.config.yaml", "litellm.config.yaml.backup", ".pre-commit-config.yaml", "mcp-proxy-config.yaml", "mcp-proxy-config.copilot.yaml"}:
+    if yaml is not None and path.name in {"litellm.config", "litellm.config.yaml", "litellm.config.yaml.backup", ".pre-commit-config.yaml", "mcp-proxy-config.yaml"}:
         try:
             return yaml.safe_load(text)
         except Exception:

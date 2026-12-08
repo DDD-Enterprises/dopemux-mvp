@@ -4,7 +4,6 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-import yaml
 
 from dopemux.mcp import fleet_catalog
 
@@ -696,9 +695,9 @@ def test_opencode_jsonc_parity_over_managed_section():
     assert errors == []
 
 
-def test_copilot_proxy_config_parity():
-    """Committed mcp-proxy-config.copilot.yaml == fresh catalog render (whole file)."""
-    errors = fleet_catalog.validate_copilot_proxy_config_parity(REPO_ROOT)
+def test_grok_config_parity():
+    """Tracked .grok/config.toml (when present) matches the catalog renderer; passes while absent."""
+    errors = fleet_catalog.validate_grok_config_toml_parity(REPO_ROOT)
 
     assert errors == []
 
@@ -724,35 +723,6 @@ def test_opencode_managed_mcp_renders_only_read_safe_direct_servers():
     assert set(servers) == {"pal-stdio"}
     assert servers["pal-stdio"]["type"] == "remote"
     assert servers["pal-stdio"]["url"] == "http://localhost:3003/mcp"
-
-
-def test_copilot_proxy_config_drops_dead_hand_authored_servers():
-    """The regenerated copilot yaml must not resurrect hand-authored drift entries."""
-    catalog = fleet_catalog.load_root_catalog(REPO_ROOT)
-
-    rendered = fleet_catalog.render_copilot_proxy_config(catalog)
-    servers = yaml.safe_load(rendered)["mcpServers"]
-
-    assert set(servers) == {
-        "conport",
-        "dope-context",
-        "dope-memory",
-        "gpt-researcher",
-        "pal-stdio",
-        "serena",
-        "task-orchestrator",
-    }
-    for dead in ("mas-sequential-thinking", "conport-admin", "gpt-researcher_wrapped", "pal"):
-        assert dead not in servers
-    # Per-worktree memory/orchestrator servers are `client: launcher`: stdio entries.
-    for launcher in ("conport", "dope-memory", "task-orchestrator"):
-        assert servers[launcher]["type"] == "stdio"
-        assert servers[launcher]["args"] == ["mcp", "launch", launcher]
-    assert servers["pal-stdio"]["type"] == "http"
-    assert servers["pal-stdio"]["url"] == "http://localhost:3003/mcp"
-    assert servers["gpt-researcher"]["type"] == "http"
-    assert servers["gpt-researcher"]["url"] == "http://localhost:3009/mcp"
-    assert servers["dope-context"]["type"] == "http"
 
 
 # ---- P1 fleet control plane: catalog-v2 compiler contract ------------------

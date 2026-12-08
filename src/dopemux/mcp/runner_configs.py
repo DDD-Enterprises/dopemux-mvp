@@ -190,3 +190,21 @@ def validate_runner_config_parity(repo_path: Path, catalog: dict[str, Any]) -> l
     except MCPFleetCatalogError as exc:
         errors.append(str(exc))
     return errors
+
+
+def render_copilot_user_config(existing: dict[str, Any] | None, catalog: dict[str, Any]) -> dict[str, Any]:
+    """Copilot `~/.copilot/mcp-config.json` content with the memory entries set (plan Task 6, C21).
+
+    Owns only the ``conport`` and ``dope-memory`` keys of ``mcpServers``; every other
+    key and server is kept and ``existing`` is not mutated. No tracked Copilot file
+    is generated (no `.github/mcp.json`) and there is no Copilot parity check; the
+    home write belongs to Task 7.
+    """
+    rendered: dict[str, Any] = dict(existing or {})
+    servers = dict(rendered.get("mcpServers") or {})
+    entries = memory_bridge_entries("copilot")
+    for name in _memory_server_names(catalog):
+        command, args = entries[name]
+        servers[name] = {"command": command, "args": list(args)}
+    rendered["mcpServers"] = servers
+    return rendered

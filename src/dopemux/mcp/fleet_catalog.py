@@ -657,72 +657,6 @@ def render_opencode_jsonc(existing_text: str | None, catalog: dict[str, Any]) ->
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------------------
-# Copilot proxy (mcp-proxy-config.copilot.yaml) renderer (MCPINT-FND-CODEGEN-005)
-# ---------------------------------------------------------------------------
-
-
-def render_copilot_proxy_config(catalog: dict[str, Any]) -> str:
-    """Regenerate mcp-proxy-config.copilot.yaml from the catalog.
-
-    Includes only catalog servers whose `agents.copilot` row grants exposure
-    (`full` / `full-sequenced` / `read-plane`), with their contractual catalog
-    transports. Planned-active entries (no truthful endpoint yet) are named in a
-    header comment instead of being invented.
-    """
-    servers: dict[str, Any] = {}
-    deferred: list[str] = []
-    for name, spec in sorted(catalog.get("servers", {}).items()):
-        exposure = _agent_exposure(spec, "copilot")
-        if exposure not in {"full", "full-sequenced", "read-plane"}:
-            continue
-        if not mcp_commands._is_startable_global_entry(spec):
-            if spec.get("lifecycle") == "planned-active":
-                deferred.append(name)
-            continue
-        transport = spec.get("transport", "http")
-        entry: dict[str, Any]
-        if catalog_client_shape(spec) == "launcher":
-            entry = mcp_commands._launcher_entry(name)
-        elif transport == "stdio":
-            command = spec.get("command")
-            if not command:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `command` for the Copilot proxy config."
-                )
-            entry = {
-                "type": "stdio",
-                "command": command,
-                "args": list(spec.get("args") or []),
-            }
-            env_vars = _codex_env_vars(spec)
-            if env_vars:
-                entry["env"] = {key: f"${{{key}}}" for key in env_vars}
-        elif transport in {"http", "sse"}:
-            url = spec.get("url") or spec.get("url_template")
-            if not url:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `url`/`url_template` for the Copilot proxy config."
-                )
-            entry = {"type": transport, "url": url}
-        else:
-            continue
-        servers[name] = entry
-
-    lines = [
-        "# Generated from mcp_catalog.yaml by `dopemux mcp generate`. Do not hand-edit.",
-        "# Copilot proxy MCP servers — catalog entries whose `agents.copilot` row grants",
-        "# exposure (ADR-MCPINT-001 §2 / ADR-MCPINT-002; renderer: MCPINT-FND-CODEGEN-005).",
-    ]
-    if deferred:
-        lines.append(
-            "# Deferred (planned-active, no endpoint yet — deployed by MCPINT-IMP-FACADE-001): "
-            + ", ".join(deferred)
-        )
-    payload = yaml.safe_dump({"mcpServers": servers}, sort_keys=True, default_flow_style=False)
-    return "\n".join(lines) + "\n" + payload
-
-
 def render_health_probe_list(catalog: dict[str, Any]) -> list[dict[str, Any]]:
     probes: list[dict[str, Any]] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
@@ -817,7 +751,6 @@ def generate_fleet_output_files(catalog: dict[str, Any]) -> dict[str, str]:
         ),
         "codex/config.toml": render_codex_config_fragment(catalog),
         "opencode/opencode.managed.jsonc": render_opencode_managed_preview(catalog),
-        "copilot/mcp-proxy-config.copilot.yaml": render_copilot_proxy_config(catalog),
         "health/mcp-health-probes.json": _json_dumps(render_health_probe_list(catalog)),
         "docs/mcp-fleet.md": render_mcp_doctrine_doc(catalog),
     }
@@ -960,18 +893,6 @@ def validate_decision_required_generated_config_quarantine(
             opencode_path = "opencode/opencode.managed.jsonc"
             startable_outputs[opencode_path] = _mapping_server_names(
                 opencode_path, opencode_data, "mcp", errors
-            )
-
-    copilot_payload = rendered.get("copilot/mcp-proxy-config.copilot.yaml")
-    if copilot_payload:
-        try:
-            copilot_data = yaml.safe_load(copilot_payload)
-        except yaml.YAMLError:
-            errors.append("copilot/mcp-proxy-config.copilot.yaml is not parseable YAML")
-        else:
-            copilot_path = "copilot/mcp-proxy-config.copilot.yaml"
-            startable_outputs[copilot_path] = _mapping_server_names(
-                copilot_path, copilot_data, "mcpServers", errors
             )
 
     # Profile-plane outputs (ADR-DMX-MCPPROF-001) are startable server maps too.
@@ -1278,20 +1199,6 @@ def validate_opencode_jsonc_parity(repo_root: Path) -> list[str]:
     if data.get("mcp") != expected:
         return [
             "opencode.jsonc managed `mcp` section does not match the catalog renderer — "
-            "re-run `dopemux mcp generate --apply`"
-        ]
-    return []
-
-
-def validate_copilot_proxy_config_parity(repo_root: Path) -> list[str]:
-    """Parity gate for the fully-generated mcp-proxy-config.copilot.yaml target."""
-    path = repo_root / "mcp-proxy-config.copilot.yaml"
-    if not path.exists():
-        return ["mcp-proxy-config.copilot.yaml is missing — run `dopemux mcp generate --apply`"]
-    expected = render_copilot_proxy_config(load_root_catalog(repo_root))
-    if path.read_text(encoding="utf-8") != expected:
-        return [
-            "mcp-proxy-config.copilot.yaml does not match the catalog renderer — "
             "re-run `dopemux mcp generate --apply`"
         ]
     return []
