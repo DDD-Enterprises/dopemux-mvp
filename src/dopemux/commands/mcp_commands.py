@@ -1696,12 +1696,33 @@ def evaluate_codex_memory_gate(repo_path: Path) -> RunnerMemoryGate:
         "to compatibility profile core-code profile plane."
     ),
 )
+@click.option(
+    "--runner",
+    "runners",
+    multiple=True,
+    help=(
+        "Runner to generate for (repeatable): codex or grok with --agent-matrix --apply "
+        "(in-repo file); grok, commandcode or copilot with --global (home file). "
+        "Without --runner, --agent-matrix --apply writes codex only."
+    ),
+)
+@click.option(
+    "--global",
+    "global_scope",
+    is_flag=True,
+    help=(
+        "Write the named --runner's home-directory memory entries "
+        "(grok, commandcode, copilot). Dry-run unless --apply; needs --runner."
+    ),
+)
 def mcp_generate_cmd(
     apply: bool,
     output_dir: Optional[Path],
     allow_sequenced: bool,
     profile_name: Optional[str],
     agent_matrix: bool,
+    runners: Tuple[str, ...] = (),
+    global_scope: bool = False,
 ):
     """
     🧾 Project Fleet: Render catalog-backed MCP config fragments
@@ -1727,7 +1748,13 @@ def mcp_generate_cmd(
     if allow_sequenced:
         raise click.ClickException(ALLOW_SEQUENCED_REMOVED_MESSAGE)
 
+    runner_list = _validate_generate_runners(runners, global_scope, agent_matrix, profile_name)
+
     catalog = _load_catalog()
+
+    if global_scope:
+        _generate_global(runner_list, catalog, apply)
+        return
 
     if agent_matrix and profile_name:
         raise click.ClickException("Pass only one of --profile or --agent-matrix.")
@@ -1795,6 +1822,11 @@ def mcp_generate_cmd(
                 "mcp section) and — only when the "
                 "memory gate holds — .codex/config.toml.[/info]"
             )
+            if "grok" in runner_list:
+                console.logger.info(
+                    "[info]--runner grok: --apply also writes .grok/config.toml only when "
+                    "the memory gate holds.[/info]"
+                )
         return
 
     if output_dir is None:
@@ -1807,12 +1839,200 @@ def mcp_generate_cmd(
         console.logger.info(f"[success]Wrote {target}[/success]")
 
     if not use_profile_plane:
-        _apply_in_repo_agent_configs(catalog, output_dir)
+        if runners:
+            _apply_in_repo_agent_configs(catalog, output_dir, runner_list)
+        else:
+            _apply_in_repo_agent_configs(catalog, output_dir)
+
+
+_OUT_OF_SCOPE_RUNNERS = ("agy", "opencode")
+_IN_REPO_RUNNERS = ("codex", "grok")
+_HOME_RUNNERS = ("grok", "commandcode", "copilot")
+
+
+def _validate_generate_runners(
+    runners: Tuple[str, ...],
+    global_scope: bool,
+    agent_matrix: bool,
+    profile_name: Optional[str],
+) -> Tuple[str, ...]:
+    """Check `--runner` / `--global` before anything is read or written."""
+    runner_list = tuple(dict.fromkeys(runners))
+    for runner in runner_list:
+        if runner in _OUT_OF_SCOPE_RUNNERS:
+            raise click.UsageError(
+                f"--runner {runner} is out of scope for Wave 2B (plan row C14: OpenCode and AGY "
+                "are not generated)."
+            )
+    if global_scope and not runner_list:
+        raise click.UsageError("--global requires at least one --runner.")
+    if global_scope and (agent_matrix or profile_name):
+        raise click.UsageError("--global cannot be combined with --agent-matrix or --profile.")
+    allowed = _HOME_RUNNERS if global_scope else _IN_REPO_RUNNERS
+    for runner in runner_list:
+        if runner not in allowed:
+            where = "a home-directory writer (--global)" if global_scope else "an in-repo file"
+            raise click.UsageError(
+                f"--runner {runner} has no {where}; expected one of {', '.join(allowed)}."
+            )
+    if runner_list and not global_scope and not agent_matrix:
+        raise click.UsageError("--runner needs --agent-matrix (in-repo files) or --global (home files).")
+    return runner_list
+
+
+HOME_CONFIG_RUNNERS = ("grok", "commandcode", "copilot")
+
+
+@dataclass(frozen=True)
+class ChangeSummary:
+    """What `write_home_config` did or would do. Carries names and paths, never values."""
+
+    runner: str
+    path: Path
+    entries: Tuple[str, ...]
+    backup: Optional[Path]
+    applied: bool
+    failures: Tuple[str, ...] = ()
+
+
+def home_config_path(runner: str, repo: Path, home: Path) -> Path:
+    """Home-directory file a runner reads its memory entries from (T01)."""
+    from dopemux.mcp import runner_configs
+
+    if runner == "grok":
+        return home / ".grok" / "config.toml"
+    if runner == "copilot":
+        return home / ".copilot" / "mcp-config.json"
+    if runner == "commandcode":
+        slug = runner_configs.commandcode_slug(Path(repo).resolve())
+        return home / ".commandcode" / "projects" / slug / "mcp.json"
+    raise ValueError(f"{runner} has no home-directory config writer")
+
+
+def _read_json_object(path: Path) -> Optional[Dict[str, Any]]:
+    from dopemux.mcp.fleet_catalog import MCPFleetCatalogError
+
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise MCPFleetCatalogError(f"{path.name} is not valid JSON ({exc}); nothing was written.") from exc
+    if not isinstance(data, dict):
+        raise MCPFleetCatalogError(f"{path.name} is not a JSON object; nothing was written.")
+    return data
+
+
+def _changed_names(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[str, ...]:
+    return tuple(name for name in new if old.get(name) != new[name])
+
+
+def write_home_config(
+    runner: str,
+    repo: Path,
+    home: Path,
+    apply: bool,
+    *,
+    catalog: Optional[Dict[str, Any]] = None,
+) -> ChangeSummary:
+    """Render a runner's home-directory memory entries; write them only when ``apply``.
+
+    Dry run (the default) reads and writes nothing but returns the entry names.
+    Apply first evaluates the memory gate: a failure writes nothing and is carried
+    in ``failures``. Otherwise the existing file is backed up with
+    ``_backup_path`` and replaced atomically; entries the generator does not own
+    are kept. An unparseable file raises ``MCPFleetCatalogError`` and nothing is written.
+    """
+    import tomllib
+
+    from dopemux.mcp import runner_configs
+
+    if runner not in HOME_CONFIG_RUNNERS:
+        raise ValueError(f"{runner} has no home-directory config writer")
+    if catalog is None:
+        catalog = _load_catalog(repo)
+    path = home_config_path(runner, repo, home)
+
+    payload: Any
+    if runner == "grok":
+        existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+        new_text = runner_configs.merge_grok_config_toml(existing_text, catalog)
+        old_servers = runner_configs._check_toml(existing_text, "~/.grok/config.toml").get("mcp_servers", {})
+        new_servers = tomllib.loads(new_text).get("mcp_servers", {})
+        entries = _changed_names(old_servers, new_servers)
+        payload = new_text
+        unchanged = new_text == existing_text
+    else:
+        existing = _read_json_object(path)
+        render = (
+            runner_configs.render_commandcode_local_scope
+            if runner == "commandcode"
+            else runner_configs.render_copilot_user_config
+        )
+        rendered = render(existing, catalog)
+        entries = _changed_names((existing or {}).get("mcpServers") or {}, rendered["mcpServers"])
+        payload = rendered
+        unchanged = existing == rendered
+
+    if not apply:
+        return ChangeSummary(runner, path, entries, None, False)
+
+    gate = evaluate_runner_memory_gate(Path(repo), runner)
+    if not gate.ok:
+        return ChangeSummary(runner, path, entries, None, False, tuple(gate.failures))
+    if unchanged:
+        return ChangeSummary(runner, path, (), None, True)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup: Optional[Path] = None
+    if path.exists():
+        backup = _backup_path(path)
+        backup.write_bytes(path.read_bytes())
+    if isinstance(payload, str):
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(payload, encoding="utf-8")
+        tmp.replace(path)
+    else:
+        _atomic_write_json(path, payload)
+    return ChangeSummary(runner, path, entries, backup, True)
+
+
+def _generate_global(runner_list: Tuple[str, ...], catalog: Dict[str, Any], apply: bool) -> None:
+    from dopemux.mcp import fleet_catalog
+
+    repo = get_repo_root(fallback_cwd=False)
+    if not repo:
+        raise click.ClickException("--global must run inside a git repository.")
+    home = Path.home()
+    for runner in runner_list:
+        try:
+            summary = write_home_config(runner, Path(repo), home, apply, catalog=catalog)
+        except fleet_catalog.MCPFleetCatalogError as exc:
+            raise click.ClickException(f"{runner}: {exc}") from exc
+        names = ", ".join(summary.entries) or "no changes"
+        if summary.failures:
+            console.logger.info(
+                f"[warning]Refused to write {summary.path}: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in summary.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(f"[info]Nothing was written. Would change: {names}.[/info]")
+        elif summary.applied:
+            if summary.backup:
+                console.logger.info(f"[info]Backup: {summary.backup}[/info]")
+            console.logger.info(f"[success]Wrote {summary.path} (entries: {names})[/success]")
+        else:
+            console.logger.info(
+                f"[info]Dry-run only. Would write {summary.path} (entries: {names}). "
+                "Pass --apply to write.[/info]"
+            )
 
 
 def _apply_in_repo_agent_configs(
     catalog: Dict[str, Any],
     output_dir: Path,
+    runners: Tuple[str, ...] = ("codex",),
 ) -> None:
     """Write the in-repo agent config targets owned by the generate pipeline.
 
@@ -1847,39 +2067,71 @@ def _apply_in_repo_agent_configs(
         f"[success]Wrote {opencode_path} (managed mcp section; non-managed keys preserved)[/success]"
     )
 
-    codex_path = repo_path / ".codex" / "config.toml"
-    gate = evaluate_codex_memory_gate(repo_path)
-    if gate.ok:
-        existing_codex = codex_path.read_text(encoding="utf-8") if codex_path.exists() else None
-        try:
-            merged_codex = fleet_catalog.merge_codex_config_toml(
-                existing_codex, catalog, released_only=True
+    if "codex" in runners:
+        codex_path = repo_path / ".codex" / "config.toml"
+        gate = evaluate_codex_memory_gate(repo_path)
+        if gate.ok:
+            existing_codex = codex_path.read_text(encoding="utf-8") if codex_path.exists() else None
+            try:
+                merged_codex = fleet_catalog.merge_codex_config_toml(
+                    existing_codex, catalog, released_only=True
+                )
+            except fleet_catalog.MCPFleetCatalogError as exc:
+                raise click.ClickException(str(exc)) from exc
+            codex_path.parent.mkdir(parents=True, exist_ok=True)
+            codex_path.write_text(merged_codex, encoding="utf-8")
+            console.logger.info(
+                f"[success]Wrote {codex_path} (managed mcp_servers section, released servers only; "
+                "existing keys preserved)[/success]"
             )
+            if gate.log_mode_servers:
+                console.logger.info(
+                    f"[warning]Memory servers in log mode ({', '.join(gate.log_mode_servers)}): "
+                    "Codex's writes are verified as runner:codex; writers without a token are "
+                    "still accepted and recorded as unverified until enforce.[/warning]"
+                )
+        else:
+            console.logger.info(
+                "[warning]Refused to write .codex/config.toml: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in gate.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(
+                f"[info]Preview written to {output_dir / 'codex' / 'config.toml'}; "
+                "fix the failed checks and re-run `dopemux mcp generate --agent-matrix --apply`.[/info]"
+            )
+
+    if "grok" in runners:
+        from dopemux.mcp import runner_configs
+
+        grok_path = repo_path / ".grok" / "config.toml"
+        grok_gate = evaluate_runner_memory_gate(repo_path, "grok")
+        existing_grok = grok_path.read_text(encoding="utf-8") if grok_path.exists() else ""
+        try:
+            merged_grok = runner_configs.merge_grok_config_toml(existing_grok, catalog)
         except fleet_catalog.MCPFleetCatalogError as exc:
             raise click.ClickException(str(exc)) from exc
-        codex_path.parent.mkdir(parents=True, exist_ok=True)
-        codex_path.write_text(merged_codex, encoding="utf-8")
-        console.logger.info(
-            f"[success]Wrote {codex_path} (managed mcp_servers section, released servers only; "
-            "existing keys preserved)[/success]"
-        )
-        if gate.log_mode_servers:
+        if grok_gate.ok:
+            grok_path.parent.mkdir(parents=True, exist_ok=True)
+            grok_path.write_text(merged_grok, encoding="utf-8")
             console.logger.info(
-                f"[warning]Memory servers in log mode ({', '.join(gate.log_mode_servers)}): "
-                "Codex's writes are verified as runner:codex; writers without a token are "
-                "still accepted and recorded as unverified until enforce.[/warning]"
+                f"[success]Wrote {grok_path} (managed mcp_servers section; existing keys preserved)[/success]"
             )
-    else:
-        console.logger.info(
-            "[warning]Refused to write .codex/config.toml: the memory gate does not hold. "
-            "Failed checks:[/warning]"
-        )
-        for failure in gate.failures:
-            console.logger.info(f"  - {failure}")
-        console.logger.info(
-            f"[info]Preview written to {output_dir / 'codex' / 'config.toml'}; "
-            "fix the failed checks and re-run `dopemux mcp generate --agent-matrix --apply`.[/info]"
-        )
+        else:
+            preview = output_dir / "grok" / "config.toml"
+            preview.parent.mkdir(parents=True, exist_ok=True)
+            preview.write_text(merged_grok, encoding="utf-8")
+            console.logger.info(
+                "[warning]Refused to write .grok/config.toml: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in grok_gate.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(
+                f"[info]Preview written to {preview}; fix the failed checks and re-run "
+                "`dopemux mcp generate --agent-matrix --apply --runner grok`.[/info]"
+            )
 
 
 def _ensure_context(*, trust_env: bool = False) -> tuple[Path, Any]:
