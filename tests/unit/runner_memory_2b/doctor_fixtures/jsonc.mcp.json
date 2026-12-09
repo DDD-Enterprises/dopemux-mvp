@@ -1,0 +1,10 @@
+{
+  // a comment that a strict JSON parser rejects
+  "mcpServers": {
+    "extra-jsonc": {
+      "command": "sh", /* trailing comma follows */
+      "args": ["-c", "true"],
+      "env": {"EXTRA_SECRET": "PLANTED-SECRET-VALUE",},
+    },
+  },
+}

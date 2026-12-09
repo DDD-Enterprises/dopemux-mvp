@@ -2926,6 +2926,15 @@ def _run_stdio_doctor(name: str, spec: Dict[str, Any], env: Dict[str, str], cwd:
     help="Use the pre-Packet-001 problem-list doctor (cwd git root only).",
 )
 @click.option(
+    "--runners",
+    "runners_flag",
+    is_flag=True,
+    help=(
+        "Read-only report of each runner's installed memory config and each memory "
+        "server's /health auth state (no values are printed; combine with --json)."
+    ),
+)
+@click.option(
     "--profile",
     "profile_name",
     default=None,
@@ -2941,6 +2950,7 @@ def mcp_doctor_cmd(
     verbose: bool,
     skip_docker: bool,
     legacy: bool,
+    runners_flag: bool,
     profile_name: Optional[str],
 ):
     """
@@ -2958,6 +2968,12 @@ def mcp_doctor_cmd(
       dopemux mcp doctor --repo ~/code/other-project --json
       dopemux mcp doctor --profile core-code
     """
+    if runners_flag:
+        if legacy or profile_name is not None:
+            raise click.ClickException("--runners cannot be combined with --legacy or --profile.")
+        _mcp_doctor_runners(repo_arg, trust_env=trust_env, json_output=json_output)
+        return
+
     if profile_name is not None:
         if legacy:
             raise click.ClickException("--profile cannot be combined with --legacy.")
@@ -3039,6 +3055,26 @@ def mcp_doctor_cmd(
 
     if report.exit_code:
         sys.exit(report.exit_code)
+
+
+def _mcp_doctor_runners(repo_arg: Optional[Path], *, trust_env: bool, json_output: bool) -> None:
+    """`doctor --runners`: installed runner configs and memory-server auth state (read-only)."""
+    from dopemux.mcp import runner_doctor
+
+    if repo_arg is not None:
+        repo = repo_arg.resolve()
+    else:
+        root = get_repo_root(fallback_cwd=False, trust_env=trust_env)
+        if not root:
+            raise click.ClickException(
+                "Not inside a git repository. Pass --repo <path> to diagnose another project."
+            )
+        repo = Path(root)
+    report = runner_doctor.run_runner_doctor(repo, Path.home())
+    if json_output:
+        click.echo(json.dumps(runner_doctor.to_json_dict(report), indent=2, sort_keys=True))
+    else:
+        click.echo(runner_doctor.format_text(report), nl=False)
 
 
 def _mcp_doctor_legacy(trust_env: bool = False) -> None:

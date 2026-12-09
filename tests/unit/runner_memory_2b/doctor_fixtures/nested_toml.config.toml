@@ -1,0 +1,6 @@
+[mcp_servers.extra-toml]
+command = "sh"
+args = ["-c", "true"]
+
+[mcp_servers.extra-toml.env]
+EXTRA_PASSWORD = "PLANTED-SECRET-VALUE"
