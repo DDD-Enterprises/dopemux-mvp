@@ -22,11 +22,16 @@ from dopemux.mcp import fleet_catalog, http_stdio_bridge
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FAKE_TOKEN = "fake-token-for-w07-tests-only-0123456789"  # generated for tests; not a real secret
 
-GOOD_MEMORY: Dict[str, Any] = {"auth_mode": "enforce", "identity_required_writes": True}
+GOOD_MEMORY: Dict[str, Any] = {
+    "auth_mode": "enforce",
+    "identity_required_writes": True,
+    "auth_hash_file": "ok",
+}
 GOOD_CONPORT: Dict[str, Any] = {
     "auth_mode": "enforce",
     "identity_required_writes": True,
     "auth_principal_column": "ok",
+    "auth_hash_file": "ok",
 }
 MEMORY_PORT = 43120
 CONPORT_PORT = 43104
@@ -126,6 +131,51 @@ def test_should_fail_when_one_health_field_is_wrong(checkout, seams, server_port
     assert len(gate.failures) == 1
     assert needle in gate.failures[0]
     assert key in gate.failures[0]
+
+
+_ABSENT = object()
+
+
+@pytest.mark.parametrize("port, server", [(MEMORY_PORT, "dope-memory"), (CONPORT_PORT, "conport")])
+@pytest.mark.parametrize("value", [_ABSENT, "missing", "partial", "", None, True])
+def test_should_fail_when_auth_hash_file_is_not_ok(checkout, seams, port, server, value):
+    if value is _ABSENT:
+        del seams["health"][port]["auth_hash_file"]
+    else:
+        seams["health"][port]["auth_hash_file"] = value
+
+    gate = mcp_commands.evaluate_codex_memory_gate(checkout)
+
+    assert gate.ok is False
+    assert len(gate.failures) == 1
+    assert server in gate.failures[0]
+    assert "auth_hash_file is" in gate.failures[0]
+    assert "expected 'ok'" in gate.failures[0]
+
+
+@pytest.mark.parametrize("port", [MEMORY_PORT, CONPORT_PORT])
+def test_should_pass_when_auth_hash_file_is_ok(checkout, seams, port):
+    assert seams["health"][port]["auth_hash_file"] == "ok"
+
+    gate = mcp_commands.evaluate_codex_memory_gate(checkout)
+
+    assert gate.ok is True
+    assert gate.failures == ()
+
+
+def test_should_fail_on_auth_hash_file_alone_when_every_other_field_is_valid(checkout, seams):
+    seams["health"][MEMORY_PORT]["auth_hash_file"] = "missing"
+    for port in (MEMORY_PORT, CONPORT_PORT):
+        body = seams["health"][port]
+        assert body["auth_mode"] in ("log", "enforce")
+        assert body["identity_required_writes"] is True
+    assert seams["health"][CONPORT_PORT]["auth_principal_column"] == "ok"
+
+    gate = mcp_commands.evaluate_codex_memory_gate(checkout)
+
+    assert gate.ok is False
+    assert len(gate.failures) == 1
+    assert "auth_hash_file is 'missing', expected 'ok'" in gate.failures[0]
 
 
 def test_should_name_the_new_accepted_modes_when_auth_mode_is_off(checkout, seams):
@@ -597,7 +647,7 @@ def test_should_render_the_claude_code_bridge_entry_through_its_own_function():
         entry = mcp_commands._render_claude_memory_bridge_entry(name, catalog["servers"][name])
         assert entry["type"] == "stdio"
         assert entry["command"] == "sh"
-        assert entry["args"] == [*BRIDGE_ARGS, "--server", name, "--principal", "runner:claude"]
+        assert entry["args"] == [*BRIDGE_ARGS, "--server", name]  # shared file: no principal (AMENDMENT_02)
         assert entry["description"] == catalog["servers"][name]["description"]
         assert "url" not in entry
         assert "env" not in entry
@@ -617,14 +667,21 @@ def test_should_refuse_a_claude_code_bridge_entry_for_a_server_without_a_bridge_
 def test_should_not_wire_the_claude_code_bridge_function_into_any_default_path():
     import inspect
 
+    # only `_render_local_entry` may reach it, and only through the catalog route
     for fn in (
-        mcp_commands._render_local_entry,
         mcp_commands._build_local_mcp_json,
         mcp_commands._ensure_fast_problems,
         mcp_commands.mcp_init_cmd.callback,
         mcp_commands.mcp_add_cmd.callback,
     ):
         assert "_render_claude_memory_bridge_entry" not in inspect.getsource(fn)
+    # the default route is direct, so the default render has no bridge entry
+    catalog = _real_catalog()
+    assert mcp_commands._claude_memory_route(catalog) == "direct"
+    local = mcp_commands._build_local_mcp_json(
+        list(catalog["defaults"]["per_worktree"]), catalog, repo_root=REPO_ROOT
+    )["mcpServers"]
+    assert all(entry["command"] != "sh" for entry in local.values())
 
 
 def test_should_render_the_task_orchestrator_entry_as_the_stdio_launcher():
@@ -647,7 +704,7 @@ def test_should_render_entries_the_real_bridge_parser_accepts():
         assert entry["args"][: len(BRIDGE_ARGS)] == BRIDGE_ARGS
         parsed = parser.parse_args(entry["args"][len(BRIDGE_ARGS):])
         assert parsed.server == name
-        assert parsed.principal == "runner:claude"
+        assert parsed.principal is None
 
 
 def test_should_cover_exactly_the_servers_the_bridge_has_profiles_for():

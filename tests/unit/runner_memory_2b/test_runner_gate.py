@@ -20,11 +20,16 @@ FAKE_TOKEN = "PLANTED-SECRET-VALUE-w03-gate-tests-only"  # generated for tests; 
 MEMORY_PORT = 43220
 CONPORT_PORT = 43204
 
-GOOD_MEMORY: Dict[str, Any] = {"auth_mode": "log", "identity_required_writes": True}
+GOOD_MEMORY: Dict[str, Any] = {
+    "auth_mode": "log",
+    "identity_required_writes": True,
+    "auth_hash_file": "ok",
+}
 GOOD_CONPORT: Dict[str, Any] = {
     "auth_mode": "log",
     "identity_required_writes": True,
     "auth_principal_column": "ok",
+    "auth_hash_file": "ok",
 }
 
 

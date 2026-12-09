@@ -57,6 +57,13 @@ defaults:
     - dope-memory
     - task-orchestrator
 
+# How Claude Code reaches the memory servers (conport, dope-memory) in the generated
+# .mcp.json. `direct` renders the `dopemux mcp launch` entries; `bridge` renders the
+# authenticating stdio bridge with no principal (the bridge reads the CLAUDECODE
+# marker), and only where the checkout has scripts/runner/dopemux-run.sh. Read from
+# this file only, never from keychain or server state.
+claude_memory_route: direct
+
 # Profile-selected tool plane (ADR-DMX-MCPPROF-001). No implicit `all` profile.
 # Profiles are exposure projections; they do not change service authority.
 profiles:

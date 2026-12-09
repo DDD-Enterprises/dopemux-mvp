@@ -1039,7 +1039,8 @@ def _port_is_free(port: int, host: str = "127.0.0.1") -> bool:
 # rendered from this table, not from the catalog's per-worktree `url_template`
 # (which still feeds health probes, port allocation and compose alignment).
 # In Wave 2A only the Codex config uses it by default; Claude Code's bridge
-# entry (`_render_claude_memory_bridge_entry`) exists but is not wired in.
+# entry (`_render_claude_memory_bridge_entry`) is wired in only by the catalog
+# key `claude_memory_route: bridge` (default `direct`).
 #
 # The command is `sh -c <launch string>`: the string asks git for the checkout
 # root and runs `scripts/runner/dopemux-run.sh`, which picks the checkout's own
@@ -1069,18 +1070,21 @@ def _memory_bridge_command(server: str, principal: Optional[str]) -> Tuple[str, 
 
 
 def _render_claude_memory_bridge_entry(name: str, spec: Dict[str, Any]) -> Dict[str, Any]:
-    """Claude Code stdio entry that runs the authenticating bridge as `runner:claude`.
+    """Claude Code stdio entry for the shared `.mcp.json`: the authenticating bridge.
 
-    Not used by default: in Wave 2A Claude Code keeps its direct HTTP/SSE
-    entries from `_render_local_entry` (AMENDMENT_02); Wave 2B wires this up.
-    The entry carries no `env` because the bridge reads the checkout's envrc
-    itself.
+    The entry names no principal (AMENDMENT_02, plan rows C3 and C18): the file
+    is shared by several runners, so the bridge reads the calling runner's marker
+    (`CLAUDECODE` for Claude Code) and refuses a session with two markers.
+    `_render_local_entry` uses it only when the catalog sets
+    `claude_memory_route: bridge` and the checkout has the launcher (default
+    `direct`). The entry carries no `env` because the bridge reads the checkout's
+    envrc itself.
     """
     if name not in MEMORY_BRIDGE_SERVERS:
         raise click.ClickException(
             f"`{name}` has no stdio bridge profile (expected one of {', '.join(MEMORY_BRIDGE_SERVERS)})."
         )
-    command, args = _memory_bridge_command(name, CLAUDE_MEMORY_PRINCIPAL)
+    command, args = _memory_bridge_command(name, None)
     entry: Dict[str, Any] = {"type": "stdio", "command": command, "args": args}
     if spec.get("description"):
         entry["description"] = spec["description"]
@@ -1104,12 +1108,48 @@ def _launcher_entry(name: str, description: Optional[str] = None) -> Dict[str, A
     return entry
 
 
-def _render_local_entry(name: str, spec: Dict[str, Any]) -> Dict[str, Any]:
+CLAUDE_MEMORY_ROUTES: Tuple[str, ...] = ("direct", "bridge")
+MEMORY_BRIDGE_LAUNCHER_REL = Path("scripts") / "runner" / "dopemux-run.sh"
+
+
+def _claude_memory_route(catalog: Dict[str, Any]) -> str:
+    """The catalog's `claude_memory_route` (`direct` when absent); anything else is refused.
+
+    Read from the catalog only, never from keychain or server state, so the
+    generated `.mcp.json` and its parity checks stay stable.
+    """
+    route = catalog.get("claude_memory_route", "direct")
+    if not isinstance(route, str) or route not in CLAUDE_MEMORY_ROUTES:
+        raise click.ClickException(
+            f"Catalog key `claude_memory_route` must be one of {', '.join(CLAUDE_MEMORY_ROUTES)}; got {route!r}."
+        )
+    return route
+
+
+def _render_local_entry(
+    name: str,
+    spec: Dict[str, Any],
+    *,
+    claude_memory_route: str = "direct",
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
     """
     Render a per-worktree catalog entry as a Claude Code .mcp.json mcpServers value.
     Uses ${VAR} placeholders so Claude Code expands them at session start.
+
+    With `claude_memory_route="bridge"` the memory servers render as the stdio
+    bridge entry, but only when `repo_root` holds the launcher script
+    (`scripts/runner/dopemux-run.sh`); any other repo stays `direct`.
     """
     from dopemux.mcp.fleet_catalog import catalog_client_shape
+
+    if (
+        claude_memory_route == "bridge"
+        and name in MEMORY_BRIDGE_SERVERS
+        and repo_root is not None
+        and (Path(repo_root) / MEMORY_BRIDGE_LAUNCHER_REL).is_file()
+    ):
+        return _render_claude_memory_bridge_entry(name, spec)
 
     if catalog_client_shape(spec) == "launcher":
         return _launcher_entry(name, spec.get("description"))
@@ -1419,8 +1459,17 @@ def shlex_quote(value: str) -> str:
     return shlex.quote(value)
 
 
-def _build_local_mcp_json(server_names: List[str], catalog: Dict[str, Any]) -> Dict[str, Any]:
-    """Construct the .mcp.json contents for the given per-worktree server names."""
+def _build_local_mcp_json(
+    server_names: List[str],
+    catalog: Dict[str, Any],
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Construct the .mcp.json contents for the given per-worktree server names.
+
+    `repo_root` is the checkout the file is for; the catalog's
+    `claude_memory_route: bridge` takes effect only where it holds the launcher.
+    """
+    route = _claude_memory_route(catalog)
     servers: Dict[str, Any] = {}
     for name in server_names:
         spec = catalog["servers"].get(name)
@@ -1431,7 +1480,9 @@ def _build_local_mcp_json(server_names: List[str], catalog: Dict[str, Any]) -> D
                 f"`{name}` is a singleton — declare it once in `~/.claude.json` via "
                 f"`dopemux mcp sync-globals`, not per-worktree."
             )
-        servers[name] = _render_local_entry(name, spec)
+        servers[name] = _render_local_entry(
+            name, spec, claude_memory_route=route, repo_root=repo_root
+        )
     return {"mcpServers": servers}
 
 
@@ -1466,11 +1517,12 @@ _HEALTH_TIMEOUT_SECONDS = 3.0
 _HEALTH_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 # (server, envrc key holding the port that serves its REST /health, extra
-# fields that must equal a value). ConPort's REST port is CONPORT_HTTP_PORT,
+# fields that must equal a value; `auth_hash_file` must be `ok` because the
+# bridge refuses to start otherwise, AMENDMENT_08). ConPort's REST port is CONPORT_HTTP_PORT,
 # not the MCP port the bridge uses.
 _MEMORY_HEALTH_TARGETS: Tuple[Tuple[str, str, Tuple[Tuple[str, str], ...]], ...] = (
-    ("dope-memory", "DOPE_MEMORY_PORT", ()),
-    ("conport", "CONPORT_HTTP_PORT", (("auth_principal_column", "ok"),)),
+    ("dope-memory", "DOPE_MEMORY_PORT", (("auth_hash_file", "ok"),)),
+    ("conport", "CONPORT_HTTP_PORT", (("auth_principal_column", "ok"), ("auth_hash_file", "ok"))),
 )
 
 
@@ -2195,7 +2247,7 @@ def _ensure_fast_problems(catalog: Dict[str, Any], repo_path: Path, project_root
     else:
         defaults = catalog.get("defaults", {}).get("per_worktree", []) or []
         try:
-            expected = _build_local_mcp_json(list(defaults), catalog)
+            expected = _build_local_mcp_json(list(defaults), catalog, repo_root=repo_path)
             actual = _read_json(mcp_json_path)
         except (json.JSONDecodeError, click.ClickException) as exc:
             problems.append(f"{mcp_json_path} is not a valid catalog-backed MCP config: {exc}")
@@ -2611,7 +2663,7 @@ def mcp_init_cmd(
 
     mcp_json_path = repo_path / PROJECT_MCP_FILENAME
     envrc_path = repo_path / ENVRC_FILENAME
-    config = _build_local_mcp_json(ordered, catalog)
+    config = _build_local_mcp_json(ordered, catalog, repo_root=repo_path)
 
     if envrc_path.exists() and not force:
         raise click.ClickException(
@@ -2769,7 +2821,12 @@ def mcp_add_cmd(name: str, trust_env: bool):
         console.logger.info(f"[warning]`{name}` already in {PROJECT_MCP_FILENAME}; nothing to do.[/warning]")
         return
 
-    servers[name] = _render_local_entry(name, catalog["servers"][name])
+    servers[name] = _render_local_entry(
+        name,
+        catalog["servers"][name],
+        claude_memory_route=_claude_memory_route(catalog),
+        repo_root=Path(repo),
+    )
     _atomic_write_json(mcp_json_path, data)
 
     envrc_path = Path(repo) / ENVRC_FILENAME
