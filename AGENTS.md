@@ -370,8 +370,11 @@ When MCP servers fail to connect, follow this sequence in order:
 `mcp_catalog.yaml` (v2 fields: `agents`, `tools`, `admin_tools`, `aux_surfaces`,
 `managed`) is the single source of truth for the MCP fleet (ADR-MCPINT-001). Generated
 from it — and never hand-edited: the worktree `.mcp.json`, the global singleton fragment
-(`sync-globals`), the `opencode.jsonc` managed `mcp` block, `mcp-proxy-config.copilot.yaml`,
-and the `.codex/config.toml` managed `mcp_servers` region. Parity gates in
+(`sync-globals`), the `opencode.jsonc` managed `mcp` block, and the `.codex/config.toml`
+managed `mcp_servers` region. `mcp-proxy-config.copilot.yaml` no longer exists (removed in
+Wave 2B, W06): Copilot's memory entries go in its user file `~/.copilot/mcp-config.json`,
+written by `dopemux mcp generate --global --runner copilot --apply` (dry run without
+`--apply`; gated like every runner's memory entries). Parity gates in
 `tests/arch/test_mcp_fleet_catalog_contract.py` fail CI on drift; exposure changes are
 catalog `agents:` edits followed by `dopemux mcp generate --apply`.
 
@@ -453,12 +456,33 @@ amendment: `docs/90-adr/adr-mcpint-002-amendment-runner-identity.md` (**proposed
   the bridge progress route dropping `instance_id`, Claude Code on direct HTTP until 2B, and
   other writers (`services/task-orchestrator`, `pm/adapters/conport.py`,
   `services/dope-memory/mcp_stdio_adapter.py`).
-- `dopemux mcp doctor` reporting of unverified writers (use `/health`).
+- Reporting of unverified writers by the plain `dopemux mcp doctor` (use `/health`, or
+  `dopemux mcp doctor --runners` from Wave 2B).
 - Claude Code on the bridge: the tracked `.mcp.json` and `dopemux mcp init|ensure` keep
-  direct HTTP entries; the Claude bridge renderer exists but is unused (Wave 2B).
+  direct HTTP entries. Wave 2B added the catalog key `claude_memory_route` (`direct` or
+  `bridge`); both catalogs say `direct`, and `bridge` is not switched on (a separate last
+  change in Wave 2B).
 - The task orchestrator (token auth and the `actor_authentication.enabled` precondition,
-  Wave 2C) and the Grok, AGY, Command Code, OpenCode and Copilot renderers (Wave 2B).
+  Wave 2C).
 - A live Codex run: step 10 of the how-to is `NOT_RUN`.
+
+**Wave 2B (committed on `feat/runner-memory-2b-r2`, not merged, none observed live):**
+per-runner steps are in `docs/02-how-to/runner-memory-other-runners.md`.
+- `src/dopemux/auth/runners.py` holds the runner table. Grok, Command Code and Copilot get
+  `runner:grok`, `runner:commandcode` and `runner:copilot`, told apart by the environment
+  markers `GROK_SESSION_ID`, `COMMANDCODE_SCRATCHPAD` and `COPILOT_AGENT_SESSION_ID`. Codex
+  has no marker and uses its own file with `--principal`.
+- `dopemux mcp generate --runner grok` (with `--agent-matrix --apply --output-dir`) and
+  `dopemux mcp generate --global --runner grok|commandcode|copilot [--apply]` write the
+  memory entries behind one per-runner gate: both servers report `auth_mode` `log` or
+  `enforce`, identity-required writes and `auth_hash_file` `ok` (ConPort also
+  `auth_principal_column` `ok`), a keychain token exists, and the runner is not `blocked`.
+- `dopemux mcp doctor --runners` reads each runner's installed memory config and each
+  server's `/health` auth state, read-only; it does not check Docker or the bridge's
+  start-up conditions.
+- `dopemux runner-hooks run|install` is the shared hook core for Claude Code, Codex and Grok.
+  Copilot and Command Code get no hooks in 2B. OpenCode and AGY are out of 2B.
+- Still not switched on: Claude Code on the bridge (`claude_memory_route` is `direct`).
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 

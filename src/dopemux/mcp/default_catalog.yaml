@@ -367,8 +367,9 @@ servers:
     description: "Leantime PM-sync bridge (http-sse; GET /sse + POST /messages/; SVC-LEANTIME-BRIDGE). Not an agent surface."
 
   dcp-readonly-facade:
-    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade,
-    # 12 tools — 3 deferred pending the REST→JSON-RPC bridge, DCP-FACADE-DCTX-BRIDGE).
+    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade).
+    # The server registers 6 tools (src/mcp/server.py); its intended consumer is ChatGPT
+    # (ADR-DCP-MCP-RO-0009). It is not wired into any CLI runner's config.
     # planned-active: compose deploy + loopback-bound port land in MCPINT-IMP-FACADE-001;
     # url is added by that packet once a real listener exists.
     scope: singleton
@@ -388,7 +389,7 @@ servers:
       grok: none
       commandcode: none
       chatgpt: facade
-    description: "DCP read-only facade — cross-plane READ projection for non-attributed agents (12 tools, 3 deferred; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
+    description: "DCP read-only facade — read projection of local repo state and proof bundles (6 registered tools; consumer ChatGPT; not wired to CLI runners; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
 
   # ---------- Host-level externals (managed: false — documented, not managed) ----------
 

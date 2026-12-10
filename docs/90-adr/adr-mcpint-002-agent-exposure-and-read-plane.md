@@ -260,3 +260,42 @@ Accepted on 2026-07-21 by the [Wave 1 acceptance record](../../proof/conport-crs
 - Configuration reachability is not authorization. The server enforces actor/client role, approval, idempotency, revision, commit lineage, and scope.
 - DCP receives only an allowlisted redacted read-only subset. It has no write, admin, raw sensitive export, or direct database route.
 - Admin, quarantine, import-apply, restore, identity-admin, and projection-control tools are absent from agent discovery.
+
+## Proposed amendment: Wave 2B runner identity and facade facts
+
+**Status: proposed.** Not accepted. It becomes part of this ADR only when the operator
+accepts it. Draft of 2026-12-09, written for Wave 2B (`MACRO-DMX-RUNNER-MEMORY-2B-001-R2`,
+`docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md` revision 2). It follows the 2A
+amendment (`adr-mcpint-002-amendment-runner-identity.md`).
+
+### Facade facts corrected
+
+- The facade server registers **6 tools**, all of the v2 target-scoped form
+  (`list_targets`, `get_target_capabilities`, `get_target_repo_state_snapshot`,
+  `list_target_proof_bundles`, `fetch_target_proof_bundle`,
+  `get_target_runtime_receipt`; `services/dcp-readonly-facade/src/mcp/server.py`). They read
+  local repo state and proof bundles. The "12 tools" figure in the Context and Validation
+  sections above, and in the facade's own README, describes an older tool set and is not
+  what the server registers.
+- Its consumer is **ChatGPT**, over the path governed by ADR-DCP-MCP-RO-0009. It is **not
+  wired to any CLI runner's configuration**. The catalog entry (`dcp-readonly-facade`) now
+  says so.
+
+### Proposed change to the exposure matrix
+
+- Runners that reach the memory servers do so through the stdio bridge with their own
+  verified principal (`runner:codex`, `runner:grok`, `runner:commandcode`,
+  `runner:copilot`; Claude Code stays on direct HTTP until its separate move). Attributed
+  reads and writes make the facade unnecessary for them as a read path, so Wave 2B does not
+  wire the facade into any CLI runner.
+- Copilot's vehicle is its user file `~/.copilot/mcp-config.json`, written by
+  `dopemux mcp generate --global --runner copilot`. The generated proxy YAML named in the
+  matrix above was removed in Wave 2B.
+- Grok and Command Code gain rows: memory entries through the bridge, in their own files.
+- OpenCode and AGY are out of Wave 2B, and their rows do not change.
+
+### Open for the operator
+
+The `agents:` values for `codex`, `opencode`, `gemini` and `copilot` on
+`dcp-readonly-facade` are still `read-plane` in both catalogs. Whether they stay is not
+decided here; this draft only corrects the facts.

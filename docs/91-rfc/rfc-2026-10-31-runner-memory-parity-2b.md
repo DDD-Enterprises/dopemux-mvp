@@ -6,7 +6,7 @@ status: accepted
 author: claude-code
 date: '2026-10-31'
 created: 2026-10-31
-updated: 2026-10-31
+updated: 2026-12-09
 last_review: '2026-10-31'
 next_review: '2027-01-29'
 owner: '@hu3mann'
@@ -20,6 +20,59 @@ summary: Wave 2B extends 2A's per-runner identity to five more runners. Every ru
 # Runner Memory Parity, Wave 2B
 
 Status: **approved by the operator on 2026-10-31** ("Approve 2B design"; the approved text is commit `4f153b947`, sha256 `15a981d8…`, plus this status change). Nothing is built yet: the plan waits for 2A's W03, W04 and W07 (section 8). It builds on Wave 2A revision 2 (`feat/runner-memory-2a`), which is part-built: W09, W01, W02 and W06 are committed, and W03, W04, W05, W07 and W08 wait on the keychain test. Facts are from that branch at `f0a3242d6` and from three read-only research passes on 2026-10-31 (repo generator and doctor; facade and hooks; each runner's published docs). Runner-doc facts carry the source page in the research notes, read on 2026-10-31; most pages show no version.
+
+## Revision 2 (2026-12-09): corrections folded in
+
+Revision 1 is the text below, with the sections this revision changes marked in place. The
+plan `claudedocs/plans/2026-11-05-runner-memory-parity-2b.md` (revision 2, sha256
+`7479fa61…`) holds rows C1-C25 and is the build authority; this section folds each row into
+the design. Where this section and a body section disagree, this section wins.
+
+**Scope as decided and built.** Claude Code, Codex and Grok get memory identity and hooks.
+Copilot CLI and Command Code get memory identity only. OpenCode and AGY are out of Wave 2B
+(operator, 2026-11-11; C14, C15). The body's "five runners" reads as "Grok, Command Code and
+Copilot" new in 2B. Revision 1 was approved on 2026-11-05 including C1-C6; the operator
+approved C17 and C18 on 2026-11-12; C14 and C15 are the operator's rulings of 2026-11-11.
+Rows C7-C13, C16 and C19-C25 are interface facts or W0 findings.
+
+| Row | Revision 1 said | Revision 2 says |
+|---|---|---|
+| C1 | The gate needs both servers in `enforce` | The gate accepts `log` or `enforce` (`_GATE_ACCEPTED_AUTH_MODES`); `enforce` stays out of scope. Since Amendment 08 it also needs `auth_hash_file` `ok` on both servers |
+| C2 | 2A already put `runner:claude` in `.mcp.json` | It did not. `.mcp.json` has direct entries and no principal. Claude Code's move to the bridge is its own last, one-commit change; the catalog key `claude_memory_route` (`direct` or `bridge`) exists and is `direct` |
+| C3 | Rule 3 lets `runner:claude` stay in `.mcp.json` | A shared file never carries a principal. A runner with neither a marker nor its own file is refused by the bridge, not misattributed |
+| C4 | Markers only | A nested-launch rule: two markers refuse unless `--principal` names one of them |
+| C5 | Only hooks get an interpreter shim | One launcher, `scripts/runner/dopemux-run.sh`, for both: fail-closed for the bridge, fail-open for hooks |
+| C6 | Build starts after 2A's W03, W04, W07 | Added gate J02: 2A's live Codex acceptance passes before the memory renderers and Claude's move |
+| C7 | Catalog rows gain a `bridge` exposure | Routing is code-side (`MEMORY_BRIDGE_SERVERS`); no such catalog value |
+| C8 | `generate --global --runner` reuses 2A's path | Built new (W07): `generate --runner` and `--global`, with `_backup_path` and an atomic write |
+| C9 | The doctor adds what 2A's lacks | 2A added nothing; the whole report is new (`dopemux mcp doctor --runners`) |
+| C10 | Hook core in `src/dopemux/hooks/`, command `dopemux hooks run` | `src/dopemux/runner_hooks/` and `dopemux runner-hooks run`; the old name was taken |
+| C11 | Tracked `.grok/` files | `.gitignore` ignored `.grok/`; the rule became `.grok/*` with negations for the generated files |
+| C12 | The guard reads `file_path` | Confirmed, so `NotebookEdit` (`notebook_path`) was unguarded; fixed ahead of 2B by PR 1513 on `main` (Task 0) |
+| C13 | The gate is 2A's generator gate | The real gate is `evaluate_codex_memory_gate`; it was generalised to `evaluate_runner_memory_gate` |
+| C14 | Five new runners | OpenCode and AGY are out; their W0 findings are in the how-to |
+| C15 | Hook core for all five | Copilot and Command Code get memory identity only, no hook file |
+| C16 | One deny convention | Per runner: exit 2 with the reason on stderr blocks Claude Code and Codex; a JSON deny at exit 0 blocks Grok |
+| C17 | The guard reads the edit path from the payload | No runner edited through `file_path`. Translators read paths from `apply_patch` headers; a shell command naming a red-lane path gets a warning only |
+| C18 | `marker` runners omit `--principal` | A runner's own file always passes `--principal`; only the shared `.mcp.json` entry omits it |
+| C19 | Marker names come from W0 | `CLAUDECODE`, `GROK_SESSION_ID`, `COMMANDCODE_SCRATCHPAD`, `COPILOT_AGENT_SESSION_ID`; Codex has none |
+| C20 | One switch stops Grok importing Claude's files | The switch leaves `.mcp.json` loaded. Grok's own `.grok/config.toml` entries outrank it by name; proved in W05B |
+| C21 | Copilot gets a generated `.github/mcp.json` | Copilot's entry goes in `~/.copilot/mcp-config.json` only; no `.github/mcp.json` is generated, and the proxy YAML was removed |
+| C22 | Command Code's slug is unknown | The slug is `@sindresorhus/slugify` 2.2.1 of the real path (Amendment 13 replaced the plan's per-character rule); non-ASCII paths are refused |
+| C23 | MCP tool names are the same everywhere | Three shapes (`mcp__a-b__t`, `mcp__a_b__t`, `a-b__t`); translators match all three |
+| C24 | Codex moves onto the core only if its hooks fire | `.codex/hooks.json` fired with the project trusted and hook trust bypassed; Codex moves, and the how-to names the trust step |
+| C25 | Task 5 creates the tracked `.grok/config.toml` | The render and the parity check exist; the gated `generate --agent-matrix --apply` writes the file once the gate holds |
+
+**Facade (section 5.5), as built.** The facade server registers 6 tools. Its consumer is
+ChatGPT. It is not wired to any CLI runner. The catalog entry says so.
+
+**Hooks (section 5.6), corrected.** `dopemux native-hooks register` is not replaced in
+Wave 2B. It stays, and it registers nothing when the shared-core hooks are already present
+(operator-accepted ruling J2, Amendment 06). The words "replaces `native-hooks register`"
+in section 5.6 and in the W6b row below are withdrawn.
+
+**Documentation.** The per-runner steps are in `docs/02-how-to/runner-memory-other-runners.md`.
+ADR-MCPINT-002 and ADR-MCPINT-003 carry proposed amendment drafts, status proposed.
 
 ## 0. What the operator decided
 
@@ -134,7 +187,7 @@ Rules, in order (supervisor's call):
 2A listed "the DCP read-only facade" for 2B. Research changes what that means:
 
 - The facade server registers 6 tools that read local repo state and proof bundles (`services/dcp-readonly-facade/src/mcp/server.py:40-75`).
-- The 12 older tools, including the memory and ConPort searches, are library functions nothing registers (`src/dcp_facade/tools.py:42-505`). ADR-MCPINT-002 (:47-52) and the catalog (`mcp_catalog.yaml:357-376`) still say "12 tools".
+- The 12 older tools, including the memory and ConPort searches, are library functions nothing registers (`src/dcp_facade/tools.py:42-505`). ADR-MCPINT-002 (:47-52) and the catalog (the `dcp-readonly-facade` entry in `mcp_catalog.yaml`, then at lines 357-376 and now at 369-391) still say "12 tools".
 - Its intended client is ChatGPT, over the remote path (ADR-DCP-MCP-RO-0009). No runner config references it.
 
 With 5.2, every CLI runner gets verified, attributed access to the memory servers, including reads. The facade's stated role in ADR-MCPINT-002 was the read path for agents *without* attribution, so CLI runners no longer need it. **Supervisor's call:** 2B does not wire the facade into any CLI runner. It corrects the docs: the facade's tool count and its consumer in the catalog and ADR-MCPINT-002, and the OpenCode comment that memory servers are "deferred to the facade" (`opencode.jsonc:11`). The facade stays ChatGPT's.
@@ -166,7 +219,7 @@ With 5.2, every CLI runner gets verified, attributed access to the memory server
 
   User-level installs are operator-run with a dry run first.
 - **One shim finds the interpreter** (supervisor's call). Every hook file calls one tracked shim script, a runner-neutral version of `.claude/hooks/run_native_hooks.sh`. It finds the git top-level, prefers the repo `.venv`, and runs the core. If the interpreter or module is missing, it exits 0 with no output (fail open, as hooks are today), and the doctor reports the missing interpreter. No hook file calls `dopemux` from `PATH`, which can be stale.
-- **Two steps** (supervisor's call). W6a adds the core, the shim and the five new runners' translators and hook files, and leaves Claude Code's and Codex's live hook files untouched. W6b then moves Claude Code and Codex onto the core, behind tests that compare their current outputs. It also replaces `dopemux native-hooks register`, which writes a `hooks.command[]` shape that differs from the repo's own `.claude/settings.json` (`cli.py:4175-4239`).
+- **Two steps** (supervisor's call). W6a adds the core, the shim and the five new runners' translators and hook files, and leaves Claude Code's and Codex's live hook files untouched. W6b then moves Claude Code and Codex onto the core, behind tests that compare their current outputs. *(Revision 2: `native-hooks register` is not replaced; it stays and registers nothing when the shared-core hooks are present. See above.)* It was noted that `register` writes a `hooks.command[]` shape that differs from the repo's own `.claude/settings.json`.
 - **The guard's fail-open is fixed first, as its own change** (supervisor's call). Resolving each path against the git top-level of the file's own directory, not the hook process's working directory, fixes the fail-open for Claude Code today. It goes to `main` as a small PR before 2B, and 2B reuses it.
 - **Codex hooks.** The repo has no evidence Codex fires `.codex/hooks.json`. W0 records whether the installed Codex runs them; if not, Codex keeps its file and the gap is documented.
 
@@ -192,7 +245,7 @@ With 5.2, every CLI runner gets verified, attributed access to the memory server
 | W4 | OpenCode and Copilot renderer fixes; Codex bridge entries if 2A W07 leaves them out. | the same files, `opencode.jsonc`, `.github/mcp.json`, tests |
 | W5 | Installed-config doctor. | `src/dopemux/mcp/doctor.py` or a new module, `src/dopemux/commands/mcp_commands.py`, tests |
 | W6a | Hook core, shim, and translators and hook files for the five new runners. Claude Code's and Codex's live hook files untouched. | `src/dopemux/hooks/` (new core), the shim, the five new hook files, tests |
-| W6b | Claude Code and Codex onto the core, behind output-comparison tests; `native-hooks register` replaced. | `src/dopemux/claude/native_hooks.py`, `.claude/settings.json`, `.codex/hooks.json`, `src/dopemux/cli.py`, tests |
+| W6b | Claude Code and Codex onto the core, behind output-comparison tests; `native-hooks register` kept, and a no-op where the core hooks are present (revision 2). | `src/dopemux/claude/native_hooks.py`, `.claude/settings.json`, `.codex/hooks.json`, `src/dopemux/cli.py`, tests |
 | W7 | Docs: per-runner how-to, ADR-MCPINT-002 and -003 amendment drafts, facade corrections, the `.claude/CLAUDE.md` Stop-hook claim. | `docs/`, `AGENTS.md`, `.claude/claude.md` |
 
 Order: W0 first. W1, then W2 and W3 and W4 (W3 and W4 share `fleet_catalog.py` and run one after the other). W5 after W3 and W4. W6a can run after W0 alongside W1-W5, since its files don't overlap; W6b after W6a. W7 last. One writer at a time per file. The guard path fix (5.6) is not a 2B workstream: it lands on `main` first.
