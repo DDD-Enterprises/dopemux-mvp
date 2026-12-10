@@ -62,7 +62,7 @@ defaults:
 # authenticating stdio bridge with no principal (the bridge reads the CLAUDECODE
 # marker), and only where the checkout has scripts/runner/dopemux-run.sh. Read from
 # this file only, never from keychain or server state.
-claude_memory_route: direct
+claude_memory_route: bridge
 
 # Profile-selected tool plane (ADR-DMX-MCPPROF-001). No implicit `all` profile.
 # Profiles are exposure projections; they do not change service authority.

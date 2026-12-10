@@ -80,7 +80,7 @@ def test_committed_mcp_json_matches_root_catalog_defaults():
     catalog = yaml.safe_load((repo_root / "mcp_catalog.yaml").read_text())
     defaults = catalog.get("defaults", {}).get("per_worktree", [])
 
-    expected = mcp_commands._build_local_mcp_json(defaults, catalog)
+    expected = mcp_commands._build_local_mcp_json(defaults, catalog, repo_root=repo_root)
     actual = json.loads((repo_root / ".mcp.json").read_text())
 
     assert actual == expected

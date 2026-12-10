@@ -47,9 +47,9 @@ def bare_repo(tmp_path: Path) -> Path:
     return root
 
 
-def test_default_catalog_route_is_direct():
-    assert _catalog().get("claude_memory_route", "direct") == "direct"
-    assert mcp_commands._claude_memory_route(_catalog()) == "direct"
+def test_default_catalog_route_is_bridge():
+    assert _catalog().get("claude_memory_route", "direct") == "bridge"
+    assert mcp_commands._claude_memory_route(_catalog()) == "bridge"
 
 
 def test_direct_route_renders_as_today(launcher_repo):

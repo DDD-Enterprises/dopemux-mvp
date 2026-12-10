@@ -2,20 +2,24 @@
   "mcpServers": {
     "conport": {
       "type": "stdio",
-      "command": "${DOPEMUX_BIN:-dopemux}",
+      "command": "sh",
       "args": [
-        "mcp",
-        "launch",
+        "-c",
+        "exec \"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \"$@\"",
+        "dopemux-run",
+        "--server",
         "conport"
       ],
       "description": "Knowledge graph, decisions, progress (PostgreSQL+AGE; per-worktree state)"
     },
     "dope-memory": {
       "type": "stdio",
-      "command": "${DOPEMUX_BIN:-dopemux}",
+      "command": "sh",
       "args": [
-        "mcp",
-        "launch",
+        "-c",
+        "exec \"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \"$@\"",
+        "dopemux-run",
+        "--server",
         "dope-memory"
       ],
       "description": "Temporal chronicle and working-context (per worktree instance)"

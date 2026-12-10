@@ -636,7 +636,9 @@ def test_should_render_the_default_claude_code_entries_as_the_stdio_launcher():
         assert "runner:claude" not in json.dumps(entry)
 
     committed = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
-    expected = mcp_commands._build_local_mcp_json(list(catalog["defaults"]["per_worktree"]), catalog)
+    expected = mcp_commands._build_local_mcp_json(
+        list(catalog["defaults"]["per_worktree"]), catalog, repo_root=REPO_ROOT
+    )
     assert committed == expected
 
 
@@ -664,7 +666,7 @@ def test_should_refuse_a_claude_code_bridge_entry_for_a_server_without_a_bridge_
         )
 
 
-def test_should_not_wire_the_claude_code_bridge_function_into_any_default_path():
+def test_should_reach_the_claude_code_bridge_function_only_through_the_catalog_route():
     import inspect
 
     # only `_render_local_entry` may reach it, and only through the catalog route
@@ -675,13 +677,15 @@ def test_should_not_wire_the_claude_code_bridge_function_into_any_default_path()
         mcp_commands.mcp_add_cmd.callback,
     ):
         assert "_render_claude_memory_bridge_entry" not in inspect.getsource(fn)
-    # the default route is direct, so the default render has no bridge entry
+    # the default route is bridge: conport and dope-memory render as `sh` bridge entries
     catalog = _real_catalog()
-    assert mcp_commands._claude_memory_route(catalog) == "direct"
+    assert mcp_commands._claude_memory_route(catalog) == "bridge"
     local = mcp_commands._build_local_mcp_json(
         list(catalog["defaults"]["per_worktree"]), catalog, repo_root=REPO_ROOT
     )["mcpServers"]
-    assert all(entry["command"] != "sh" for entry in local.values())
+    assert local["conport"]["command"] == "sh"
+    assert local["dope-memory"]["command"] == "sh"
+    assert local["task-orchestrator"]["command"] != "sh"
 
 
 def test_should_render_the_task_orchestrator_entry_as_the_stdio_launcher():

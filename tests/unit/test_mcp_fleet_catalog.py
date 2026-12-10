@@ -39,7 +39,7 @@ def test_root_catalog_defaults_render_committed_mcp_json():
     catalog = fleet_catalog.load_root_catalog(REPO_ROOT)
     defaults = catalog["defaults"]["per_worktree"]
 
-    expected = fleet_catalog.render_per_worktree_mcp_json(defaults, catalog)
+    expected = fleet_catalog.render_per_worktree_mcp_json(defaults, catalog, repo_root=REPO_ROOT)
     actual = json.loads((REPO_ROOT / ".mcp.json").read_text())
 
     assert actual == expected
@@ -52,7 +52,8 @@ def test_fleet_renderer_matches_existing_mcp_command_renderer():
     assert fleet_catalog.render_per_worktree_mcp_json(
         defaults,
         catalog,
-    ) == mcp_commands._build_local_mcp_json(defaults, catalog)
+        repo_root=REPO_ROOT,
+    ) == mcp_commands._build_local_mcp_json(defaults, catalog, repo_root=REPO_ROOT)
 
 
 def test_singleton_fragment_matches_existing_mcp_command_renderer():

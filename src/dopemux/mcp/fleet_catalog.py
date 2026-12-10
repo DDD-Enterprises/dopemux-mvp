@@ -230,8 +230,10 @@ def load_root_catalog(repo_root: Path) -> dict[str, Any]:
 def render_per_worktree_mcp_json(
     server_names: list[str],
     catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    return mcp_commands._build_local_mcp_json(server_names, catalog)
+    return mcp_commands._build_local_mcp_json(server_names, catalog, repo_root=repo_root)
 
 
 def _is_decision_required(spec: dict[str, Any]) -> bool:
@@ -1165,7 +1167,7 @@ def validate_legacy_registry_contract(repo_root: Path) -> list[str]:
 def validate_generated_mcp_json_parity(repo_root: Path) -> list[str]:
     catalog = load_root_catalog(repo_root)
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
-    expected = render_per_worktree_mcp_json(defaults, catalog)
+    expected = render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
     actual_path = repo_root / ".mcp.json"
     if not actual_path.exists():
         return [".mcp.json is missing"]
