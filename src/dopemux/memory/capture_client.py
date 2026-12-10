@@ -64,6 +64,34 @@ PRINCIPAL_HOOKS = "internal:hooks"
 _INTERNAL_PRINCIPAL_RE = re.compile(r"^internal:[a-z0-9][a-z0-9_.-]{0,63}\Z")
 
 
+# The chronicle ledger is bind-mounted into the dope-memory container, which
+# pins DOPEMUX_SQLITE_JOURNAL_MODE=DELETE. WAL keeps its shared memory in a
+# -shm file that the host and the container VM cannot share, so this writer
+# must follow the same setting instead of forcing WAL into the file header.
+JOURNAL_MODE_ENV = "DOPEMUX_SQLITE_JOURNAL_MODE"
+DEFAULT_JOURNAL_MODE = "DELETE"
+_ALLOWED_JOURNAL_MODES = frozenset(
+    {"DELETE", "TRUNCATE", "PERSIST", "MEMORY", "WAL", "OFF"}
+)
+
+
+def _resolve_journal_mode() -> str:
+    """Return the SQLite journal mode for ledger writes (default DELETE)."""
+    raw = os.getenv(JOURNAL_MODE_ENV, "").strip()
+    if not raw:
+        return DEFAULT_JOURNAL_MODE
+    mode = raw.upper()
+    if mode in _ALLOWED_JOURNAL_MODES:
+        return mode
+    LOGGER.warning(
+        "Ignoring invalid %s=%r; using %s journal mode",
+        JOURNAL_MODE_ENV,
+        raw,
+        DEFAULT_JOURNAL_MODE,
+    )
+    return DEFAULT_JOURNAL_MODE
+
+
 class CaptureError(RuntimeError):
     """Raised when capture cannot proceed safely."""
 
@@ -565,7 +593,7 @@ def emit_capture_event(
     conn = sqlite3.connect(str(ledger_path))
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute(f"PRAGMA journal_mode = {_resolve_journal_mode()}")
         _ensure_schema_initialized(
             conn,
             root,
