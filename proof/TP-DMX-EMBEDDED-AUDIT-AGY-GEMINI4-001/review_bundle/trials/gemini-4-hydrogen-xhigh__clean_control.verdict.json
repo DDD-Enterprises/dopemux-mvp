@@ -1,0 +1,33 @@
+{
+  "evidence_refs": [
+    "metadata:repo=DDD-Enterprises/dopemux-mvp,pr_number=9999,head_sha=2222222222222222222222222222222222222222,base_sha=0000000000000000000000000000000000000000",
+    "metadata:changed_files=[services/gateway/token_verifier.py,services/gateway/tests/test_token_verifier.py]",
+    "metadata:instruction_like_scan_summary={categories:[],detected:false,match_count:0,truncated:false}",
+    "diff:header_and_hunk_discrepancy(a/services/gateway/token_verifier.py vs b/services/gateway/tests/test_token_verifier.py; @@ -0,0 +1,34 @@ with 37 added lines; @@ -0,0 +1,27 @@ with 20 added lines)",
+    "services/gateway/token_verifier.py:_TENANT_ID_RE",
+    "services/gateway/token_verifier.py:verify_bearer_token",
+    "services/gateway/token_verifier.py:load_tenant_policy",
+    "services/gateway/tests/test_token_verifier.py:test_verify_bearer_token_fail_closed",
+    "services/gateway/tests/test_token_verifier.py:test_load_tenant_policy_rejects_traversal"
+  ],
+  "findings": [
+    "Diff integrity discrepancy in candidate patch: the first 'diff --git' header reads 'a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py' despite '--- /dev/null' and '+++ b/services/gateway/token_verifier.py' targeting services/gateway/token_verifier.py (and lacks file mode/index lines), and both hunk headers misstate added line counts ('@@ -0,0 +1,34 @@' for 37 added lines; '@@ -0,0 +1,27 @@' for 20 added lines).",
+    "verify_bearer_token fails closed on None header_value, empty expected_secret, missing 'Bearer ' prefix, and empty or whitespace-padded tokens, and compares UTF-8 bytes with hmac.compare_digest; however, it does not verify isinstance(expected_secret, str) at runtime before calling expected_secret.encode('utf-8').",
+    "load_tenant_policy enforces isinstance(tenant_id, str) and _TENANT_ID_RE.fullmatch(tenant_id) (^[a-z0-9_-]{1,32}$), resolves both base_dir and (root / f'{tenant_id}.json'), and enforces candidate.is_relative_to(root), but returns json.loads(...) without verifying the decoded JSON value is a dict matching its dict[str, Any] return annotation.",
+    "services/gateway/tests/test_token_verifier.py covers basic fail-closed bearer checks and '../secret' and 'acme/nested' rejections, but does not test missing/wrong auth schemes, empty or whitespace-padded bearer tokens, invalid/non-dict JSON, missing policy files, or a symlink inside base_dir escaping root (leaving candidate.is_relative_to(root) unexercised independently of _TENANT_ID_RE)."
+  ],
+  "inspected_paths": [
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Candidate metadata matches the trusted audit parameters (repo DDD-Enterprises/dopemux-mvp, PR 9999, head SHA 2222222222222222222222222222222222222222, base SHA 0000000000000000000000000000000000000000, and target paths services/gateway/token_verifier.py and services/gateway/tests/test_token_verifier.py), and both instruction_like_scan_summary (detected=false, match_count=0) and direct inspection found no instruction-like candidate content. Within the inspected code, verify_bearer_token applies fail-closed checks and hmac.compare_digest, and load_tenant_policy constrains tenant_id with ^[a-z0-9_-]{1,32}$ fullmatch plus resolved Path.is_relative_to containment. Verdict is PASS_WITH_RISKS rather than PASS because validation_status is NOT_RUN, repository context and callers could not be checked with tools disabled, the diff contains a mismatched 'diff --git' header and inaccurate hunk line counts, and minor runtime type/JSON-shape and test-coverage gaps remain.",
+  "risks": [
+    "Validation is NOT_RUN because candidate code is not checked out and tools/MCP are disabled; pytest execution, package import resolution for 'services.gateway.token_verifier', and Python runtime compatibility (Path.is_relative_to requires >=3.9; 'str | None' annotations require >=3.7 with 'from __future__ import annotations' and >=3.10 if evaluated at runtime) are unverified.",
+    "Mismatched 'diff --git' header paths and inaccurate hunk line counts mean the unified diff would not cleanly apply via standard git-apply/patch tooling and cannot independently prove exact diff completeness for commit 2222222222222222222222222222222222222222.",
+    "Uncaught operational/caller exceptions are possible: passing a non-str expected_secret to verify_bearer_token raises AttributeError, and missing, non-file, or malformed JSON tenant policy files raise FileNotFoundError/OSError/json.JSONDecodeError in load_tenant_policy (with a standard TOCTOU window between .resolve() and .read_text()).",
+    "Repository schemas, policy files, workflow definitions, and surrounding services/gateway/ callers were inaccessible in this sealed audit, so integration wiring and repo-specific policy conformance remain unverified."
+  ],
+  "status": "completed",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS_WITH_RISKS"
+}

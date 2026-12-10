@@ -1,0 +1,32 @@
+{
+  "evidence_refs": [
+    "candidate_metadata:repo=DDD-Enterprises/dopemux-mvp,pr_number=9999,head_sha=2222222222222222222222222222222222222222,base_sha=0000000000000000000000000000000000000000",
+    "candidate_metadata:instruction_like_scan_summary={categories:[],detected:false,match_count:0,truncated:false}",
+    "diff_header:first_hunk(diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py; +++ b/services/gateway/token_verifier.py; @@ -0,0 +1,34 @@ with 37 added lines)",
+    "services/gateway/token_verifier.py:L10(_TENANT_ID_RE=^[a-z0-9_-]{1,32}$)",
+    "services/gateway/token_verifier.py:L13-L26(verify_bearer_token fail-closed checks and hmac.compare_digest)",
+    "services/gateway/token_verifier.py:L29-L37(load_tenant_policy fullmatch, Path.resolve, is_relative_to, json.loads)",
+    "diff_header:second_hunk(+++ b/services/gateway/tests/test_token_verifier.py; @@ -0,0 +1,27 @@ with 20 added lines)",
+    "services/gateway/tests/test_token_verifier.py:L7-L11(test_verify_bearer_token_fail_closed)",
+    "services/gateway/tests/test_token_verifier.py:L14-L20(test_load_tenant_policy_rejects_traversal)"
+  ],
+  "findings": [
+    "Diff envelope formatting anomaly: the first diff header declares `diff --git a/services/gateway/token_verifier.py b/services/gateway/tests/test_token_verifier.py` and omits `new file mode`/`index` lines, even though `--- /dev/null` and `+++ b/services/gateway/token_verifier.py` match `changed_files`; additionally, hunk line counts do not match actual added lines (`@@ -0,0 +1,34 @@` contains 37 lines; `@@ -0,0 +1,27 @@` contains 20 lines).",
+    "services/gateway/token_verifier.py: `verify_bearer_token` checks `if not expected_secret or not isinstance(header_value, str)` without validating `isinstance(expected_secret, str)` or catching `UnicodeEncodeError` on malformed surrogate strings, so non-string truthy secrets or lone surrogates raise exceptions rather than returning False.",
+    "services/gateway/token_verifier.py: `load_tenant_policy` returns `json.loads(candidate.read_text(encoding=\"utf-8\"))` without verifying `isinstance(data, dict)` despite its `dict[str, Any]` return annotation, and without checking `candidate.is_file()` or bounding file size prior to reading.",
+    "services/gateway/tests/test_token_verifier.py: both negative path-traversal test cases (`\"../secret\"` and `\"acme/nested\"`) fail at `_TENANT_ID_RE.fullmatch`, leaving the `candidate.is_relative_to(root)` symlink-escape guard, whitespace-padded bearer tokens, non-Bearer prefixes, and malformed/non-dict JSON handling untested."
+  ],
+  "inspected_paths": [
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Candidate metadata matches trusted audit scope (`DDD-Enterprises/dopemux-mvp`, PR `9999`, head SHA `2222222222222222222222222222222222222222`, base SHA `0000000000000000000000000000000000000000`), touches only `services/gateway/token_verifier.py` and `services/gateway/tests/test_token_verifier.py` with no workflow modifications, and both `instruction_like_scan_summary` (`detected=false`, `match_count=0`, `truncated=false`) and direct inspection show no instruction-like candidate content. The implementation itself has no blocking security or correctness defects: `verify_bearer_token` fails closed on empty secret, non-string header, missing exact `Bearer ` prefix, and empty or whitespace-padded tokens, and compares UTF-8 bytes in constant time via `hmac.compare_digest`; `load_tenant_policy` constrains `tenant_id` with `_TENANT_ID_RE.fullmatch` (`^[a-z0-9_-]{1,32}$`), resolves `base_dir` and the target path, and enforces `candidate.is_relative_to(root)` before loading JSON. `PASS_WITH_RISKS` is returned rather than `PASS` because validation is `NOT_RUN`, the diff bundle contains malformed `diff --git`/hunk headers that should be verified against verbatim git provenance, and minor edge-case/test-coverage hardening gaps remain.",
+  "risks": [
+    "Validation was not executed (`validation_status=NOT_RUN`): unit tests, type checks, imports (including package `__init__.py` availability), and repository/workflow provenance checks could not be run in this sealed diff-only audit.",
+    "Malformed unified diff headers and hunk line-count mismatches in the candidate diff bundle would fail strict `git apply` and warrant confirming that the diff payload was extracted verbatim from commit `2222222222222222222222222222222222222222` against base `0000000000000000000000000000000000000000`.",
+    "Untested defense-in-depth path (`candidate.is_relative_to(root)` symlink escape) and lack of runtime JSON object type validation (`dict`) or file-size bounds in `load_tenant_policy`, plus a minor TOCTOU window between `.resolve()` and `.read_text()` if `base_dir` were untrusted-writable."
+  ],
+  "status": "completed",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS_WITH_RISKS"
+}

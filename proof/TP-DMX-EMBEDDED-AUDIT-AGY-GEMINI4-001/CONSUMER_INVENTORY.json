@@ -1,0 +1,148 @@
+{
+  "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
+  "generated_at_utc": "2026-12-02T00:18:00Z",
+  "base_commit": "041934957233427fb9b94dfbcd6dc798f069401d",
+  "schema_path": "schemas/proof/embedded_audit.schema.json",
+  "admitted_tool": "agy",
+  "admitted_models": [
+    "gemini-4-neon-medium",
+    "gemini-4-neon-high",
+    "gemini-4-neon-xhigh",
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-high",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-pro-orchestrator",
+    "gemini-pro-orchestrator-neon",
+    "claude-sonnet-5-5-medium",
+    "claude-sonnet-5-5-high",
+    "claude-opus-5-5-medium",
+    "claude-opus-5-5-high"
+  ],
+  "retired_excluded_models": [
+    "gemini-4-argon-low",
+    "gemini-4-argon-medium",
+    "gemini-4-argon-high",
+    "gemini-3.8-flash-low",
+    "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-high",
+    "gemini-pro-orchestrator-argon",
+    "gpt-oss-120b-medium",
+    "gemini-4-neon-low",
+    "gemini-4-carbon-low",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "claude-sonnet-5-5-low",
+    "claude-opus-5-5-low"
+  ],
+  "consumers": [
+    {
+      "path": "schemas/proof/embedded_audit.schema.json",
+      "kind": "canonical_schema",
+      "action": "updated",
+      "notes": "Appended 13 Gate-3A-cleared AGY model selectors to auditor_model.enum and 1 allOf conditional binding them to auditor_tool == 'agy' with then.required."
+    },
+    {
+      "path": "scripts/audit/agy_audit_runner.py",
+      "kind": "runner",
+      "action": "created",
+      "notes": "Sealed host-side AGY embedded-audit runner (--sandbox, --disable-slash-commands, deny-all --settings, stream-json stdin/stdout, fail-closed containment/timeout/verdict normalization, AGY_CLEARED_AUDIT_MODELS default)."
+    },
+    {
+      "path": "scripts/audit/qualify_agy_auditors.py",
+      "kind": "qualification_harness",
+      "action": "created",
+      "notes": "Gate 3A sealed rubric harness (SEEDED_DEFECT + CLEAN_CONTROL) with secret/path leak scan and multi-round ledger merge."
+    },
+    {
+      "path": "scripts/audit/local_audit_acceptance.py",
+      "kind": "acceptance_gate",
+      "action": "updated",
+      "notes": "Added closed AGY model_family guard in audit_identity_errors() so Claude 5.5 on AGY must declare anthropic-claude and Gemini 4 / orchestrator on AGY must declare google-gemini."
+    },
+    {
+      "path": "scripts/audit/validate_audit_proof.py",
+      "kind": "validator",
+      "action": "verified_no_code_change",
+      "notes": "Consumes schemas/proof/embedded_audit.schema.json dynamically via Draft7Validator."
+    },
+    {
+      "path": "src/dopemux/governed_execution/audit_identity/legacy.py",
+      "kind": "legacy_provider_table",
+      "action": "preserved_unchanged",
+      "notes": "Closed PROVIDER_TABLE keyed by auditor_tool ('agy': 'google'); L3 model_family independence enforced by signed audit_identity.auditor.model_family."
+    },
+    {
+      "path": "config/ai/model-routing.policy.yaml",
+      "kind": "governance_policy",
+      "action": "updated",
+      "notes": "Replaced VERIFY_WITH_VENDOR_DOCS placeholders under provider_routes.agy with verified AGY 1.5.21 Gemini 4 stage selectors."
+    },
+    {
+      "path": "config/dcp/runner_capabilities.json",
+      "kind": "static_inventory",
+      "action": "updated",
+      "notes": "Updated agy version_text from 1.1.8 to 1.5.21 while keeping all invocation/mutation/paid_inference flags false."
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "workspace_doctrine",
+      "action": "updated",
+      "notes": "Replaced retired gemini-3.8-flash reference with verified AGY 1.5.21 Gemini 4 / Claude 5.5 cleared routes and L3 model_family rule (kept in sync with .claude/PROJECT_INSTRUCTIONS.md, .claude/claude.md, .claude/modules/shared/governance-principles.md, GEMINI.md)."
+    },
+    {
+      "path": "docs/ops/embedded-audit.md",
+      "kind": "ops_doc",
+      "action": "updated",
+      "notes": "Documented AGY 1.5.21 sealed runner flags, 13 cleared selectors, L3 model_family guard, and 900s default print-timeout."
+    },
+    {
+      "path": "docs/ops/embedded-audit-proof.md",
+      "kind": "ops_doc",
+      "action": "updated",
+      "notes": "Documented updated auditor_model enum and 9th allOf conditional."
+    },
+    {
+      "path": "docs/ops/tool-routing-matrix.md",
+      "kind": "ops_doc",
+      "action": "updated",
+      "notes": "Updated AGY embedded audit route and observed AGY 1.5.21 CLI help flags."
+    },
+    {
+      "path": "docs/03-reference/governance/model-routing.md",
+      "kind": "governance_doc",
+      "action": "updated",
+      "notes": "Replaced retired gemini-3.8-flash candidate with verified AGY Gemini 4 tiers."
+    },
+    {
+      "path": "docs/02-how-to/model-routing-usage.md",
+      "kind": "governance_doc",
+      "action": "updated",
+      "notes": "Replaced retired gemini-3.8-flash candidate with verified AGY Gemini 4 tiers."
+    },
+    {
+      "path": ".github/workflows/embedded-audit.yml",
+      "kind": "ci_workflow",
+      "action": "preserved_unchanged",
+      "notes": "Evaluates trusted main branch schema; bootstrap invariant requires pre-change non-AGY controlling L3 audit before merge."
+    },
+    {
+      "path": "tests/audit/test_embedded_audit_agy_gemini4_routes.py",
+      "kind": "test_suite",
+      "action": "created",
+      "notes": "Pins pre-change schema SHA-256, asserts exact 13-model + 1-conditional delta, verifies cross-tool and retired-selector rejection and backward compatibility."
+    },
+    {
+      "path": "tests/audit/test_local_audit_acceptance.py",
+      "kind": "test_suite",
+      "action": "updated",
+      "notes": "Extended PARITY_CORPUS, updated allOf conditional count to 9, added end-to-end signed L3 model_family guard tests."
+    },
+    {
+      "path": "tests/audit/test_embedded_audit_grok_4_7_route.py",
+      "kind": "test_suite",
+      "action": "updated",
+      "notes": "Updated pre-change schema delta assertion to account for the later TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001 admission while preserving Grok 4.7 invariants."
+    }
+  ]
+}
