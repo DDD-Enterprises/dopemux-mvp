@@ -5,8 +5,8 @@ type: how-to
 owner: claude-code-framework
 date: 2026-02-21
 author: '@hu3mann'
-last_review: '2026-02-23'
-next_review: '2026-05-24'
+last_review: '2026-12-08'
+next_review: '2027-03-08'
 prelude: MCP Server Troubleshooting (how-to) for dopemux documentation and developer
   workflows.
 ---
@@ -33,6 +33,43 @@ If you see `Failed to reconnect to [server-name]` errors:
    ```
 
 ---
+
+## Codex lifecycle hooks fail with missing Python dependencies
+
+A hook error such as `ModuleNotFoundError: No module named 'pydantic'` can
+occur before any MCP request. In a linked worktree without its own `.venv`,
+an inline fallback to `python3` can select an interpreter without Dopemux's
+dependencies even when the main checkout has a valid environment.
+
+The repository's `.codex/hooks.json` pins `CLAUDE_PROJECT_DIR` to the current
+Git checkout before delegating to `.claude/hooks/run_native_hooks.sh`. From the affected checkout, verify the
+dispatcher without triggering a real lifecycle event:
+
+```sh
+printf '%s\n' '{"hook_event_name":"DiagnosticUnsupportedEvent"}' |
+  sh .claude/hooks/run_native_hooks.sh --codex
+```
+
+Expect exit 0 and no import traceback. In Codex mode (`--codex`), the
+dispatcher tries the checkout's `.venv`, then the main checkout's `.venv`,
+then the existing `python3` on PATH. Every route executes the checkout's
+adapter. Codex does not fall back to an installed `dopemux`, and a missing
+Python interpreter is reported as an error instead of a successful skip.
+The system-Python route can still report missing dependencies when neither
+virtual environment is usable; provision the repository environment in that
+case. Other dispatcher callers retain their installed-CLI and skip behavior.
+The focused tests cover interpreter selection, stale parent identity,
+payload delivery, and blocking exit-code propagation:
+
+```sh
+python -m pytest tests/unit/test_native_hooks_dispatcher.py --no-cov -q
+```
+
+Run those tests with the repository's provisioned Python environment. After
+changing hook commands, load a fresh Codex session and review any hook-trust
+prompt through the normal client UI. Startup context confirms SessionStart
+output only; verify tool and stop hooks separately. Hook startup and MCP
+connection health are separate checks.
 
 ## Common Issues & Fixes
 

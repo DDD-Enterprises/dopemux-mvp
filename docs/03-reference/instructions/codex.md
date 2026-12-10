@@ -5,8 +5,8 @@ type: explanation
 owner: '@hu3mann'
 author: '@hu3mann'
 date: '2026-02-25'
-last_review: '2026-02-25'
-next_review: '2026-05-26'
+last_review: '2026-12-08'
+next_review: '2027-03-08'
 prelude: Codex (explanation) for dopemux documentation and developer workflows.
 ---
 # CODEX Instructions
@@ -104,6 +104,29 @@ Codex interfaces with Dopemux via the local MCP fabric listed in `docker/mcp-ser
 - **Leantime Bridge** (`dopemux-mcp-leantime-bridge`, port `3015`, `/health`): status authority and team coordination with the Leantime PM system.
 - **Plane Coordinator** (`dopemux-mcp-plane-coordinator`, port `8090`, `/health`): API surface for cross-plane coordination, conflict detection, and metrics.
 - **Leantime (project management)** (external network `leantime-net`, port `8080`): companion PM UI integrated through the Leantime Bridge.
+
+## Why Codex hooks use the shared dispatcher
+
+The repository's `.codex/hooks.json` resolves the current Git checkout, sets
+`CLAUDE_PROJECT_DIR` to it, and delegates to `.claude/hooks/run_native_hooks.sh --codex`. Keeping interpreter selection
+in that existing dispatcher avoids a second policy in each event command.
+A linked worktree often lacks `.venv`; the dispatcher can use the main
+checkout's environment while executing the current checkout's adapter.
+
+The previous inline `python3` fallback could crash during imports before the
+adapter's fail-open handling was reached. Delegation preserves payload and
+exit-code handling, including blocking exits, without adding dependencies or
+changing the adapter's workflow decisions. Codex explicitly pins the project
+directory, preserving its earlier behavior even when its parent exports a
+foreign value; other dispatcher callers keep their existing inheritance rules.
+Codex mode retains the prior PATH `python3` fallback after trying both
+virtual environments, always runs the checkout's adapter, and reports missing
+Python instead of substituting an installed CLI or silently skipping guards.
+The default dispatcher behavior for other clients is unchanged.
+MCP connectivity needs its own verification.
+
+See [native hook dispatch reference](../services/dopemux-hooksd.md#codex-native-hook-dispatch)
+and [linked-worktree troubleshooting](../../02-how-to/mcp-troubleshooting.md#codex-lifecycle-hooks-fail-with-missing-python-dependencies).
 
 ## Documentation Sync Skill Family
 

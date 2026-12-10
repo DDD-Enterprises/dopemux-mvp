@@ -27,6 +27,7 @@ STUB_HOOK = (
     "#!/bin/sh\n"
     'echo "ran:$0"\n'
     'echo "project_dir:${CLAUDE_PROJECT_DIR:-}"\n'
+    'cat\n'
     "exit 2\n"
 )
 # A fake interpreter that runs the hook file it is handed as a shell script.
@@ -284,3 +285,100 @@ def test_native_hooks_run_reads_stdin_and_exits_with_adapter_code(
     assert result.exit_code == 2, result.output
     assert json.loads(result.stdout) == {"decision": "block"}
     assert seen == [tmp_path, "PreToolUse"]
+
+
+@pytest.mark.parametrize(
+    "event,group_index,hook_index",
+    [
+        (event, group_index, hook_index)
+        for event, groups in json.loads(
+            (REPO_ROOT / ".codex/hooks.json").read_text()
+        )["hooks"].items()
+        for group_index, group in enumerate(groups)
+        for hook_index, _hook in enumerate(group["hooks"])
+    ],
+)
+@pytest.mark.parametrize(
+    "inherit_main_project", [False, True], ids=["clean-parent", "stale-parent"]
+)
+def test_codex_event_uses_main_venv_and_preserves_block_exit(
+    env_with_hook: Env,
+    event: str,
+    group_index: int,
+    hook_index: int,
+    inherit_main_project: bool,
+) -> None:
+    """Real event commands must not choose PATH Python in a linked worktree."""
+    env = env_with_hook
+    _write_exe(env.main / ".venv" / "bin" / "python", FAKE_PYTHON)
+    _write_exe(
+        env.bin / "python3",
+        '#!/bin/sh\necho "unexpected PATH Python" >&2\nexit 97\n',
+    )
+    dispatcher = env.worktree / ".claude" / "hooks" / "run_native_hooks.sh"
+    dispatcher.parent.mkdir(parents=True)
+    shutil.copy2(DISPATCHER_SRC, dispatcher)
+    hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]
+    command = hooks[event][group_index]["hooks"][hook_index]["command"]
+
+    result = subprocess.run(
+        ["sh", "-c", command],
+        cwd=env.worktree,
+        input=json.dumps({"hook_event_name": event, "cwd": str(env.worktree)}),
+        env=env.env(
+            {"CLAUDE_PROJECT_DIR": str(env.main)} if inherit_main_project else None
+        ),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 2, result.stderr
+    assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
+    assert f"project_dir:{env.worktree}" in result.stdout
+    assert json.dumps({"hook_event_name": event, "cwd": str(env.worktree)}) in result.stdout
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize(
+    "event", tuple(json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"])
+)
+def test_codex_event_keeps_python_fallback_without_installed_cli(
+    env_with_hook: Env, event: str
+) -> None:
+    """Codex retains a usable PATH Python rather than choosing an installed CLI."""
+    env = env_with_hook
+    _write_exe(env.bin / "python3", FAKE_PYTHON)
+    _write_exe(env.bin / "dopemux", '#!/bin/sh\nexit 97\n')
+    dispatcher = env.worktree / ".claude" / "hooks" / "run_native_hooks.sh"
+    dispatcher.parent.mkdir(parents=True)
+    shutil.copy2(DISPATCHER_SRC, dispatcher)
+    hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text())["hooks"]
+    command = hooks[event][0]["hooks"][0]["command"]
+    payload = json.dumps({"hook_event_name": event, "cwd": str(env.worktree)})
+    result = subprocess.run(
+        ["sh", "-c", command], cwd=env.worktree, input=payload,
+        env=env.env(), capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2, result.stderr
+    assert f"ran:{env.worktree / HOOK_REL}" in result.stdout
+    assert payload in result.stdout
+    assert result.stderr == ""
+
+
+def test_codex_dispatcher_reports_missing_python_instead_of_skipping(
+    env_with_hook: Env,
+) -> None:
+    """Without Python, Codex reports an error and never substitutes installed code."""
+    env = env_with_hook
+    _write_exe(env.bin / "dopemux", '#!/bin/sh\nexit 97\n')
+    for name in ("git", "dirname", "sh"):
+        (env.bin / name).symlink_to(shutil.which(name))
+    result = subprocess.run(
+        ["sh", str(env.dispatcher), "--codex"], cwd=env.worktree,
+        input="{}", env=env.env({"PATH": str(env.bin)}),
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 1
+    assert "no Python interpreter" in result.stderr
+    assert result.stdout == ""
