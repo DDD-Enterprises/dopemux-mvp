@@ -1,0 +1,81 @@
+{
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "gemini",
+   "model_family": "google-gemini",
+   "runner": "agy",
+   "runtime_family": "agy"
+  },
+  "implementer": {
+   "model": "claude-sonnet-5-5 requested (Claude Code subagent, model selector 'sonnet'); Co-Authored-By trailers: Claude Sonnet 5.5 on 81d2b70f4 and 5aba6b54c; observed model UNKNOWN; self-reported, not provider-attested",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "embedded_audit": {
+  "required": true,
+  "status": "PASS_WITH_RISKS",
+  "auditor_tool": "agy",
+  "auditor_model": "gemini",
+  "invocation": "agy --model gemini-4-neon-high --sandbox --disable-slash-commands --output-format stream-json --print-timeout 20m --print=\"$(cat AUDIT_PROMPT.txt)\" > AGY_OUTPUT_RAW.jsonl 2> AGY_STDERR.txt (cwd = sealed dir holding only AUDIT_PROMPT.txt from scripts.audit.pal_clink_runner --build-prompt; AGY CLI 1.5.27; conversation_id=bcfe9f0e-39b3-4aad-be14-8afa072bbd97; started=2026-12-10T06:45:48Z agy=1.5.27; wrapper end agy exit=0 2026-12-10T06:47:01Z; attempt 2 of 2, attempt 1 failed the account eligibility check with 0 model turns; raw stream retained in review_bundle/AGY_OUTPUT_RAW.txt)",
+  "exit_code": 0,
+  "report_path": "proof/TP-DMX-PR1539-L2-AUDIT-001/AUDITOR_REPORT.md",
+  "findings": [
+   {
+    "id": "F1",
+    "severity": "MEDIUM",
+    "title": "src/dopemux/memory/capture_client.py:L95-L112,L613-L616: _apply_journal_mode() executes `PRAGMA journal_mode = DELETE` on every emit_capture_event() call over `sqlite3.connect(s",
+    "status": "OPEN",
+    "body": "_apply_journal_mode() executes `PRAGMA journal_mode = DELETE` on every emit_capture_event() call over `sqlite3.connect(str(ledger_path))` (which uses Python sqlite3's default 5.0s busy timeout). When another process holds the ledger open in WAL mode, each host capture event may block for the full busy timeout before catching sqlite3.OperationalError and proceeding, adding recurring latency to CLI/hook captures (and test runtime)."
+   },
+   {
+    "id": "F2",
+    "severity": "LOW",
+    "title": "src/dopemux/memory/capture_client.py:L103-L112: _apply_journal_mode() discards the row returned by `conn.execute(f'PRAGMA journal_mode = {mode}').fetchone()`",
+    "status": "OPEN",
+    "body": "_apply_journal_mode() discards the row returned by `conn.execute(f'PRAGMA journal_mode = {mode}').fetchone()`. If SQLite declines a mode transition by returning the existing mode rather than raising OperationalError, the mismatch will not be logged."
+   },
+   {
+    "id": "F3",
+    "severity": "LOW",
+    "title": "src/dopemux/memory/capture_client.py:L73-L75: _ALLOWED_JOURNAL_MODES includes `OFF` and `MEMORY`, which disable crash-safe rollback journaling on disk if explicitly s",
+    "status": "OPEN",
+    "body": "_ALLOWED_JOURNAL_MODES includes `OFF` and `MEMORY`, which disable crash-safe rollback journaling on disk if explicitly set via DOPEMUX_SQLITE_JOURNAL_MODE; while safe against SQL injection, documenting or restricting non-durable modes may be preferable if this ledger is durability-critical."
+   },
+   {
+    "id": "F4",
+    "severity": "INFO",
+    "title": "src/dopemux/memory/capture_client.py:L71-L92: Environment variable input is normalized and strictly allowlisted against _ALLOWED_JOURNAL_MODES before f-string interpo",
+    "status": "OPEN",
+    "body": "Environment variable input is normalized and strictly allowlisted against _ALLOWED_JOURNAL_MODES before f-string interpolation into the PRAGMA statement, preventing SQL injection (covered by parametrized test with `WAL; DROP TABLE x` in tests/unit/test_memory_capture_client.py:L741-L753)."
+   }
+  ],
+  "fixes_applied": [],
+  "remaining_risks": [
+   "Validation was not executed (validation_status=NOT_RUN) and repository files outside the diff could not be inspected in tool-disabled embedded-audit mode; runtime test passage, import/symbol ordering outside diff hunks, and consistency with other chronicle ledger writers or Docker/dope-memory DOPEMUX_SQLITE_JOURNAL_MODE configuration remain unverified.",
+   "Changing the default journal mode from WAL to DELETE reduces concurrent reader/writer throughput for non-containerized local host deployments unless operators explicitly set DOPEMUX_SQLITE_JOURNAL_MODE=WAL.",
+   "Repeated 5-second busy-timeout stalls during host capture events are possible whenever a non-compose WAL-mode server holds the chronicle ledger open.",
+   "Prompt-injection / instruction-like scan reported 0 matches (detected=false), and manual diff inspection found no instruction-like content; this does not guarantee complete prompt-injection immunity.",
+   "F1 (MEDIUM, OPEN): _apply_journal_mode() executes `PRAGMA journal_mode = DELETE` on every emit_capture_event() call over `sqlite3.connect(str(ledger_path))` (which uses Python sqlite3's default 5.0s busy timeout). When another process holds the ledger open in WAL mode, each host capture event may block for the full busy timeout before catching sqlite3.OperationalError and proceeding, adding recurring latency to CLI/hook captures (and test runtime).",
+   "F2 (LOW, OPEN): _apply_journal_mode() discards the row returned by `conn.execute(f'PRAGMA journal_mode = {mode}').fetchone()`. If SQLite declines a mode transition by returning the existing mode rather than raising OperationalError, the mismatch will not be logged.",
+   "F3 (LOW, OPEN): _ALLOWED_JOURNAL_MODES includes `OFF` and `MEMORY`, which disable crash-safe rollback journaling on disk if explicitly set via DOPEMUX_SQLITE_JOURNAL_MODE; while safe against SQL injection, documenting or restricting non-durable modes may be preferable if this ledger is durability-critical.",
+   "F1 (MEDIUM, OPEN): the supervisor's timing contradicts the claimed 5 s busy wait. test_capture_survives_open_wal_connection_when_switching_mode holds a WAL connection open and completes in 0.01s (LOCAL_VALIDATION.txt): SQLite returns 'database is locked' at once for a journal-mode change. Not fixed; a code change would void this audit.",
+   "The unset-env default differs between writers: host capture now defaults to DELETE, the dope-memory server defaults to WAL when run outside compose (services/working-memory-assistant/chronicle/store.py, red-lane, unchanged). compose pins DELETE for the server."
+  ],
+  "skip_reason": null,
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  }
+ },
+ "generated_at": "2026-12-10T06:47:01Z",
+ "head_sha": "5aba6b54caf7c5bc73e89cddbb3da94ef1d81009",
+ "packet_id": "TP-DMX-PR1539-L2-AUDIT-001",
+ "pr_number": 1539,
+ "repo": "DDD-Enterprises/dopemux-mvp"
+}
