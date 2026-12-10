@@ -490,8 +490,11 @@ class TestErrorHandlingIntegration:
 class TestCLIIntegrationWorkflow:
     """Test complete CLI workflows."""
 
-    def test_full_development_session_workflow(self):
+    def test_full_development_session_workflow(self, monkeypatch):
         """Test a complete development session workflow."""
+        # Mobile status is an external dependency of the default status view.
+        monkeypatch.setattr("dopemux.mobile.runtime.list_mobile_panes", lambda: [])
+        monkeypatch.setattr("dopemux.mobile.runtime.check_cli_health", lambda _cli: False)
         runner = CliRunner()
 
         with tempfile.TemporaryDirectory() as temp_dir:
