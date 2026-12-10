@@ -92,6 +92,26 @@ def _resolve_journal_mode() -> str:
     return DEFAULT_JOURNAL_MODE
 
 
+def _apply_journal_mode(conn: sqlite3.Connection) -> None:
+    """Set the ledger journal mode without failing the capture.
+
+    Leaving WAL needs exclusive access, so it raises "database is locked"
+    while another process (for example a server run outside compose, which
+    defaults to WAL) holds the ledger open. The event is still written in the
+    ledger's existing mode.
+    """
+    mode = _resolve_journal_mode()
+    try:
+        conn.execute(f"PRAGMA journal_mode = {mode}").fetchone()
+    except sqlite3.OperationalError as exc:
+        LOGGER.warning(
+            "Could not set journal mode %s on the chronicle ledger (%s); "
+            "keeping its current mode",
+            mode,
+            exc,
+        )
+
+
 class CaptureError(RuntimeError):
     """Raised when capture cannot proceed safely."""
 
@@ -593,7 +613,7 @@ def emit_capture_event(
     conn = sqlite3.connect(str(ledger_path))
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute(f"PRAGMA journal_mode = {_resolve_journal_mode()}")
+        _apply_journal_mode(conn)
         _ensure_schema_initialized(
             conn,
             root,

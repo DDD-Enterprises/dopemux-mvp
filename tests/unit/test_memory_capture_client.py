@@ -751,3 +751,29 @@ def test_capture_invalid_or_empty_journal_mode_env_uses_delete(
     assert _ledger_journal_mode(ledger_path) == "delete"
     warned = any("journal" in r.getMessage().lower() for r in caplog.records)
     assert warned is bool(value.strip())
+
+
+def test_capture_survives_open_wal_connection_when_switching_mode(
+    tmp_path, monkeypatch, caplog
+):
+    """A server holding the ledger open in WAL blocks the switch to DELETE.
+
+    The conversion needs exclusive access, so capture must warn and still
+    write the event in the existing mode instead of failing.
+    """
+    monkeypatch.delenv("DOPEMUX_SQLITE_JOURNAL_MODE", raising=False)
+    ledger_path = tmp_path / "chronicle.sqlite"
+    _capture_one(ledger_path, monkeypatch, "echo first")
+    server = sqlite3.connect(str(ledger_path))
+    try:
+        assert server.execute("PRAGMA journal_mode = WAL").fetchone()[0] == "wal"
+        # A real server has already served queries, so its WAL is attached.
+        server.execute("SELECT COUNT(*) FROM raw_activity_events").fetchone()
+
+        with caplog.at_level("WARNING", logger=capture_client_module.LOGGER.name):
+            _capture_one(ledger_path, monkeypatch, "echo second")
+
+        assert _count_events(ledger_path) == 2
+        assert any("journal" in r.getMessage().lower() for r in caplog.records)
+    finally:
+        server.close()
