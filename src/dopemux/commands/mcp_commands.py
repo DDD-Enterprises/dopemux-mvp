@@ -1825,7 +1825,10 @@ def mcp_generate_cmd(
         use_profile_plane = False
 
     if not use_profile_plane:
-        outputs = fleet_catalog.generate_fleet_output_files(catalog)
+        repo = get_repo_root(fallback_cwd=False)
+        outputs = fleet_catalog.generate_fleet_output_files(
+            catalog, repo_root=Path(repo) if repo else None
+        )
         console.logger.info(
             "[info]Agent-matrix fleet projection (ADR-MCPINT-001). "
             "Not a profile=all surface. Use --profile <name> for task profiles.[/info]"

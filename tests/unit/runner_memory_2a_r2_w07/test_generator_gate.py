@@ -621,8 +621,10 @@ def test_should_not_render_a_bridge_entry_for_a_server_closed_to_codex():
     assert '[mcp_servers."conport"]' in lines
 
 
-def test_should_render_the_default_claude_code_entries_as_the_stdio_launcher():
-    """M1 D1/D2: Claude Code gets `dopemux mcp launch` entries (no URL, no env); the tracked .mcp.json matches."""
+def test_should_render_the_launcher_entries_when_no_repo_root_is_given():
+    """M1 D1/D2: without `repo_root`, Claude Code gets `dopemux mcp launch` entries (no URL,
+    no env), whatever the route. The tracked .mcp.json is rendered for this checkout
+    (`repo_root=REPO_ROOT`), where the bridge route applies (2B W11F)."""
     catalog = _real_catalog()
     local = mcp_commands._build_local_mcp_json(["conport", "dope-memory"], catalog)["mcpServers"]
 

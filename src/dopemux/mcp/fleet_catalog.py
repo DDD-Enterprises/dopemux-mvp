@@ -740,14 +740,22 @@ def render_mcp_doctrine_doc(catalog: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_fleet_output_files(catalog: dict[str, Any]) -> dict[str, str]:
+def generate_fleet_output_files(
+    catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, str]:
     """Agent-matrix fleet projection (ADR-MCPINT-001). Not an implicit profile=all.
 
     Profile-selected generation uses :func:`generate_profile_output_files`.
+    `repo_root` is the checkout the preview is for; the catalog's
+    `claude_memory_route: bridge` renders only where it holds the launcher.
     """
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
     return {
-        "local/.mcp.json": _json_dumps(render_per_worktree_mcp_json(defaults, catalog)),
+        "local/.mcp.json": _json_dumps(
+            render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
+        ),
         "claude/mcpServers.json": _json_dumps(
             {"mcpServers": render_singleton_mcp_servers(catalog)}
         ),
@@ -786,7 +794,8 @@ def generate_profile_output_files(
         and servers_map[name].get("scope") == "per-worktree"
     ]
     # Local .mcp.json: per-worktree members of the profile (may be empty).
-    local_payload = render_per_worktree_mcp_json(per_worktree, catalog)
+    local_payload = render_per_worktree_mcp_json(per_worktree, catalog, repo_root=repo_root)
+    claude_memory_route = mcp_commands._claude_memory_route(catalog)
     # Profile mcpServers: startable selected servers only (skip external/managed false
     # for executable config; still listed in inventory JSON).
     profile_servers: dict[str, Any] = {}
@@ -799,7 +808,9 @@ def generate_profile_output_files(
         if spec.get("lifecycle") in {"decision-required", "planned-active"}:
             continue
         if spec.get("scope") == "per-worktree":
-            profile_servers[name] = mcp_commands._render_local_entry(name, spec)
+            profile_servers[name] = mcp_commands._render_local_entry(
+                name, spec, claude_memory_route=claude_memory_route, repo_root=repo_root
+            )
         else:
             profile_servers[name] = mcp_commands._render_global_entry(name, spec)
 

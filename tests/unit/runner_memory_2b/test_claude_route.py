@@ -9,6 +9,7 @@ keychain or the network.
 from __future__ import annotations
 
 import copy
+import json
 import inspect
 from pathlib import Path
 from typing import Any, Dict
@@ -176,3 +177,38 @@ def test_claude_started_from_grok_is_refused_not_misattributed():
 
     # control: Claude alone resolves to Claude
     assert http_stdio_bridge.resolve_principal(None, {"CLAUDECODE": "1"}) == "runner:claude"
+
+
+def test_fleet_preview_renders_the_bridge_for_this_checkout():
+    """The agent-matrix preview with `repo_root` matches the tracked `.mcp.json`."""
+    catalog = _catalog()
+    outputs = fleet_catalog.generate_fleet_output_files(catalog, repo_root=REPO_ROOT)
+    local = json.loads(outputs["local/.mcp.json"])
+
+    assert local == json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
+    for name in MEMORY_SERVERS:
+        assert local["mcpServers"][name]["command"] == "sh"
+
+
+def test_fleet_preview_without_repo_root_stays_direct():
+    catalog = _catalog()
+    local = json.loads(fleet_catalog.generate_fleet_output_files(catalog)["local/.mcp.json"])
+
+    for name in MEMORY_SERVERS:
+        assert local["mcpServers"][name]["command"] != "sh"
+
+
+def test_profile_projection_renders_the_bridge_for_this_checkout():
+    """Both profile files carry the bridge entries when the checkout holds the launcher."""
+    catalog = _catalog()
+    outputs = fleet_catalog.generate_profile_output_files(
+        catalog, "core-code", repo_root=REPO_ROOT
+    )
+    local = json.loads(outputs["profiles/core-code/.mcp.json"])["mcpServers"]
+    profile = json.loads(outputs["profiles/core-code/mcpServers.json"])["mcpServers"]
+
+    for name in MEMORY_SERVERS:
+        assert local[name]["command"] == "sh"
+        assert profile[name] == local[name]
+    assert local["task-orchestrator"]["type"] == "stdio"
+    assert local["task-orchestrator"]["command"] != "sh"
