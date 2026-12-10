@@ -24,6 +24,10 @@
         }
       }
     },
+    "claude_memory_route": {
+      "description": "How Claude Code reaches the memory servers (Wave 2B, AMENDMENT_02). `direct` keeps HTTP; `bridge` uses the stdio bridge when the launcher exists.",
+      "enum": ["direct", "bridge"]
+    },
     "profiles": {
       "description": "Named MCP exposure profiles (ADR-DMX-MCPPROF-001). Values match schemas/mcp-profile.schema.json. No implicit `all` profile.",
       "type": "object",
