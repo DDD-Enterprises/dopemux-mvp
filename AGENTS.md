@@ -25,37 +25,18 @@ or active entrypoints do not support.
 
 ## 3. Default Behavior
 
-- Simple questions: answer directly, cite the evidence used, and do not create process artifacts.
-- Every non-trivial design, implementation, investigation, repair, qualification, finality, or repo-changing execution request starts with one Supervisor MacroPacket issued by the Control Tower supervisor. The team lead executes its legal child workstreams and returns one aggregate result with proof.
-- Ambiguous work: choose the smallest safe slice that preserves authority boundaries instead of inventing scope.
-- Ask only when work is unsafe, impossible, blocked by missing credentials/secrets, or missing a decision that cannot be inferred safely from repo truth.
+### Routine path (already-authorized L0/L1)
 
-Mandatory operating hierarchy:
+- Answer simple questions and do authorized read-only repository inspection directly. Use deterministic checks for L0.
+- For genuinely L1, reversible work that can be isolated and has no live effects, use one accountable implementer and one known workspace. Confirm the intended change and affected paths, do setup and implementation, run relevant checks and `git diff --check`, then return one compact result with what passed and what remains. A read-only check does not need a new worktree.
+- Do not require a fresh MacroPacket, synthetic child, separate ExecutionBinding, repeated intake, or another approval for routine steps already covered by the user's authorization or an active mandate. Reuse valid evidence. Ask only about an actual scope, ownership, permission, security, spending, or live-effect decision. Keep independent work moving.
+- This is a local execution path, not a lane reclassification, waiver, or publication permission. The highest applicable risk classification and any active packet, technical control, or required audit still govern. Do not use the routine path to change contracts, governance, authority, permissions, shared state, CI trust, production, or to retry uncertain effects. Keep any such effect outside the routine slice and route it through the applicable controls.
 
-```text
-OPERATOR
- -> CONTROL TOWER SUPERVISOR
- -> SUPERVISOR MACROPACKET
- -> TEAM LEAD
- -> MULTIPLE CHILD WORKSTREAMS
- -> AGGREGATE RETURN
-```
+### Supervised work
 
-Every MacroPacket must contain at least two genuine workstreams, such as implementation,
-validation, custody, evidence, compatibility, route qualification, finality, or security.
-Never invent ceremonial work to satisfy the count. Child Task Packets remain scoped
-execution law: authority, risk lane, write allowlist, rollback, route, proof, and audit
-obligations are non-transferable. The envelope does not pool authority.
+Use the existing supervisor-issued MacroPacket for L2/L3, work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. Preserve any issued requirements. A new MacroPacket coordinates two or more genuine workstreams without pooling their permissions; do not invent workstreams to qualify a routine task.
 
-The team lead coordinates legal children, uses one mutating implementer per workstream,
-and parallelizes mutating siblings only after proving disjoint physical and semantic
-writes, canonical writers, rollback, custody, and current workflow legality. Otherwise
-serialize explicitly. It cannot widen or transfer authority, lower risk, waive proof or
-audit, override Task Orchestrator, create operator authority, merge, activate, or serve
-as the required independent auditor for work it supervised. Continue unaffected legal
-children when one blocks unless a global stop applies. Return at real authority, risk,
-custody, writer, rollback, audit, or activation contradictions, no legal route,
-`FAIL` / `NEEDS_SUPERVISOR`, or an operator gate.
+The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
 
 ## 4. Codex End-to-End Default
 
@@ -77,9 +58,9 @@ Within the Supervisor MacroPacket, ChatGPT/Codex must execute this lifecycle for
 14. Freeze the exact substantive content head after review churn settles. For L2/L3: one independent final audit, subject to the packet's audit gate; no intermediate model audits. Later semantic changes invalidate that audit. Proof-only successors do not automatically require re-audit; validate their scope and subject binding deterministically.
 15. Emit child proof and one aggregate return preserving every child's status and subject. Remove a dedicated worktree only when authorized custody, retention, and cleanup obligations permit it.
 
-Do not emit a standalone Task Packet as the top-level deliverable for non-trivial work.
-The supervisor issues the MacroPacket; the team lead cannot create the next canonical
-MacroPacket or autonomously dispatch it without separate authority.
+For supervised work, the supervisor issues the MacroPacket; the team lead cannot
+create or dispatch a next canonical MacroPacket without authority. The routine
+path in section 3 returns a compact result rather than a new packet.
 
 **Evidence economy:** default model-call budgets are L0=0, L1≤1 implementer, L2/L3=1 implementer + 1 final auditor. See `docs/03-reference/governance/evidence-economy.md`.
 
@@ -173,7 +154,10 @@ permissions, activate, publish, migrate, mutate production, or accept security r
 risk without the required explicit operator authority. Autonomous next-MacroPacket
 dispatch remains separately gated.
 
-Proof for repo-changing work must include:
+Use the compact result in section 3 for routine local work. Preserve the checks
+required by the actual delivery route; a routine result is not a readiness or merge verdict.
+
+For supervised repo-changing work, proof must include:
 - TP path and ID
 - worktree path
 - branch
@@ -478,7 +462,7 @@ Boundaries: code/commits/PRs written normal.
 
 <!-- CONTROL_TOWER_MANAGED_BEGIN -->
 ## Control Tower Supervisor
-For every non-trivial execution request, start with the supervisor-issued MacroPacket required by section 3. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
+For supervised work as defined in section 3, start with the supervisor-issued MacroPacket that section requires. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
 <!-- CONTROL_TOWER_MANAGED_END -->
 
 <!-- CONTROL_TOWER_REPO_BEGIN -->
@@ -490,15 +474,15 @@ acceptance; the kit's generic defaults do not override them.
 
 - Run `.control-tower/bin/ct` from the authorized repository/worktree. Confirm
   that checkout has its own installation; do not use another project's state.
-- For a supervised packet only, after packet validation and before implementation,
+- Only for supervised work as defined in section 3, after packet validation and before implementation,
   use `ct bind-record --file` to record the
   runner, model, effort, alternatives and evidence, then `ct validate-binding --file`
   on the emitted path. Prefer deterministic shell work with justified
   `model=NOT_REQUIRED`; otherwise choose the cheapest adequate authorized route
   from current capability and cost evidence. Record unknowns; do not guess prices.
-- Simple direct answers use existing repository, user, and local model-selection
-  authority without creating a synthetic Control Tower route. This exception does
-  not exempt non-trivial execution from the MacroPacket-first requirement.
+- The routine path in section 3 governs already-authorized unsupervised work.
+  Do not create a synthetic Control Tower route. Read the installer-managed
+  pointer above as guidance for work that actually requires supervision.
 - Honor pinned models, effort, provider restrictions, retry budgets and auditor
   independence. A timeout does not authorize substitution or another attempt.
   Required independent audits remain separate from implementation.
@@ -514,8 +498,8 @@ acceptance; the kit's generic defaults do not override them.
   authorize an upload, record acceptance, or grant merge/activation permission.
 <!-- CONTROL_TOWER_REPO_END -->
 
-The supervisor must issue one MacroPacket containing at least two genuine child
-workstreams for every non-trivial execution request. Section 3 governs delegation.
+Section 3 determines when a supervisor-issued MacroPacket is needed and how
+its genuine child workstreams are governed.
 DCP owns policy, classification, context, and route eligibility; Task Orchestrator
 owns workflow legality; Universal Router ranks eligible routes; Audit Broker owns
 auditor certification and dispatch; Dopetask executes separately authorized effects.

@@ -17,51 +17,9 @@ Read `.claude/PROJECT_INSTRUCTIONS.md` and `.claude/PRIMER.md` first; this file 
 
 **Doctrine**: truth over fluency, inspect before editing, minimal correct change, deterministic systems first, fail closed when evidence is missing. This module elaborates the same Truth Order / proof-and-finality regime that [AGENTS.md](../AGENTS.md) mandates for Codex — keep both files in sync.
 
-**Default workflow**: `inspect → analyze → trace → plan → challenge → implement minimally → validate → precommit → summarize truthfully`.
+**Choose the path in [AGENTS.md section 3](../AGENTS.md#3-default-behavior).** For authorized routine L0/L1 work, use one owner, targeted checks, and a compact result. Do not add a packet, child, binding, or approval where the canonical rule does not require it. Apply stricter active packet, risk, audit, and delivery controls. The repository and project setup notes supply context; when their general process wording conflicts with section 3, follow section 3 for path selection.
 
-**Mandatory hierarchy**:
-
-```text
-OPERATOR
- -> CONTROL TOWER SUPERVISOR
- -> SUPERVISOR MACROPACKET
- -> TEAM LEAD
- -> MULTIPLE CHILD WORKSTREAMS
- -> AGGREGATE RETURN
-```
-
-Every non-trivial design, implementation, investigation, repair, qualification,
-finality, or repo-changing execution request starts with one supervisor-issued
-MacroPacket containing at least two genuine workstreams; never invent ceremonial
-work. Child Task Packets remain scoped execution law. Authority, risk lane, write
-allowlist, rollback, route, proof, and audit obligations are non-transferable.
-
-The team lead coordinates legal children with one mutating implementer per
-workstream. Parallel mutation requires proven-disjoint physical and semantic
-writes, canonical writers, rollback, custody, and current workflow legality;
-otherwise serialize explicitly. The team lead cannot widen or transfer authority,
-lower risk, waive proof or audit, override Task Orchestrator, create operator
-authority, merge, activate, self-certify acceptance, or independently audit work
-it supervised. Continue unaffected legal children unless a global stop applies;
-return at actual authority/risk/custody/writer/rollback/audit/activation conflicts,
-no legal route, FAIL/NEEDS_SUPERVISOR, or an operator gate.
-
-Before every MacroPacket or child Task Packet, emit TP_ROUTE with runner, exact
-model, effort, and why. Exact runtime runner/model/effort is ExecutionBinding,
-never DCP RouteDecision. DCP owns policy/classification/context/route eligibility;
-Task Orchestrator owns workflow legality; Universal Router ranks eligible routes;
-Audit Broker owns auditor certification/dispatch; Dopetask executes separately
-authorized effects. No layer may widen upstream authority.
-
-Use shell/local for deterministic facts. Settle CI and reviews before substantive
-freeze and one final independent L2/L3 audit; no intermediate model audits. Later
-semantic changes invalidate that audit. Proof-only successors do not automatically
-require re-audit; reuse valid subject-bound evidence and reharvest affected facts.
-Return one aggregate preserving child states and subjects, with authority NONE;
-aggregation cannot mint PASS/READY/DONE. Autonomous next-MacroPacket dispatch
-remains separately gated. Never merge, mark ready, close, force-push, rewrite
-history, alter credentials or permissions, activate, publish, migrate, mutate
-production, or accept security residual risk without required explicit operator authority.
+For supervised work, use the [shared governance module](modules/shared/governance-principles.md#supervisor-macropacket-and-team-lead-doctrine) for real child scopes, bindings, evidence, and escalation. Required independent audit and operator-controlled merge, publication, activation, and production effects remain separate.
 
 **Non-negotiables**:
 - **Authority order**: latest user instruction → [AGENTS.md](../AGENTS.md) / Task Packet → runtime code → schemas → tests → config → docs → assumptions. Runtime outranks docs. Mark unresolved authority as `UNKNOWN`.
@@ -138,12 +96,12 @@ make type-check        # mypy src/
 
 ## 🚀 Integration Points
 
-### ConPort Memory Management (AUTOMATIC)
+### ConPort Memory Management (when relevant and authorized)
 ```bash
 # Workspace ID for ALL ConPort calls
 WORKSPACE_ID="<workspace_root>"
 
-# Mandatory session initialization
+# For supervised work that needs existing project context, or when explicitly required
 mcp__conport__get_active_context --workspace_id "$WORKSPACE_ID"
 mcp__conport__get_recent_activity_summary --workspace_id "$WORKSPACE_ID" --hours_ago 24
 ```
