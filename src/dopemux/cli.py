@@ -4438,11 +4438,11 @@ def runner_hooks_install(runner_name: str, is_global: bool, apply_changes: bool)
         click.echo(f"{target} already holds these hooks")
         return
     target.parent.mkdir(parents=True, exist_ok=True)
+    from .private_files import copy_preserving_mode, write_text_private
+
     if target.exists():
-        shutil.copy2(target, target.with_suffix(target.suffix + ".bak"))
-    tmp_path = target.with_name(f".{target.name}.tmp")
-    tmp_path.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp_path.replace(target)
+        copy_preserving_mode(target, target.with_suffix(target.suffix + ".bak"))
+    write_text_private(target, json.dumps(updated, indent=2, ensure_ascii=False) + "\n")
     click.echo(f"Wrote Dopemux hooks to {target}")
 
 

@@ -26,6 +26,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
+import click
+import yaml
+
 from dopemux.auth.runners import RUNNERS, RunnerSpec
 from dopemux.commands import mcp_commands
 from dopemux.mcp import runner_configs
@@ -36,6 +39,7 @@ FINDING_CODES: Tuple[str, ...] = (
     "SHARED_PRINCIPAL",
     "OWN_FILE_NO_PRINCIPAL",
     "SHADOWED_BY_SHARED",
+    "MEMORY_ENTRY_MISSING",
     "DRIFT",
     "STALE_7890",
     "LITERAL_SECRET",
@@ -357,11 +361,38 @@ def _inspect_entry(
     return found
 
 
-def inspect_runner(spec: RunnerSpec, repo: Path, home: Path) -> RunnerReport:
-    """Read-only report of how one runner's installed config wires the memory servers."""
+def _expects_bridge(spec: RunnerSpec, claude_route: str) -> bool:
+    """Whether the runner is expected to reach the memory servers through the bridge."""
+    return spec.name != "claude" or claude_route == "bridge"
+
+
+def _missing_memory_entries(spec: RunnerSpec, wired: set) -> List[Finding]:
+    return [
+        Finding(
+            "MEMORY_ENTRY_MISSING",
+            spec.name,
+            None,
+            name,
+            "no entry for this memory server in the files this runner reads",
+        )
+        for name in mcp_commands.MEMORY_BRIDGE_SERVERS
+        if name not in wired
+    ]
+
+
+def inspect_runner(
+    spec: RunnerSpec, repo: Path, home: Path, *, claude_route: str = "direct"
+) -> RunnerReport:
+    """Read-only report of how one runner's installed config wires the memory servers.
+
+    ``claude_route`` is the catalog's ``claude_memory_route``; Claude is expected
+    to hold bridge entries only when it is ``bridge``. Every other runner always is.
+    """
     findings: List[Finding] = []
     own_entries: set = set()
     shared_entries: set = set()
+    wired: set = set()
+    unreadable = False  # an unreadable file may hold the entry: do not call it missing
     for source in _sources(spec, repo, home):
         shown = _display(source.path, repo, home)
         if not source.path.is_file():
@@ -371,9 +402,11 @@ def inspect_runner(spec: RunnerSpec, repo: Path, home: Path) -> RunnerReport:
         except (OSError, ValueError):
             # The parser's message can quote the file; keep the path only.
             findings.append(Finding("UNPARSEABLE", spec.name, shown, None, "file could not be read as config"))
+            unreadable = True
             continue
         servers = _servers_of(data, source.fmt, repo)
         (shared_entries if source.shared else own_entries).update(servers)
+        wired.update(n for n, e in servers.items() if isinstance(n, str) and isinstance(e, dict))
         for name, entry in servers.items():
             if isinstance(name, str):
                 findings += _inspect_entry(spec, name, entry, source.shared, shown)
@@ -389,6 +422,8 @@ def inspect_runner(spec: RunnerSpec, repo: Path, home: Path) -> RunnerReport:
                         "no entry of its own: the shared file's entry would be used",
                     )
                 )
+    if _expects_bridge(spec, claude_route) and not unreadable:
+        findings += _missing_memory_entries(spec, wired)
     return RunnerReport(spec.name, spec.principal, tuple(findings))
 
 
@@ -401,6 +436,21 @@ def _word(value: Any) -> str:
     return value if isinstance(value, str) and value in _DOCUMENTED_WORDS else "unexpected"
 
 
+def _unverified_total(calls: Any) -> int:
+    """Total of ``auth_unverified_calls``: an integer, or a caller-to-count mapping.
+
+    The servers send the mapping. Only the sum is kept: caller labels are never
+    read into the result, and anything that is not a non-negative integer is ignored.
+    """
+    if isinstance(calls, dict):
+        return sum(v for v in calls.values() if _is_count(v))
+    return calls if _is_count(calls) else 0
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _qualify(server: str, body: Dict[str, Any]) -> ServerAuthState:
     failing: List[Tuple[str, str]] = []
     if body.get("auth_mode") not in ("log", "enforce"):
@@ -411,8 +461,8 @@ def _qualify(server: str, body: Dict[str, Any]) -> ServerAuthState:
         failing.append(("auth_hash_file", _word(body.get("auth_hash_file"))))
     if server == "conport" and body.get("auth_principal_column") != "ok":
         failing.append(("auth_principal_column", _word(body.get("auth_principal_column"))))
-    calls = body.get("auth_unverified_calls")
-    unverified = calls if isinstance(calls, int) and not isinstance(calls, bool) and calls > 0 else None
+    total = _unverified_total(body.get("auth_unverified_calls"))
+    unverified = total if total > 0 else None
     if failing:
         return ServerAuthState(server, "SERVER_UNQUALIFIED", ("SERVER_UNQUALIFIED",), tuple(failing), unverified)
     codes: List[str] = []
@@ -442,8 +492,21 @@ def read_server_auth_state(repo: Path) -> Dict[str, ServerAuthState]:
 # ---- whole report and output --------------------------------------------------------
 
 
+def _catalog_claude_route(repo: Path) -> str:
+    """The catalog's ``claude_memory_route``; ``direct`` when the catalog cannot be read.
+
+    An unreadable catalog only withholds the new expectation for Claude. The
+    catalog problem itself is reported by the other doctor paths.
+    """
+    try:
+        return mcp_commands._claude_memory_route(mcp_commands._load_catalog(repo))
+    except (click.ClickException, OSError, yaml.YAMLError):
+        return "direct"
+
+
 def run_runner_doctor(repo: Path, home: Path) -> DoctorReport:
-    reports = [inspect_runner(spec, repo, home) for spec in RUNNERS.values()]
+    route = _catalog_claude_route(repo)
+    reports = [inspect_runner(spec, repo, home, claude_route=route) for spec in RUNNERS.values()]
     for name in OUT_OF_SCOPE_RUNNERS:  # named, never read
         reports.append(
             RunnerReport(

@@ -183,14 +183,15 @@ def test_log_mode_and_unverified_calls_are_reported(repo, monkeypatch):
     _stub_health(
         monkeypatch,
         {
-            "dope-memory": {**GOOD_MEMORY, "auth_unverified_calls": 7},
-            "conport": {**GOOD_CONPORT, "auth_mode": "enforce", "auth_unverified_calls": 0},
+            "dope-memory": {**GOOD_MEMORY, "auth_unverified_calls": {"runner:claude": 7}},
+            "conport": {**GOOD_CONPORT, "auth_mode": "enforce", "auth_unverified_calls": {"runner:codex": 0}},
         },
     )
     state = runner_doctor.read_server_auth_state(repo)
     assert state["dope-memory"].status == "OK"
     assert "SERVER_LOG_MODE" in state["dope-memory"].codes
     assert "UNVERIFIED_CALLS" in state["dope-memory"].codes
+    assert state["dope-memory"].unverified_calls == 7
     assert state["conport"].codes == ()
 
 

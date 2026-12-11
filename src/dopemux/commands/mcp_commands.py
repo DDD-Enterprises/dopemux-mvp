@@ -2093,17 +2093,15 @@ def write_home_config(
     if unchanged:
         return ChangeSummary(runner, path, (), None, True)
 
+    from dopemux.private_files import copy_preserving_mode, write_text_private
+
     path.parent.mkdir(parents=True, exist_ok=True)
     backup: Optional[Path] = None
     if path.exists():
         backup = _backup_path(path)
-        backup.write_bytes(path.read_bytes())
-    if isinstance(payload, str):
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(payload, encoding="utf-8")
-        tmp.replace(path)
-    else:
-        _atomic_write_json(path, payload)
+        copy_preserving_mode(path, backup)
+    # Same bytes `_atomic_write_json` writes, through the mode-preserving writer.
+    write_text_private(path, payload if isinstance(payload, str) else json.dumps(payload, indent=2) + "\n")
     return ChangeSummary(runner, path, entries, backup, True)
 
 
