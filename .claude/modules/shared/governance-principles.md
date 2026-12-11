@@ -13,52 +13,18 @@ For supervised packets, follow [Control Tower Packet Workflow](../../../AGENTS.m
 The repository-owned integration preserves current governance and embedded-audit
 requirements; kit reports do not grant acceptance or merge authority.
 
-Every non-trivial execution request requires the Supervisor MacroPacket hierarchy
-below. Repository doctrine governs this requirement even where generic kit prose
-describes optional MacroPackets or unsupervised work. Unproven external
+Supervised work, as defined in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior),
+requires the Supervisor MacroPacket hierarchy below; authorized routine L0/L1 work
+follows the routine path there. Section 3 decides which path applies. Unproven external
 policy/workflow/context/audit references remain UNKNOWN/NOT_RUN; optional kit
 references never waive an applicable repository or upstream obligation.
 <!-- CONTROL_TOWER_ENTRY_END -->
 
 ## Supervisor MacroPacket and Team Lead Doctrine
 
-Mandatory operating hierarchy:
+Use [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior) to select the routine or supervised path. Its authorized routine L0/L1 path does not require a new MacroPacket, artificial children, or ExecutionBindings. Statements in the managed entry above apply to work that actually requires supervision; they do not add a second release gate to the routine path.
 
-```text
-OPERATOR
- -> CONTROL TOWER SUPERVISOR
- -> SUPERVISOR MACROPACKET
- -> TEAM LEAD
- -> MULTIPLE CHILD WORKSTREAMS
- -> AGGREGATE RETURN
-```
-
-For every non-trivial design, implementation, investigation, repair,
-qualification, finality, or repo-changing execution request:
-
-1. The Control Tower supervisor must issue one Supervisor MacroPacket.
-2. Every MacroPacket must contain at least two genuine workstreams. Implementation,
-   validation, custody, evidence, compatibility, route qualification, finality, and
-   security are valid boundaries. Never invent ceremonial work to satisfy the count.
-3. Each child Task Packet remains scoped execution law, with its own authority,
-   risk lane, write allowlist, canonical writers, rollback, route, proof, and audit
-   obligations. These boundaries are non-transferable: the envelope is not pooled
-   authority and no child may borrow a sibling's permissions.
-4. The team lead coordinates legal children, collects their evidence, and returns
-   one aggregate result. It may not widen or transfer authority, lower risk, waive
-   proof or audit, override Task Orchestrator, create operator authority, merge,
-   activate, self-certify acceptance, or serve as the required independent auditor
-   for work it supervised.
-5. Use one mutating implementer per workstream. Mutating siblings may run in
-   parallel only when physical and semantic write surfaces, canonical writers,
-   rollback, and custody are proven disjoint and current workflow state permits
-   execution. Otherwise serialize them with explicit dependencies.
-6. Continue unaffected legal children when one blocks unless a global stop applies.
-   Return early at real authority, risk, custody, writer, rollback, audit, or
-   activation contradictions, no legal route, FAIL/NEEDS_SUPERVISOR, or an operator gate.
-7. Aggregate returns preserve child status, subject, proof, audit, blockers, and
-   next legal action. Their authority is NONE; they never create global
-   PASS/READY/DONE or canonical acceptance from mixed child states.
+For supervised work, use the same canonical lifecycle and role limits. Preserve each child's actual scope, risk lane, write allowlist, custody, rollback, and required independent audit. One writer owns each mutable surface. Only parallelize proven-disjoint writes, and continue unrelated eligible work. The team lead's aggregate reports evidence; it cannot confer permissions, acceptance, merge, or activation.
 
 ### Routing and Layer Boundaries
 
@@ -85,8 +51,8 @@ No layer may widen upstream authority or substitute its output for another layer
 
 ### Evidence Economy and Finality
 
-Prefer one MacroPacket, legal parallel children, and one aggregate return. Use
-shell/local for deterministic facts; never spend model calls on hashes, manifests,
+For supervised work, prefer one MacroPacket, legal parallel children, and one
+aggregate return. Use shell/local for deterministic facts; never spend model calls on hashes, manifests,
 inventories, or other deterministic work. Settle CI and reviews before freezing
 substantive content and running the one final independent L2/L3 audit. No
 intermediate model audits. Preserve stronger upstream audit obligations.
@@ -106,7 +72,7 @@ implement or authorize those actions.
 
 ## Read Repo Instructions First
 
-Before any non-trivial action:
+Read the sources needed for the task. For supervised or contract-sensitive work, use the applicable sources below:
 
 * [AGENTS.md](../../../AGENTS.md) — Truth Order, lifecycle, PAL chain rules, proof-and-finality
 * Active Task Packet (if any) — execution control and repo-changing scope
@@ -313,7 +279,7 @@ Use when multiple valid approaches exist, contracts are unclear, migrations are 
 
 ### precommit
 
-Mandatory before declaring non-trivial work complete. Verify:
+For supervised work, use the mandatory precommit gate. For routine local work, validate the affected paths and evidence; do not turn this list into a second approval. Check what applies:
 
 * git status
 * diff scope
@@ -561,7 +527,7 @@ Every substantial response must contain:
 
 Do not omit uncertainty for aesthetics.
 
-For repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md): TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
+For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
 
 ### M0 supervised contract convergence
 
