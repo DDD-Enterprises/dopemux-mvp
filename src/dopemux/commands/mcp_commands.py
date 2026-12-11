@@ -17,6 +17,7 @@ import importlib.resources
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import stat
@@ -1057,13 +1058,49 @@ CLAUDE_MEMORY_PRINCIPAL = "runner:claude"
 CODEX_MEMORY_PRINCIPAL = "runner:codex"
 
 
-def _memory_bridge_command(server: str, principal: Optional[str]) -> Tuple[str, List[str]]:
+MEMORY_BRIDGE_LAUNCHER_REL = Path("scripts") / "runner" / "dopemux-run.sh"
+_GLOBAL_LAUNCH_TAIL = '--fail-closed -- -m dopemux.mcp.http_stdio_bridge "$@"'
+
+
+def memory_bridge_global_launch(root: Path) -> str:
+    """Launch string of a home-level entry: the dopemux checkout's own launcher.
+
+    A home-level config loads in every project, so the launcher is named by
+    absolute path (``root`` is the dopemux checkout) and ``--root`` tells it which
+    interpreter to use; the working directory stays the project's, so the bridge
+    still finds that project's envrc and identity.
+    """
+    script = shlex.quote(str(Path(root) / MEMORY_BRIDGE_LAUNCHER_REL))
+    return f"exec {script} --root {shlex.quote(str(root))} {_GLOBAL_LAUNCH_TAIL}"
+
+
+def global_launch_root(launch: str) -> Optional[Path]:
+    """The checkout a home-level launch string names, or None when it is not that form."""
+    try:
+        words = shlex.split(launch)
+    except ValueError:
+        return None
+    if len(words) < 4 or words[0] != "exec" or words[2] != "--root":
+        return None
+    if words[4:] != shlex.split(_GLOBAL_LAUNCH_TAIL):
+        return None
+    root = Path(words[3])
+    if Path(words[1]) != root / MEMORY_BRIDGE_LAUNCHER_REL:
+        return None
+    return root
+
+
+def _memory_bridge_command(
+    server: str, principal: Optional[str], *, global_root: Optional[Path] = None
+) -> Tuple[str, List[str]]:
     """`(command, args)` that start the stdio route for one memory server.
 
     `--principal` is left out when `principal` is None: a shared file's entry
     names no runner, and the bridge reads the runner's marker instead.
+    `global_root` (the dopemux checkout) selects the home-level launch string.
     """
-    args = ["-c", MEMORY_BRIDGE_LAUNCH, "dopemux-run", "--server", server]
+    launch = MEMORY_BRIDGE_LAUNCH if global_root is None else memory_bridge_global_launch(global_root)
+    args = ["-c", launch, "dopemux-run", "--server", server]
     if principal is not None:
         args += ["--principal", principal]
     return "sh", args
@@ -1109,7 +1146,6 @@ def _launcher_entry(name: str, description: Optional[str] = None) -> Dict[str, A
 
 
 CLAUDE_MEMORY_ROUTES: Tuple[str, ...] = ("direct", "bridge")
-MEMORY_BRIDGE_LAUNCHER_REL = Path("scripts") / "runner" / "dopemux-run.sh"
 
 
 def _claude_memory_route(catalog: Dict[str, Any]) -> str:
@@ -1982,6 +2018,24 @@ def _changed_names(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[str, ...]:
     return tuple(name for name in new if old.get(name) != new[name])
 
 
+def _global_launch_root() -> Path:
+    """The dopemux checkout a home-level entry launches from; refuses when it has no launcher."""
+    from dopemux.mcp import docker_runtime as dr
+    from dopemux.mcp.fleet_catalog import MCPFleetCatalogError
+
+    try:
+        root = dr.product_root()
+    except FileNotFoundError as exc:
+        raise MCPFleetCatalogError(f"{exc} Nothing was written.") from exc
+    script = root / MEMORY_BRIDGE_LAUNCHER_REL
+    if not script.is_file():
+        raise MCPFleetCatalogError(
+            f"{script} does not exist, so a home-level memory entry could not start; "
+            "point DOPEMUX_MVP_ROOT at a dopemux-mvp checkout. Nothing was written."
+        )
+    return root
+
+
 def write_home_config(
     runner: str,
     repo: Path,
@@ -2007,11 +2061,12 @@ def write_home_config(
     if catalog is None:
         catalog = _load_catalog(repo)
     path = home_config_path(runner, repo, home)
+    global_root = _global_launch_root()
 
     payload: Any
     if runner == "grok":
         existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
-        new_text = runner_configs.merge_grok_config_toml(existing_text, catalog)
+        new_text = runner_configs.merge_grok_config_toml(existing_text, catalog, global_root=global_root)
         old_servers = runner_configs._check_toml(existing_text, "~/.grok/config.toml").get("mcp_servers", {})
         new_servers = tomllib.loads(new_text).get("mcp_servers", {})
         entries = _changed_names(old_servers, new_servers)
@@ -2024,7 +2079,7 @@ def write_home_config(
             if runner == "commandcode"
             else runner_configs.render_copilot_user_config
         )
-        rendered = render(existing, catalog)
+        rendered = render(existing, catalog, global_root=global_root)
         entries = _changed_names((existing or {}).get("mcpServers") or {}, rendered["mcpServers"])
         payload = rendered
         unchanged = existing == rendered

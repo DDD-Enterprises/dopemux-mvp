@@ -370,6 +370,12 @@ Check these before step 10. Nothing here has been run live (`NOT_RUN`).
 - `DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY` is unset, or is the literal `true` or `false`.
 - The runner starts inside the worktree whose `.envrc.dopemux-mcp` step 7 wrote.
 
+Before these checks the bridge prepares its sidecar the way `dopemux mcp launch` does
+(`launcher.bridge_backend`): it starts a stopped or reaped sidecar itself, and it writes an
+attach record so the reaper keeps the sidecar while the bridge runs. The project must have
+run `dopemux mcp init`; a launch refusal such as `LAUNCH_IMAGE_BUILDING` is printed with its
+remedy and no token is read.
+
 A refusal is printed to stderr with one of these codes, answers the runner's first request
 with a JSON-RPC error, and exits nonzero, so the runner shows no memory tools:
 

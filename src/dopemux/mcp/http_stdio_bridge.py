@@ -34,6 +34,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from dopemux.auth import AuthError, get_token
 from dopemux.auth.runners import markers_present
+from dopemux.mcp import launcher
 from dopemux.mcp.bridge_runtime import BridgeRuntimeError, runtime_session
 from dopemux.mcp.envrc import is_secret_like_key, parse_envrc_text, safe_port_int
 
@@ -588,22 +589,27 @@ def resolve_principal(cli_principal: Optional[str], env: Mapping[str, str]) -> s
 
 def _run_streamable(server: str, principal: str, timeout: float) -> int:
     try:
-        discovery = discover_profile(server, Path.cwd())
-        with runtime_session(discovery) as before_exchange:
-            token = get_token(principal)
-            if not token:
-                raise BridgeStartupError(
-                    f"the token for principal {principal} is empty"
+        # The backend is ready (started if it was stopped) before discovery, and
+        # before any token is read; the attach record lasts the whole session.
+        with launcher.bridge_backend(server, cwd=Path.cwd(), env=os.environ):
+            discovery = discover_profile(server, Path.cwd())
+            with runtime_session(discovery) as before_exchange:
+                token = get_token(principal)
+                if not token:
+                    raise BridgeStartupError(
+                        f"the token for principal {principal} is empty"
+                    )
+                client = _StreamableClient(
+                    f"{discovery.base_url}/mcp",
+                    token,
+                    discovery.ids,
+                    timeout,
+                    before_exchange,
                 )
-            client = _StreamableClient(
-                f"{discovery.base_url}/mcp",
-                token,
-                discovery.ids,
-                timeout,
-                before_exchange,
-            )
-            del token
-            return _serve_streamable(client, server, principal)
+                del token
+                return _serve_streamable(client, server, principal)
+    except launcher.LaunchError as exc:
+        return _fail_startup(str(exc))
     except (BridgeStartupError, BridgeRuntimeError) as exc:
         return _fail_startup(str(exc))
     except AuthError as exc:

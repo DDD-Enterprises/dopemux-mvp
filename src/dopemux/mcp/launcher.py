@@ -1023,3 +1023,51 @@ def launch(
         finally:
             if record is not None:
                 detach(record)
+
+
+@contextlib.contextmanager
+def bridge_backend(
+    service: str, *, cwd: Path, env: Optional[Mapping[str, str]] = None
+) -> Iterator[BackendSpec]:
+    """Prepare the sidecar for the authenticating memory bridge, as ``launch`` does.
+
+    Resolves the checkout of ``cwd``, writes this process's attach record (so the
+    reaper keeps the sidecar while the bridge runs), starts a stopped or reaped
+    sidecar through ``ensure_backend`` and yields its backend; the record is
+    removed on exit, also on error. Memory services only (no orchestrator), and no
+    reaper call: the Stop and SessionEnd hooks still reap. Nothing is printed on
+    stdout (it is the MCP channel). A refusal raises ``LaunchError``; an ``OSError``
+    from the attach or a lock becomes ``LaunchError("LAUNCH_IO_ERROR", ...)``.
+    """
+    if env is None:
+        env = os.environ
+    record: Optional[Path] = None
+    with _signals_exit_through_finally():
+        try:
+            try:
+                with contextlib.redirect_stdout(sys.stderr):
+                    # Git top-level only: unlike `mcp launch`, the bridge does not
+                    # require a dopemux-rendered .mcp.json (Codex, Grok and Copilot
+                    # read their own configs; see the bridge runtime tests).
+                    root = _git_toplevel(Path(cwd))
+                    if root is None:
+                        raise LaunchError(
+                            "LAUNCH_ROOT_NOT_GIT",
+                            f"{cwd} is not inside a git work tree; start the session in a checkout",
+                        )
+                    target = build_target(root, service, catalog=_load_catalog(root))
+                    # Same order as launch(): the attach record is written under the
+                    # instance lock, which is released before ensure_backend takes it.
+                    with instance_lock(target.runtime_dir):
+                        record = attach(target.runtime_dir)
+                        _write_instance_marker(target)
+                    backend = ensure_backend(target, wait_s=_wait_seconds(env), env=env)
+            except OSError as exc:
+                raise LaunchError(
+                    "LAUNCH_IO_ERROR",
+                    f"{exc}; retry, and run dopemux mcp doctor if it persists",
+                ) from exc
+            yield backend
+        finally:
+            if record is not None:
+                detach(record)

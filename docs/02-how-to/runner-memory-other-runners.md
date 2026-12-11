@@ -138,6 +138,11 @@ What the writer does (`write_home_config`, `mcp_commands.py`):
   atomically. When nothing would change, it writes nothing.
 - A file it cannot parse stops the command with nothing written.
 - A gate failure stops the write and names the failed checks.
+- A home-level file loads in every project, so its entries run the dopemux checkout's own
+  launcher by absolute path (`dopemux-run.sh --root <checkout>`, found through
+  `DOPEMUX_MVP_ROOT` or the checkout that runs the command). They work in any other project
+  that ran `dopemux mcp init`, and the bridge starts that project's stopped sidecar itself.
+  Without the launcher script in that checkout the writer refuses and writes nothing.
 
 Per runner:
 

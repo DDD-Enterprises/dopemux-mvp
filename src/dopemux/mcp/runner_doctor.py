@@ -230,12 +230,23 @@ def _name(value: str) -> str:
 # ---- entry classification -----------------------------------------------------------
 
 
+def _launch_form(arg: Any) -> Tuple[bool, Optional[Path]]:
+    """`(is a bridge launch string, checkout it names)`; the checkout is set only for the home-level form."""
+    if arg == mcp_commands.MEMORY_BRIDGE_LAUNCH:
+        return True, None
+    if isinstance(arg, str):
+        root = mcp_commands.global_launch_root(arg)
+        if root is not None:
+            return True, root
+    return False, None
+
+
 def _bridge_shape(name: str, entry: Dict[str, Any]) -> Optional[List[str]]:
     """The args list when the entry runs the memory bridge for ``name``, else None."""
     args = entry.get("args")
     if entry.get("command") != "sh" or not isinstance(args, list):
         return None
-    if mcp_commands.MEMORY_BRIDGE_LAUNCH not in args:
+    if not any(_launch_form(arg)[0] for arg in args):
         return None
     for i, arg in enumerate(args[:-1]):
         if arg == "--server" and args[i + 1] == name:
@@ -263,7 +274,12 @@ def _memory_finding(spec: RunnerSpec, name: str, entry: Dict[str, Any], shared: 
         return "SHARED_PRINCIPAL", "a shared file names a principal; only a runner's own file may"
     if not shared and not has_principal:
         return "OWN_FILE_NO_PRINCIPAL", "the runner's own file omits --principal"
-    expected_command, expected_args = runner_configs.memory_bridge_entries(spec.name, shared_file=shared)[name]
+    global_root = next((form[1] for form in map(_launch_form, args) if form[1] is not None), None)
+    if global_root is not None and not (global_root / mcp_commands.MEMORY_BRIDGE_LAUNCHER_REL).is_file():
+        return "DRIFT", "the launcher script the entry names does not exist"
+    expected_command, expected_args = runner_configs.memory_bridge_entries(
+        spec.name, shared_file=shared, global_root=global_root
+    )[name]
     if entry.get("command") != expected_command or args != expected_args:
         return "DRIFT", "entry differs from what the generator renders"
     return "BRIDGE_OK", "entry matches the generator"

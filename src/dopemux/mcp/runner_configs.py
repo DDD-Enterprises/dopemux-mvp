@@ -35,15 +35,18 @@ GROK_MANAGED_END = "# END dopemux-managed mcp_servers"
 _GROK_CONFIG = Path(".grok") / "config.toml"
 
 
-def memory_bridge_entries(runner: str, shared_file: bool = False) -> dict[str, tuple[str, list[str]]]:
+def memory_bridge_entries(
+    runner: str, shared_file: bool = False, *, global_root: Path | None = None
+) -> dict[str, tuple[str, list[str]]]:
     """`{server: (command, args)}` for the memory servers (C18).
 
     ``--principal`` is passed for a runner's own file and never for a shared one.
+    ``global_root`` (the dopemux checkout) renders the home-level launch string.
     Raises ``KeyError`` for a runner with no runner-table entry.
     """
     principal = None if shared_file else RUNNERS[runner].principal
     return {
-        server: mcp_commands._memory_bridge_command(server, principal)
+        server: mcp_commands._memory_bridge_command(server, principal, global_root=global_root)
         for server in mcp_commands.MEMORY_BRIDGE_SERVERS
     }
 
@@ -53,8 +56,8 @@ def _memory_server_names(catalog: dict[str, Any]) -> list[str]:
     return [name for name in mcp_commands.MEMORY_BRIDGE_SERVERS if name in servers]
 
 
-def _grok_region(catalog: dict[str, Any]) -> str:
-    entries = memory_bridge_entries("grok")
+def _grok_region(catalog: dict[str, Any], global_root: Path | None = None) -> str:
+    entries = memory_bridge_entries("grok", global_root=global_root)
     lines = [
         GROK_MANAGED_BEGIN
         + " — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`."
@@ -90,17 +93,20 @@ def _reject_hand_authored_memory_tables(outside_text: str, catalog: dict[str, An
         )
 
 
-def merge_grok_config_toml(existing_text: str, catalog: dict[str, Any]) -> str:
+def merge_grok_config_toml(
+    existing_text: str, catalog: dict[str, Any], *, global_root: Path | None = None
+) -> str:
     """Merge the managed memory `[mcp_servers.*]` region into `.grok/config.toml` text.
 
     Everything outside the markers (other servers, comments, keys) is kept verbatim.
+    ``global_root`` renders the home-level launch string (for ``~/.grok/config.toml``).
     Sets no import switch (C20). Raises ``MCPFleetCatalogError`` for malformed TOML
     or a hand-authored memory table; the caller then writes nothing.
     """
     text = existing_text or ""
     _check_toml(text, ".grok/config.toml")
     newline = _line_terminator(text)
-    region = _grok_region(catalog).replace("\n", newline)
+    region = _grok_region(catalog, global_root).replace("\n", newline)
     span = _locate_marked_region(text, GROK_MANAGED_BEGIN, GROK_MANAGED_END)
     if span is not None:
         start, stop = span
@@ -147,7 +153,9 @@ def commandcode_slug(real_path: Path | str) -> str:
     return text or "root"
 
 
-def render_commandcode_local_scope(existing: dict[str, Any] | None, catalog: dict[str, Any]) -> dict[str, Any]:
+def render_commandcode_local_scope(
+    existing: dict[str, Any] | None, catalog: dict[str, Any], *, global_root: Path | None = None
+) -> dict[str, Any]:
     """Command Code local-scope `mcp.json` content with the memory entries set.
 
     Keys the generator does not own are kept; ``existing`` is not mutated. No repo
@@ -155,7 +163,7 @@ def render_commandcode_local_scope(existing: dict[str, Any] | None, catalog: dic
     """
     rendered: dict[str, Any] = dict(existing or {})
     servers = dict(rendered.get("mcpServers") or {})
-    entries = memory_bridge_entries("commandcode")
+    entries = memory_bridge_entries("commandcode", global_root=global_root)
     for name in _memory_server_names(catalog):
         command, args = entries[name]
         servers[name] = {"command": command, "args": list(args)}
@@ -192,7 +200,9 @@ def validate_runner_config_parity(repo_path: Path, catalog: dict[str, Any]) -> l
     return errors
 
 
-def render_copilot_user_config(existing: dict[str, Any] | None, catalog: dict[str, Any]) -> dict[str, Any]:
+def render_copilot_user_config(
+    existing: dict[str, Any] | None, catalog: dict[str, Any], *, global_root: Path | None = None
+) -> dict[str, Any]:
     """Copilot `~/.copilot/mcp-config.json` content with the memory entries set (plan Task 6, C21).
 
     Owns only the ``conport`` and ``dope-memory`` keys of ``mcpServers``; every other
@@ -202,7 +212,7 @@ def render_copilot_user_config(existing: dict[str, Any] | None, catalog: dict[st
     """
     rendered: dict[str, Any] = dict(existing or {})
     servers = dict(rendered.get("mcpServers") or {})
-    entries = memory_bridge_entries("copilot")
+    entries = memory_bridge_entries("copilot", global_root=global_root)
     for name in _memory_server_names(catalog):
         command, args = entries[name]
         servers[name] = {"command": command, "args": list(args)}

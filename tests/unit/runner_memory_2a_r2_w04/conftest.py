@@ -33,6 +33,14 @@ def protocol_runtime_fixture(monkeypatch):
 
     monkeypatch.setattr(bridge, "runtime_session", fake_runtime)
 
+    # W13 (2B): the bridge starts a stopped sidecar before discovery; these
+    # protocol tests run against an in-process fake, so nothing is started.
+    @contextmanager
+    def no_backend_start(service, *, cwd, env=None):
+        yield None
+
+    monkeypatch.setattr(bridge.launcher, "bridge_backend", no_backend_start)
+
 
 SESSION_ID = "fake-session-1"
 

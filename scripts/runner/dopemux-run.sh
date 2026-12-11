@@ -1,7 +1,12 @@
 #!/bin/sh
 # Start a dopemux Python entry point with this checkout's own interpreter.
 #
-#   dopemux-run.sh --fail-open|--fail-closed -- <python args>
+#   dopemux-run.sh [--root <dir>] --fail-open|--fail-closed -- <python args>
+#
+# --root <dir> names the dopemux checkout whose interpreter and sources are used
+# (a home-level runner config that must work in any project); without it the
+# checkout is the one holding the current directory. The working directory is
+# never changed.
 #
 # Looks for, in order: $ROOT/.venv/bin/python; then the .venv of the main
 # checkout (the one holding the common git dir) with PYTHONPATH=$ROOT/src put
@@ -14,9 +19,16 @@
 # A malformed call exits 64.
 
 usage() {
-    echo "usage: dopemux-run.sh --fail-open|--fail-closed -- <python args>" >&2
+    echo "usage: dopemux-run.sh [--root <dir>] --fail-open|--fail-closed -- <python args>" >&2
     exit 64
 }
+
+root_arg=
+if [ "${1-}" = "--root" ]; then
+    [ "$#" -ge 2 ] && [ -n "$2" ] || usage
+    root_arg=$2
+    shift 2
+fi
 
 case "${1-}" in
     --fail-open) mode=open ;;
@@ -36,8 +48,13 @@ give_up() {
     exit 2
 }
 
-root=$(git rev-parse --show-toplevel 2>/dev/null)
-[ -n "$root" ] || give_up "not inside a git checkout, so no .venv can be found"
+if [ -n "$root_arg" ]; then
+    root=$(git -C "$root_arg" rev-parse --show-toplevel 2>/dev/null)
+    [ -n "$root" ] || give_up "--root $root_arg is not a git checkout, so no .venv can be found"
+else
+    root=$(git rev-parse --show-toplevel 2>/dev/null)
+    [ -n "$root" ] || give_up "not inside a git checkout, so no .venv can be found"
+fi
 
 py="$root/.venv/bin/python"
 if [ -f "$py" ] && [ -x "$py" ]; then
