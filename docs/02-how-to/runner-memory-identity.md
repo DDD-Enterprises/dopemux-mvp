@@ -376,6 +376,12 @@ attach record so the reaper keeps the sidecar while the bridge runs. The project
 run `dopemux mcp init`; a launch refusal such as `LAUNCH_IMAGE_BUILDING` is printed with its
 remedy and no token is read.
 
+Known limitation (issue #1541): the bridge takes each port from `.envrc.dopemux-mcp`. If a
+sidecar was stopped and its old port was taken meanwhile, the start leases a new port that
+the envrc does not show, and the bridge refuses (no token is sent). Run
+`dopemux mcp repair-config --apply` in the checkout, then reconnect the runner; this
+workaround has not been run live (`NOT_RUN`).
+
 A refusal is printed to stderr with one of these codes, answers the runner's first request
 with a JSON-RPC error, and exits nonzero, so the runner shows no memory tools:
 
