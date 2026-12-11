@@ -26,7 +26,11 @@
 #                the generator may honor a row. For codex, `full` rows are released
 #                to the gated in-repo .codex/config.toml write (conport and
 #                dope-memory, through the authenticating stdio route);
-#                `full-sequenced` rows appear in the preview only.
+#                `full-sequenced` rows appear in the preview only. Wave 2B adds the
+#                `grok` and `commandcode` keys (`full` for conport and dope-memory,
+#                `none` for every other server) and makes copilot's conport and
+#                dope-memory rows `full`; there is no `agy` key and opencode's rows
+#                are unchanged.
 #   tools:       pointer into the committed mcp_tool_surfaces.json snapshot
 #                (snapshot_key + schema_version). Tool names live ONLY there.
 #   admin_tools: operator-only tools excluded from workflow docs and non-Claude
@@ -52,6 +56,13 @@ defaults:
     - conport
     - dope-memory
     - task-orchestrator
+
+# How Claude Code reaches the memory servers (conport, dope-memory) in the generated
+# .mcp.json. `direct` renders the `dopemux mcp launch` entries; `bridge` renders the
+# authenticating stdio bridge with no principal (the bridge reads the CLAUDECODE
+# marker), and only where the checkout has scripts/runner/dopemux-run.sh. Read from
+# this file only, never from keychain or server state.
+claude_memory_route: bridge
 
 # Profile-selected tool plane (ADR-DMX-MCPPROF-001). No implicit `all` profile.
 # Profiles are exposure projections; they do not change service authority.
@@ -209,6 +220,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: serena
@@ -232,6 +245,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: dope-context
@@ -275,6 +290,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: gpt-researcher
@@ -300,6 +317,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: pal-stdio
@@ -323,6 +342,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     tools:
       snapshot_key: MCP_DOCKER
@@ -346,8 +367,9 @@ servers:
     description: "Leantime PM-sync bridge (http-sse; GET /sse + POST /messages/; SVC-LEANTIME-BRIDGE). Not an agent surface."
 
   dcp-readonly-facade:
-    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade,
-    # 12 tools — 3 deferred pending the REST→JSON-RPC bridge, DCP-FACADE-DCTX-BRIDGE).
+    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade).
+    # The server registers 6 tools (src/mcp/server.py); its intended consumer is ChatGPT
+    # (ADR-DCP-MCP-RO-0009). It is not wired into any CLI runner's config.
     # planned-active: compose deploy + loopback-bound port land in MCPINT-IMP-FACADE-001;
     # url is added by that packet once a real listener exists.
     scope: singleton
@@ -364,8 +386,10 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
-    description: "DCP read-only facade — cross-plane READ projection for non-attributed agents (12 tools, 3 deferred; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
+    description: "DCP read-only facade — read projection of local repo state and proof bundles (6 registered tools; consumer ChatGPT; not wired to CLI runners; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
 
   # ---------- Host-level externals (managed: false — documented, not managed) ----------
 
@@ -385,6 +409,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     description: "Host-level MCP connector registry (list/search/suggest connectors). Not managed by this repo (PERIPH-MCP-REGISTRY)."
 
@@ -404,6 +430,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     description: "Host-level scheduled-tasks surface; designated scheduler for notifier daily-report + copilot-ingester follow-ups (PERIPH-SCHEDULED-TASKS, tool-placement-map §3)."
 
@@ -423,6 +451,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     tools:
       snapshot_key: context7
@@ -556,7 +586,9 @@ servers:
       codex: full
       opencode: read-plane
       gemini: read-plane
-      copilot: read-plane
+      copilot: full
+      grok: full
+      commandcode: full
       chatgpt: facade
     tools:
       snapshot_key: conport
@@ -590,7 +622,9 @@ servers:
       codex: full
       opencode: read-plane
       gemini: read-plane
-      copilot: read-plane
+      copilot: full
+      grok: full
+      commandcode: full
       chatgpt: facade
     tools:
       snapshot_key: dope-memory
@@ -629,6 +663,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: task-orchestrator

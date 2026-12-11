@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -122,6 +123,14 @@ def runtime_case(tmp_path, monkeypatch):
         return Response({"jsonrpc": "2.0", "id": msg.get("id"), "result": {"ok": True}})
 
     monkeypatch.setattr(urllib.request.OpenerDirector, "open", open_request)
+
+    # W13 (2B): the bridge starts a stopped sidecar before discovery; these tests
+    # check the runtime qualification that follows, so nothing is started here.
+    @contextlib.contextmanager
+    def no_backend_start(service, *, cwd, env=None):
+        yield None
+
+    monkeypatch.setattr(bridge.launcher, "bridge_backend", no_backend_start)
     return SimpleNamespace(
         root=root,
         identity=identity,

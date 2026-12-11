@@ -1,0 +1,30 @@
+{
+  "event": "PostToolUse.edit",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "duration_ms": 0,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_id": "<ID>",
+    "tool_input": {
+      "command": "printf 'done\\n' >> sandbox.txt",
+      "description": "Append done line to sandbox.txt"
+    },
+    "tool_name": "Bash",
+    "tool_response": {
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false,
+      "stderr": "",
+      "stdout": ""
+    },
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

@@ -35,7 +35,6 @@ Generated targets and their parity gates (all gates live in
 | worktree `.mcp.json` (per-worktree defaults) | `render_per_worktree_mcp_json` | `validate_generated_mcp_json_parity` |
 | global singleton fragment (`sync-globals` → `~/.claude.json`) | `render_singleton_mcp_servers` | `validate_decision_required_generated_config_quarantine` |
 | `opencode.jsonc` managed `mcp` block | `render_opencode_jsonc` | `validate_opencode_jsonc_parity` |
-| `mcp-proxy-config.copilot.yaml` (whole file) | `render_copilot_proxy_config` | `validate_copilot_proxy_config_parity` |
 | `.codex/config.toml` managed `mcp_servers` region | `merge_codex_config_toml` | `validate_codex_config_toml_parity` |
 | preview bundle under `--output-dir` (codex/opencode previews, `health/mcp-health-probes.json`, `docs/mcp-fleet.md`) | `generate_fleet_output_files` | reviewed, not committed |
 
@@ -76,8 +75,9 @@ Flow: `dopemux mcp generate` (dry-run default, prints what would be written) →
   (`permission`, `instructions`, …) are preserved. `read-plane` rows render as
   direct config only for read-safe planes (today: reasoning → pal-stdio);
   everything else defers to the facade and is named in a comment.
-- **copilot** — `mcp-proxy-config.copilot.yaml`, fully generated; planned-active
-  servers without a truthful endpoint are listed as deferred, never invented.
+- **copilot** — no tracked file is generated. Copilot reaches the memory servers through
+  its user file `~/.copilot/mcp-config.json` (rendered by `render_copilot_user_config`; the home-file writer is
+  Wave 2B Task 7); the former proxy config was removed.
 
 Exposure changes are catalog `agents:` edits + regeneration — a one-line catalog
 change, not a config edit (ADR-MCPINT-002 invariant).

@@ -1,0 +1,7 @@
+{
+  "case": "claude-SubagentStop",
+  "event": "SubagentStop",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

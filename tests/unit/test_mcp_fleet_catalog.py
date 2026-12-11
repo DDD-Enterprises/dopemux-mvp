@@ -39,7 +39,7 @@ def test_root_catalog_defaults_render_committed_mcp_json():
     catalog = fleet_catalog.load_root_catalog(REPO_ROOT)
     defaults = catalog["defaults"]["per_worktree"]
 
-    expected = fleet_catalog.render_per_worktree_mcp_json(defaults, catalog)
+    expected = fleet_catalog.render_per_worktree_mcp_json(defaults, catalog, repo_root=REPO_ROOT)
     actual = json.loads((REPO_ROOT / ".mcp.json").read_text())
 
     assert actual == expected
@@ -52,7 +52,8 @@ def test_fleet_renderer_matches_existing_mcp_command_renderer():
     assert fleet_catalog.render_per_worktree_mcp_json(
         defaults,
         catalog,
-    ) == mcp_commands._build_local_mcp_json(defaults, catalog)
+        repo_root=REPO_ROOT,
+    ) == mcp_commands._build_local_mcp_json(defaults, catalog, repo_root=REPO_ROOT)
 
 
 def test_singleton_fragment_matches_existing_mcp_command_renderer():
@@ -111,7 +112,6 @@ def test_generate_fleet_output_files_are_deterministic_and_catalog_backed():
         "claude/mcpServers.json",
         "codex/config.toml",
         "opencode/opencode.managed.jsonc",
-        "copilot/mcp-proxy-config.copilot.yaml",
         "health/mcp-health-probes.json",
         "docs/mcp-fleet.md",
     ]
@@ -123,9 +123,6 @@ def test_generate_fleet_output_files_are_deterministic_and_catalog_backed():
         "mcpServers": fleet_catalog.render_singleton_mcp_servers(catalog)
     }
     assert outputs["opencode/opencode.managed.jsonc"] == fleet_catalog.render_opencode_managed_preview(
-        catalog
-    )
-    assert outputs["copilot/mcp-proxy-config.copilot.yaml"] == fleet_catalog.render_copilot_proxy_config(
         catalog
     )
     assert outputs == fleet_catalog.generate_fleet_output_files(catalog)
@@ -418,31 +415,6 @@ def test_opencode_jsonc_merge_rejects_unparseable_input():
 
     with pytest.raises(fleet_catalog.MCPFleetCatalogError, match="not parseable"):
         fleet_catalog.render_opencode_jsonc("{ not json", catalog)
-
-
-def test_copilot_proxy_config_renders_catalog_transports_and_env():
-    catalog = fleet_catalog.load_root_catalog(REPO_ROOT)
-
-    rendered = fleet_catalog.render_copilot_proxy_config(catalog)
-    servers = yaml.safe_load(rendered)["mcpServers"]
-
-    assert servers["conport"] == {
-        "type": "stdio",
-        "command": "${DOPEMUX_BIN:-dopemux}",
-        "args": ["mcp", "launch", "conport"],
-    }
-    assert servers["dope-context"]["type"] == "http"
-    assert servers["pal-stdio"] == {
-        "type": "http",
-        "url": "http://localhost:3003/mcp",
-    }
-    assert servers["gpt-researcher"] == {
-        "type": "http",
-        "url": "http://localhost:3009/mcp",
-    }
-    assert "dcp-readonly-facade" not in servers
-    assert "dcp-readonly-facade" in rendered  # named in the deferred header comment
-    assert "MCPINT-IMP-FACADE-001" in rendered
 
 
 def test_codex_merge_appends_managed_region_preserving_existing_keys():

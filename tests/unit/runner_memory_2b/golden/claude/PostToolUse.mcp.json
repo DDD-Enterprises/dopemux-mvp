@@ -1,0 +1,7 @@
+{
+  "case": "claude-PostToolUse.mcp",
+  "event": "PostToolUse",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

@@ -1,0 +1,7 @@
+{
+  "case": "codex-PostToolUse.edit",
+  "event": "PostToolUse",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": ""
+}

@@ -1,0 +1,45 @@
+{
+  "event": "PostToolUse",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "durationMs": 0,
+    "duration_ms": 0,
+    "hookEventName": "post_tool_use",
+    "hook_event_name": "PostToolUse",
+    "isBackgrounded": false,
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "timestamp": "<TIMESTAMP>",
+    "toolInput": {
+      "limit": 5,
+      "query": "w0-probe probe_ping"
+    },
+    "toolInputTruncated": false,
+    "toolName": "search_tool",
+    "toolResult": {
+      "content": "<TEXT len=416>",
+      "result_count": 1,
+      "type": "SearchTool"
+    },
+    "toolResultTruncated": false,
+    "toolUseId": "<ID>",
+    "tool_input": {
+      "limit": 5,
+      "query": "w0-probe probe_ping"
+    },
+    "tool_name": "search_tool",
+    "tool_response": {
+      "content": "<TEXT len=416>",
+      "result_count": 1,
+      "type": "SearchTool"
+    },
+    "tool_use_id": "<ID>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

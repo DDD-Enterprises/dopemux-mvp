@@ -1,0 +1,7 @@
+{
+  "case": "claude-PreToolUse.edit_red_lane",
+  "event": "PreToolUse",
+  "exit_code": 2,
+  "runner": "claude",
+  "stdout": "{\"systemMessage\": \"\\ud83d\\udeab `services/task-orchestrator/x.py` is protected by red lane DCP-RED-MERGE-SEAM-0001 (merge-seam, execute=True). Edits are hard-blocked. If this change is genuinely required, the seam must be lifted via its own ADR + task packet \\u2014 not an inline edit. See docs/03-reference/dcp/README.md.\", \"hookSpecificOutput\": {\"permissionDecision\": \"deny\", \"decision\": \"block\"}}"
+}

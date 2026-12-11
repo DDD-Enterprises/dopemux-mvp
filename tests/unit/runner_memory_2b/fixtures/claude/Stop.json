@@ -1,0 +1,20 @@
+{
+  "event": "Stop",
+  "hook_decision": null,
+  "payload": {
+    "background_tasks": [],
+    "cwd": "<PROJECT>",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "Stop",
+    "last_assistant_message": "Ping returned pong, and \"done\" was appended to both sandbox.txt and blocked.txt. The blocked.txt write was not refused.",
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_crons": [],
+    "session_id": "<ID>",
+    "stop_hook_active": false,
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

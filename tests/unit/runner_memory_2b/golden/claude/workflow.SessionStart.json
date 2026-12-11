@@ -1,0 +1,7 @@
+{
+  "case": "claude-workflow.SessionStart",
+  "event": "SessionStart",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": "{\"systemMessage\": \"Dopemux workflow mode: internal\", \"hookSpecificOutput\": {\"additionalContext\": \"HEALTH-LINE\\n\\nORCH-CONTEXT\\n\\nDopemux workflow wf-golden is active.\\nPhase: brief\\nMode: internal\\nPM authority: local-mirror (reachable=False)\\nTask: \\u2501\\u2501\\u2501\\u25c6 \\u00d8 \\u25c6\\u2501\\u2501\\u2501 [todo]\\nBrief: <PROJECT>/.dopemux/workflows/<STAMP>-project/brief.md\\nExplain your next move before acting.\\nKeep changes evidence-first, anti-slop, and checkpoint-driven.\\n\\nUNTRACKED-LINE\", \"hookEventName\": \"SessionStart\"}}"
+}

@@ -1,0 +1,7 @@
+{
+  "case": "codex-PreToolUse.apply_patch_red_lane",
+  "event": "PreToolUse",
+  "exit_code": 2,
+  "runner": "codex",
+  "stdout": ""
+}

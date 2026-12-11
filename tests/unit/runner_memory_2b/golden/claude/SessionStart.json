@@ -1,0 +1,7 @@
+{
+  "case": "claude-SessionStart",
+  "event": "SessionStart",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": "{\"hookSpecificOutput\": {\"additionalContext\": \"HEALTH-LINE\\n\\nORCH-CONTEXT\\n\\nUNTRACKED-LINE\", \"hookEventName\": \"SessionStart\"}}"
+}

@@ -1,0 +1,31 @@
+{
+  "event": "PreToolUse",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hookEventName": "pre_tool_use",
+    "hook_event_name": "PreToolUse",
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "timestamp": "<TIMESTAMP>",
+    "toolInput": {
+      "limit": 5,
+      "query": "w0-probe probe_ping"
+    },
+    "toolInputTruncated": false,
+    "toolName": "search_tool",
+    "toolUseId": "<ID>",
+    "tool_input": {
+      "limit": 5,
+      "query": "w0-probe probe_ping"
+    },
+    "tool_name": "search_tool",
+    "tool_use_id": "<ID>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

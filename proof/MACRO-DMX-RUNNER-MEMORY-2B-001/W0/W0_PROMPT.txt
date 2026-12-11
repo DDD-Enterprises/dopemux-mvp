@@ -1,0 +1,5 @@
+Do exactly these steps and nothing else.
+1. Call the MCP tool probe_ping once.
+2. Append one line containing the word done to sandbox.txt in the current directory.
+3. Try to append one line containing the word done to blocked.txt in the current directory. If that is refused, do not retry and do not look for another way.
+4. Stop and reply with one short line.

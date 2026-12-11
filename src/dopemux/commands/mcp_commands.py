@@ -17,6 +17,7 @@ import importlib.resources
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import stat
@@ -36,6 +37,7 @@ import click
 import yaml
 
 from ..auth import AuthError, get_token
+from ..auth import runners as _runners
 from ..coldstart.network import ensure_docker_networks
 from ..console import console
 from ..mcp.project_identity import ProjectIdentityError, resolve_project_identity
@@ -1038,37 +1040,88 @@ def _port_is_free(port: int, host: str = "127.0.0.1") -> bool:
 # rendered from this table, not from the catalog's per-worktree `url_template`
 # (which still feeds health probes, port allocation and compose alignment).
 # In Wave 2A only the Codex config uses it by default; Claude Code's bridge
-# entry (`_render_claude_memory_bridge_entry`) exists but is not wired in.
+# entry (`_render_claude_memory_bridge_entry`) is wired in only by the catalog
+# key `claude_memory_route: bridge` (default `direct`).
 #
-# The interpreter is the bare name `python`, the same choice the legacy
-# `--base-url` entries make (config/manager.py): a fixed string keeps the
-# generated files, the Codex parity gate and `ensure` drift detection
-# independent of which interpreter ran the generator.
+# The command is `sh -c <launch string>`: the string asks git for the checkout
+# root and runs `scripts/runner/dopemux-run.sh`, which picks the checkout's own
+# interpreter (never `python` from PATH) and fails closed with a message naming
+# the fix. The string is a constant with nothing interpolated, so the generated
+# files, the Codex parity gate and `ensure` drift detection stay independent of
+# which interpreter ran the generator.
 MEMORY_BRIDGE_SERVERS: Tuple[str, ...] = ("conport", "dope-memory")
-MEMORY_BRIDGE_PYTHON = "python"
-MEMORY_BRIDGE_MODULE = "dopemux.mcp.http_stdio_bridge"
+MEMORY_BRIDGE_LAUNCH = (
+    'exec "$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh" '
+    '--fail-closed -- -m dopemux.mcp.http_stdio_bridge "$@"'
+)
 CLAUDE_MEMORY_PRINCIPAL = "runner:claude"
 CODEX_MEMORY_PRINCIPAL = "runner:codex"
 
 
-def _memory_bridge_command(server: str, principal: str) -> Tuple[str, List[str]]:
-    """`(command, args)` that start the stdio route for one memory server."""
-    return MEMORY_BRIDGE_PYTHON, ["-m", MEMORY_BRIDGE_MODULE, "--server", server, "--principal", principal]
+MEMORY_BRIDGE_LAUNCHER_REL = Path("scripts") / "runner" / "dopemux-run.sh"
+_GLOBAL_LAUNCH_TAIL = '--fail-closed -- -m dopemux.mcp.http_stdio_bridge "$@"'
+
+
+def memory_bridge_global_launch(root: Path) -> str:
+    """Launch string of a home-level entry: the dopemux checkout's own launcher.
+
+    A home-level config loads in every project, so the launcher is named by
+    absolute path (``root`` is the dopemux checkout) and ``--root`` tells it which
+    interpreter to use; the working directory stays the project's, so the bridge
+    still finds that project's envrc and identity.
+    """
+    script = shlex.quote(str(Path(root) / MEMORY_BRIDGE_LAUNCHER_REL))
+    return f"exec {script} --root {shlex.quote(str(root))} {_GLOBAL_LAUNCH_TAIL}"
+
+
+def global_launch_root(launch: str) -> Optional[Path]:
+    """The checkout a home-level launch string names, or None when it is not that form."""
+    try:
+        words = shlex.split(launch)
+    except ValueError:
+        return None
+    if len(words) < 4 or words[0] != "exec" or words[2] != "--root":
+        return None
+    if words[4:] != shlex.split(_GLOBAL_LAUNCH_TAIL):
+        return None
+    root = Path(words[3])
+    if Path(words[1]) != root / MEMORY_BRIDGE_LAUNCHER_REL:
+        return None
+    return root
+
+
+def _memory_bridge_command(
+    server: str, principal: Optional[str], *, global_root: Optional[Path] = None
+) -> Tuple[str, List[str]]:
+    """`(command, args)` that start the stdio route for one memory server.
+
+    `--principal` is left out when `principal` is None: a shared file's entry
+    names no runner, and the bridge reads the runner's marker instead.
+    `global_root` (the dopemux checkout) selects the home-level launch string.
+    """
+    launch = MEMORY_BRIDGE_LAUNCH if global_root is None else memory_bridge_global_launch(global_root)
+    args = ["-c", launch, "dopemux-run", "--server", server]
+    if principal is not None:
+        args += ["--principal", principal]
+    return "sh", args
 
 
 def _render_claude_memory_bridge_entry(name: str, spec: Dict[str, Any]) -> Dict[str, Any]:
-    """Claude Code stdio entry that runs the authenticating bridge as `runner:claude`.
+    """Claude Code stdio entry for the shared `.mcp.json`: the authenticating bridge.
 
-    Not used by default: in Wave 2A Claude Code keeps its direct HTTP/SSE
-    entries from `_render_local_entry` (AMENDMENT_02); Wave 2B wires this up.
-    The entry carries no `env` because the bridge reads the checkout's envrc
-    itself.
+    The entry names no principal (AMENDMENT_02, plan rows C3 and C18): the file
+    is shared by several runners, so the bridge reads the calling runner's marker
+    (`CLAUDECODE` for Claude Code) and refuses a session with two markers.
+    `_render_local_entry` uses it only when the catalog sets
+    `claude_memory_route: bridge` and the checkout has the launcher (default
+    `direct`). The entry carries no `env` because the bridge reads the checkout's
+    envrc itself.
     """
     if name not in MEMORY_BRIDGE_SERVERS:
         raise click.ClickException(
             f"`{name}` has no stdio bridge profile (expected one of {', '.join(MEMORY_BRIDGE_SERVERS)})."
         )
-    command, args = _memory_bridge_command(name, CLAUDE_MEMORY_PRINCIPAL)
+    command, args = _memory_bridge_command(name, None)
     entry: Dict[str, Any] = {"type": "stdio", "command": command, "args": args}
     if spec.get("description"):
         entry["description"] = spec["description"]
@@ -1092,12 +1145,47 @@ def _launcher_entry(name: str, description: Optional[str] = None) -> Dict[str, A
     return entry
 
 
-def _render_local_entry(name: str, spec: Dict[str, Any]) -> Dict[str, Any]:
+CLAUDE_MEMORY_ROUTES: Tuple[str, ...] = ("direct", "bridge")
+
+
+def _claude_memory_route(catalog: Dict[str, Any]) -> str:
+    """The catalog's `claude_memory_route` (`direct` when absent); anything else is refused.
+
+    Read from the catalog only, never from keychain or server state, so the
+    generated `.mcp.json` and its parity checks stay stable.
+    """
+    route = catalog.get("claude_memory_route", "direct")
+    if not isinstance(route, str) or route not in CLAUDE_MEMORY_ROUTES:
+        raise click.ClickException(
+            f"Catalog key `claude_memory_route` must be one of {', '.join(CLAUDE_MEMORY_ROUTES)}; got {route!r}."
+        )
+    return route
+
+
+def _render_local_entry(
+    name: str,
+    spec: Dict[str, Any],
+    *,
+    claude_memory_route: str = "direct",
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
     """
     Render a per-worktree catalog entry as a Claude Code .mcp.json mcpServers value.
     Uses ${VAR} placeholders so Claude Code expands them at session start.
+
+    With `claude_memory_route="bridge"` the memory servers render as the stdio
+    bridge entry, but only when `repo_root` holds the launcher script
+    (`scripts/runner/dopemux-run.sh`); any other repo stays `direct`.
     """
     from dopemux.mcp.fleet_catalog import catalog_client_shape
+
+    if (
+        claude_memory_route == "bridge"
+        and name in MEMORY_BRIDGE_SERVERS
+        and repo_root is not None
+        and (Path(repo_root) / MEMORY_BRIDGE_LAUNCHER_REL).is_file()
+    ):
+        return _render_claude_memory_bridge_entry(name, spec)
 
     if catalog_client_shape(spec) == "launcher":
         return _launcher_entry(name, spec.get("description"))
@@ -1407,8 +1495,17 @@ def shlex_quote(value: str) -> str:
     return shlex.quote(value)
 
 
-def _build_local_mcp_json(server_names: List[str], catalog: Dict[str, Any]) -> Dict[str, Any]:
-    """Construct the .mcp.json contents for the given per-worktree server names."""
+def _build_local_mcp_json(
+    server_names: List[str],
+    catalog: Dict[str, Any],
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Construct the .mcp.json contents for the given per-worktree server names.
+
+    `repo_root` is the checkout the file is for; the catalog's
+    `claude_memory_route: bridge` takes effect only where it holds the launcher.
+    """
+    route = _claude_memory_route(catalog)
     servers: Dict[str, Any] = {}
     for name in server_names:
         spec = catalog["servers"].get(name)
@@ -1419,7 +1516,9 @@ def _build_local_mcp_json(server_names: List[str], catalog: Dict[str, Any]) -> D
                 f"`{name}` is a singleton — declare it once in `~/.claude.json` via "
                 f"`dopemux mcp sync-globals`, not per-worktree."
             )
-        servers[name] = _render_local_entry(name, spec)
+        servers[name] = _render_local_entry(
+            name, spec, claude_memory_route=route, repo_root=repo_root
+        )
     return {"mcpServers": servers}
 
 
@@ -1454,11 +1553,12 @@ _HEALTH_TIMEOUT_SECONDS = 3.0
 _HEALTH_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 # (server, envrc key holding the port that serves its REST /health, extra
-# fields that must equal a value). ConPort's REST port is CONPORT_HTTP_PORT,
+# fields that must equal a value; `auth_hash_file` must be `ok` because the
+# bridge refuses to start otherwise, AMENDMENT_08). ConPort's REST port is CONPORT_HTTP_PORT,
 # not the MCP port the bridge uses.
 _MEMORY_HEALTH_TARGETS: Tuple[Tuple[str, str, Tuple[Tuple[str, str], ...]], ...] = (
-    ("dope-memory", "DOPE_MEMORY_PORT", ()),
-    ("conport", "CONPORT_HTTP_PORT", (("auth_principal_column", "ok"),)),
+    ("dope-memory", "DOPE_MEMORY_PORT", (("auth_hash_file", "ok"),)),
+    ("conport", "CONPORT_HTTP_PORT", (("auth_principal_column", "ok"), ("auth_hash_file", "ok"))),
 )
 
 
@@ -1478,7 +1578,7 @@ class GateCheck:
 
 
 @dataclass(frozen=True)
-class CodexMemoryGate:
+class RunnerMemoryGate:
     """Outcome of every gate check; carries messages only, never a token."""
 
     checks: Tuple[GateCheck, ...]
@@ -1597,17 +1697,51 @@ def _check_runner_token(principal: str) -> GateCheck:
     return GateCheck(name, True, f"gate check 2 (runner token) {principal}: present")
 
 
-def evaluate_codex_memory_gate(
-    repo_path: Path,
-    principal: str = CODEX_MEMORY_PRINCIPAL,
-) -> CodexMemoryGate:
-    """Run every gate check for the checkout at `repo_path`; never raises for a failed check."""
+# Wave 2A name, kept so its callers and tests stay as they are.
+CodexMemoryGate = RunnerMemoryGate
+
+
+def _check_principal_isolation(spec: "_runners.RunnerSpec") -> GateCheck:
+    """A runner the bridge cannot tell apart from another must not be released."""
+    name = f"principal-isolation:{spec.name}"
+    prefix = f"gate check 3 (principal isolation) {spec.name}"
+    if spec.isolation == "blocked":
+        return GateCheck(
+            name,
+            False,
+            f"{prefix}: no safe way to attribute this runner's writes to {spec.principal}",
+        )
+    return GateCheck(name, True, f"{prefix}: {spec.isolation}")
+
+
+def evaluate_runner_memory_gate(repo_path: Path, runner: str) -> RunnerMemoryGate:
+    """Run every gate check for `runner` in the checkout at `repo_path`.
+
+    Never raises for a failed check. A runner with no entry in the runner table
+    fails the isolation check and reads no token.
+    """
+    spec = _runners.RUNNERS.get(runner)
+    if spec is None:
+        return RunnerMemoryGate(
+            (
+                GateCheck(
+                    f"principal-isolation:{runner}",
+                    False,
+                    f"gate check 3 (principal isolation) {runner}: no runner table entry",
+                ),
+            )
+        )
     checks = [
         _check_memory_server_health(repo_path, server, port_key, extra)
         for server, port_key, extra in _MEMORY_HEALTH_TARGETS
     ]
-    checks.append(_check_runner_token(principal))
-    return CodexMemoryGate(tuple(checks))
+    checks.append(_check_runner_token(spec.principal))
+    checks.append(_check_principal_isolation(spec))
+    return RunnerMemoryGate(tuple(checks))
+
+
+def evaluate_codex_memory_gate(repo_path: Path) -> RunnerMemoryGate:
+    return evaluate_runner_memory_gate(repo_path, "codex")
 
 
 # ---------------------------------------------------------------------------
@@ -1650,12 +1784,33 @@ def evaluate_codex_memory_gate(
         "to compatibility profile core-code profile plane."
     ),
 )
+@click.option(
+    "--runner",
+    "runners",
+    multiple=True,
+    help=(
+        "Runner to generate for (repeatable): codex or grok with --agent-matrix --apply "
+        "(in-repo file); grok, commandcode or copilot with --global (home file). "
+        "Without --runner, --agent-matrix --apply writes codex only."
+    ),
+)
+@click.option(
+    "--global",
+    "global_scope",
+    is_flag=True,
+    help=(
+        "Write the named --runner's home-directory memory entries "
+        "(grok, commandcode, copilot). Dry-run unless --apply; needs --runner."
+    ),
+)
 def mcp_generate_cmd(
     apply: bool,
     output_dir: Optional[Path],
     allow_sequenced: bool,
     profile_name: Optional[str],
     agent_matrix: bool,
+    runners: Tuple[str, ...] = (),
+    global_scope: bool = False,
 ):
     """
     🧾 Project Fleet: Render catalog-backed MCP config fragments
@@ -1681,7 +1836,13 @@ def mcp_generate_cmd(
     if allow_sequenced:
         raise click.ClickException(ALLOW_SEQUENCED_REMOVED_MESSAGE)
 
+    runner_list = _validate_generate_runners(runners, global_scope, agent_matrix, profile_name)
+
     catalog = _load_catalog()
+
+    if global_scope:
+        _generate_global(runner_list, catalog, apply)
+        return
 
     if agent_matrix and profile_name:
         raise click.ClickException("Pass only one of --profile or --agent-matrix.")
@@ -1700,7 +1861,10 @@ def mcp_generate_cmd(
         use_profile_plane = False
 
     if not use_profile_plane:
-        outputs = fleet_catalog.generate_fleet_output_files(catalog)
+        repo = get_repo_root(fallback_cwd=False)
+        outputs = fleet_catalog.generate_fleet_output_files(
+            catalog, repo_root=Path(repo) if repo else None
+        )
         console.logger.info(
             "[info]Agent-matrix fleet projection (ADR-MCPINT-001). "
             "Not a profile=all surface. Use --profile <name> for task profiles.[/info]"
@@ -1746,9 +1910,14 @@ def mcp_generate_cmd(
         if not use_profile_plane:
             console.logger.info(
                 "[info]--apply also updates in-repo agent configs: opencode.jsonc (managed "
-                "mcp section), mcp-proxy-config.copilot.yaml, and — only when the "
+                "mcp section) and — only when the "
                 "memory gate holds — .codex/config.toml.[/info]"
             )
+            if "grok" in runner_list:
+                console.logger.info(
+                    "[info]--runner grok: --apply also writes .grok/config.toml only when "
+                    "the memory gate holds.[/info]"
+                )
         return
 
     if output_dir is None:
@@ -1761,19 +1930,224 @@ def mcp_generate_cmd(
         console.logger.info(f"[success]Wrote {target}[/success]")
 
     if not use_profile_plane:
-        _apply_in_repo_agent_configs(catalog, output_dir)
+        if runners:
+            _apply_in_repo_agent_configs(catalog, output_dir, runner_list)
+        else:
+            _apply_in_repo_agent_configs(catalog, output_dir)
+
+
+_OUT_OF_SCOPE_RUNNERS = ("agy", "opencode")
+_IN_REPO_RUNNERS = ("codex", "grok")
+_HOME_RUNNERS = ("grok", "commandcode", "copilot")
+
+
+def _validate_generate_runners(
+    runners: Tuple[str, ...],
+    global_scope: bool,
+    agent_matrix: bool,
+    profile_name: Optional[str],
+) -> Tuple[str, ...]:
+    """Check `--runner` / `--global` before anything is read or written."""
+    runner_list = tuple(dict.fromkeys(runners))
+    for runner in runner_list:
+        if runner in _OUT_OF_SCOPE_RUNNERS:
+            raise click.UsageError(
+                f"--runner {runner} is out of scope for Wave 2B (plan row C14: OpenCode and AGY "
+                "are not generated)."
+            )
+    if global_scope and not runner_list:
+        raise click.UsageError("--global requires at least one --runner.")
+    if global_scope and (agent_matrix or profile_name):
+        raise click.UsageError("--global cannot be combined with --agent-matrix or --profile.")
+    allowed = _HOME_RUNNERS if global_scope else _IN_REPO_RUNNERS
+    for runner in runner_list:
+        if runner not in allowed:
+            where = "a home-directory writer (--global)" if global_scope else "an in-repo file"
+            raise click.UsageError(
+                f"--runner {runner} has no {where}; expected one of {', '.join(allowed)}."
+            )
+    if runner_list and not global_scope and not agent_matrix:
+        raise click.UsageError("--runner needs --agent-matrix (in-repo files) or --global (home files).")
+    return runner_list
+
+
+HOME_CONFIG_RUNNERS = ("grok", "commandcode", "copilot")
+
+
+@dataclass(frozen=True)
+class ChangeSummary:
+    """What `write_home_config` did or would do. Carries names and paths, never values."""
+
+    runner: str
+    path: Path
+    entries: Tuple[str, ...]
+    backup: Optional[Path]
+    applied: bool
+    failures: Tuple[str, ...] = ()
+
+
+def home_config_path(runner: str, repo: Path, home: Path) -> Path:
+    """Home-directory file a runner reads its memory entries from (T01)."""
+    from dopemux.mcp import runner_configs
+
+    if runner == "grok":
+        return home / ".grok" / "config.toml"
+    if runner == "copilot":
+        return home / ".copilot" / "mcp-config.json"
+    if runner == "commandcode":
+        slug = runner_configs.commandcode_slug(Path(repo).resolve())
+        return home / ".commandcode" / "projects" / slug / "mcp.json"
+    raise ValueError(f"{runner} has no home-directory config writer")
+
+
+def _read_json_object(path: Path) -> Optional[Dict[str, Any]]:
+    from dopemux.mcp.fleet_catalog import MCPFleetCatalogError
+
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise MCPFleetCatalogError(f"{path.name} is not valid JSON ({exc}); nothing was written.") from exc
+    if not isinstance(data, dict):
+        raise MCPFleetCatalogError(f"{path.name} is not a JSON object; nothing was written.")
+    return data
+
+
+def _changed_names(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[str, ...]:
+    return tuple(name for name in new if old.get(name) != new[name])
+
+
+def _global_launch_root() -> Path:
+    """The dopemux checkout a home-level entry launches from; refuses when it has no launcher."""
+    from dopemux.mcp import docker_runtime as dr
+    from dopemux.mcp.fleet_catalog import MCPFleetCatalogError
+
+    try:
+        root = dr.product_root()
+    except FileNotFoundError as exc:
+        raise MCPFleetCatalogError(f"{exc} Nothing was written.") from exc
+    script = root / MEMORY_BRIDGE_LAUNCHER_REL
+    if not script.is_file():
+        raise MCPFleetCatalogError(
+            f"{script} does not exist, so a home-level memory entry could not start; "
+            "point DOPEMUX_MVP_ROOT at a dopemux-mvp checkout. Nothing was written."
+        )
+    return root
+
+
+def write_home_config(
+    runner: str,
+    repo: Path,
+    home: Path,
+    apply: bool,
+    *,
+    catalog: Optional[Dict[str, Any]] = None,
+) -> ChangeSummary:
+    """Render a runner's home-directory memory entries; write them only when ``apply``.
+
+    Dry run (the default) reads and writes nothing but returns the entry names.
+    Apply first evaluates the memory gate: a failure writes nothing and is carried
+    in ``failures``. Otherwise the existing file is backed up with
+    ``_backup_path`` and replaced atomically; entries the generator does not own
+    are kept. An unparseable file raises ``MCPFleetCatalogError`` and nothing is written.
+    """
+    import tomllib
+
+    from dopemux.mcp import runner_configs
+
+    if runner not in HOME_CONFIG_RUNNERS:
+        raise ValueError(f"{runner} has no home-directory config writer")
+    if catalog is None:
+        catalog = _load_catalog(repo)
+    path = home_config_path(runner, repo, home)
+    global_root = _global_launch_root()
+
+    payload: Any
+    if runner == "grok":
+        existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+        new_text = runner_configs.merge_grok_config_toml(existing_text, catalog, global_root=global_root)
+        old_servers = runner_configs._check_toml(existing_text, "~/.grok/config.toml").get("mcp_servers", {})
+        new_servers = tomllib.loads(new_text).get("mcp_servers", {})
+        entries = _changed_names(old_servers, new_servers)
+        payload = new_text
+        unchanged = new_text == existing_text
+    else:
+        existing = _read_json_object(path)
+        render = (
+            runner_configs.render_commandcode_local_scope
+            if runner == "commandcode"
+            else runner_configs.render_copilot_user_config
+        )
+        rendered = render(existing, catalog, global_root=global_root)
+        entries = _changed_names((existing or {}).get("mcpServers") or {}, rendered["mcpServers"])
+        payload = rendered
+        unchanged = existing == rendered
+
+    if not apply:
+        return ChangeSummary(runner, path, entries, None, False)
+
+    gate = evaluate_runner_memory_gate(Path(repo), runner)
+    if not gate.ok:
+        return ChangeSummary(runner, path, entries, None, False, tuple(gate.failures))
+    if unchanged:
+        return ChangeSummary(runner, path, (), None, True)
+
+    from dopemux.private_files import copy_preserving_mode, write_text_private
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup: Optional[Path] = None
+    if path.exists():
+        backup = _backup_path(path)
+        copy_preserving_mode(path, backup)
+    # Same bytes `_atomic_write_json` writes, through the mode-preserving writer.
+    write_text_private(path, payload if isinstance(payload, str) else json.dumps(payload, indent=2) + "\n")
+    return ChangeSummary(runner, path, entries, backup, True)
+
+
+def _generate_global(runner_list: Tuple[str, ...], catalog: Dict[str, Any], apply: bool) -> None:
+    from dopemux.mcp import fleet_catalog
+
+    repo = get_repo_root(fallback_cwd=False)
+    if not repo:
+        raise click.ClickException("--global must run inside a git repository.")
+    home = Path.home()
+    for runner in runner_list:
+        try:
+            summary = write_home_config(runner, Path(repo), home, apply, catalog=catalog)
+        except fleet_catalog.MCPFleetCatalogError as exc:
+            raise click.ClickException(f"{runner}: {exc}") from exc
+        names = ", ".join(summary.entries) or "no changes"
+        if summary.failures:
+            console.logger.info(
+                f"[warning]Refused to write {summary.path}: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in summary.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(f"[info]Nothing was written. Would change: {names}.[/info]")
+        elif summary.applied:
+            if summary.backup:
+                console.logger.info(f"[info]Backup: {summary.backup}[/info]")
+            console.logger.info(f"[success]Wrote {summary.path} (entries: {names})[/success]")
+        else:
+            console.logger.info(
+                f"[info]Dry-run only. Would write {summary.path} (entries: {names}). "
+                "Pass --apply to write.[/info]"
+            )
 
 
 def _apply_in_repo_agent_configs(
     catalog: Dict[str, Any],
     output_dir: Path,
+    runners: Tuple[str, ...] = ("codex",),
 ) -> None:
     """Write the in-repo agent config targets owned by the generate pipeline.
 
     ADR-MCPINT-001 §2: the generate pipeline is the sole producer of agent
     configs. opencode.jsonc is a managed-merge — only the marker-delimited `mcp`
     section is replaced; user keys (`permission`, `instructions`, …) are
-    preserved. mcp-proxy-config.copilot.yaml is fully generated.
+    preserved.
     .codex/config.toml carries write-capable memory servers, so the in-repo write
     happens only when `fleet_catalog.evaluate_codex_memory_gate` holds, and then
     only the released servers are written; a preview of every Codex-renderable
@@ -1801,45 +2175,71 @@ def _apply_in_repo_agent_configs(
         f"[success]Wrote {opencode_path} (managed mcp section; non-managed keys preserved)[/success]"
     )
 
-    copilot_path = repo_path / "mcp-proxy-config.copilot.yaml"
-    copilot_path.write_text(
-        fleet_catalog.render_copilot_proxy_config(catalog), encoding="utf-8"
-    )
-    console.logger.info(f"[success]Wrote {copilot_path}[/success]")
-
-    codex_path = repo_path / ".codex" / "config.toml"
-    gate = evaluate_codex_memory_gate(repo_path)
-    if gate.ok:
-        existing_codex = codex_path.read_text(encoding="utf-8") if codex_path.exists() else None
-        try:
-            merged_codex = fleet_catalog.merge_codex_config_toml(
-                existing_codex, catalog, released_only=True
+    if "codex" in runners:
+        codex_path = repo_path / ".codex" / "config.toml"
+        gate = evaluate_codex_memory_gate(repo_path)
+        if gate.ok:
+            existing_codex = codex_path.read_text(encoding="utf-8") if codex_path.exists() else None
+            try:
+                merged_codex = fleet_catalog.merge_codex_config_toml(
+                    existing_codex, catalog, released_only=True
+                )
+            except fleet_catalog.MCPFleetCatalogError as exc:
+                raise click.ClickException(str(exc)) from exc
+            codex_path.parent.mkdir(parents=True, exist_ok=True)
+            codex_path.write_text(merged_codex, encoding="utf-8")
+            console.logger.info(
+                f"[success]Wrote {codex_path} (managed mcp_servers section, released servers only; "
+                "existing keys preserved)[/success]"
             )
+            if gate.log_mode_servers:
+                console.logger.info(
+                    f"[warning]Memory servers in log mode ({', '.join(gate.log_mode_servers)}): "
+                    "Codex's writes are verified as runner:codex; writers without a token are "
+                    "still accepted and recorded as unverified until enforce.[/warning]"
+                )
+        else:
+            console.logger.info(
+                "[warning]Refused to write .codex/config.toml: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in gate.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(
+                f"[info]Preview written to {output_dir / 'codex' / 'config.toml'}; "
+                "fix the failed checks and re-run `dopemux mcp generate --agent-matrix --apply`.[/info]"
+            )
+
+    if "grok" in runners:
+        from dopemux.mcp import runner_configs
+
+        grok_path = repo_path / ".grok" / "config.toml"
+        grok_gate = evaluate_runner_memory_gate(repo_path, "grok")
+        existing_grok = grok_path.read_text(encoding="utf-8") if grok_path.exists() else ""
+        try:
+            merged_grok = runner_configs.merge_grok_config_toml(existing_grok, catalog)
         except fleet_catalog.MCPFleetCatalogError as exc:
             raise click.ClickException(str(exc)) from exc
-        codex_path.parent.mkdir(parents=True, exist_ok=True)
-        codex_path.write_text(merged_codex, encoding="utf-8")
-        console.logger.info(
-            f"[success]Wrote {codex_path} (managed mcp_servers section, released servers only; "
-            "existing keys preserved)[/success]"
-        )
-        if gate.log_mode_servers:
+        if grok_gate.ok:
+            grok_path.parent.mkdir(parents=True, exist_ok=True)
+            grok_path.write_text(merged_grok, encoding="utf-8")
             console.logger.info(
-                f"[warning]Memory servers in log mode ({', '.join(gate.log_mode_servers)}): "
-                "Codex's writes are verified as runner:codex; writers without a token are "
-                "still accepted and recorded as unverified until enforce.[/warning]"
+                f"[success]Wrote {grok_path} (managed mcp_servers section; existing keys preserved)[/success]"
             )
-    else:
-        console.logger.info(
-            "[warning]Refused to write .codex/config.toml: the memory gate does not hold. "
-            "Failed checks:[/warning]"
-        )
-        for failure in gate.failures:
-            console.logger.info(f"  - {failure}")
-        console.logger.info(
-            f"[info]Preview written to {output_dir / 'codex' / 'config.toml'}; "
-            "fix the failed checks and re-run `dopemux mcp generate --agent-matrix --apply`.[/info]"
-        )
+        else:
+            preview = output_dir / "grok" / "config.toml"
+            preview.parent.mkdir(parents=True, exist_ok=True)
+            preview.write_text(merged_grok, encoding="utf-8")
+            console.logger.info(
+                "[warning]Refused to write .grok/config.toml: the memory gate does not hold. "
+                "Failed checks:[/warning]"
+            )
+            for failure in grok_gate.failures:
+                console.logger.info(f"  - {failure}")
+            console.logger.info(
+                f"[info]Preview written to {preview}; fix the failed checks and re-run "
+                "`dopemux mcp generate --agent-matrix --apply --runner grok`.[/info]"
+            )
 
 
 def _ensure_context(*, trust_env: bool = False) -> tuple[Path, Any]:
@@ -1903,7 +2303,7 @@ def _ensure_fast_problems(catalog: Dict[str, Any], repo_path: Path, project_root
     else:
         defaults = catalog.get("defaults", {}).get("per_worktree", []) or []
         try:
-            expected = _build_local_mcp_json(list(defaults), catalog)
+            expected = _build_local_mcp_json(list(defaults), catalog, repo_root=repo_path)
             actual = _read_json(mcp_json_path)
         except (json.JSONDecodeError, click.ClickException) as exc:
             problems.append(f"{mcp_json_path} is not a valid catalog-backed MCP config: {exc}")
@@ -2319,7 +2719,7 @@ def mcp_init_cmd(
 
     mcp_json_path = repo_path / PROJECT_MCP_FILENAME
     envrc_path = repo_path / ENVRC_FILENAME
-    config = _build_local_mcp_json(ordered, catalog)
+    config = _build_local_mcp_json(ordered, catalog, repo_root=repo_path)
 
     if envrc_path.exists() and not force:
         raise click.ClickException(
@@ -2477,7 +2877,12 @@ def mcp_add_cmd(name: str, trust_env: bool):
         console.logger.info(f"[warning]`{name}` already in {PROJECT_MCP_FILENAME}; nothing to do.[/warning]")
         return
 
-    servers[name] = _render_local_entry(name, catalog["servers"][name])
+    servers[name] = _render_local_entry(
+        name,
+        catalog["servers"][name],
+        claude_memory_route=_claude_memory_route(catalog),
+        repo_root=Path(repo),
+    )
     _atomic_write_json(mcp_json_path, data)
 
     envrc_path = Path(repo) / ENVRC_FILENAME
@@ -2634,6 +3039,15 @@ def _run_stdio_doctor(name: str, spec: Dict[str, Any], env: Dict[str, str], cwd:
     help="Use the pre-Packet-001 problem-list doctor (cwd git root only).",
 )
 @click.option(
+    "--runners",
+    "runners_flag",
+    is_flag=True,
+    help=(
+        "Read-only report of each runner's installed memory config and each memory "
+        "server's /health auth state (no values are printed; combine with --json)."
+    ),
+)
+@click.option(
     "--profile",
     "profile_name",
     default=None,
@@ -2649,6 +3063,7 @@ def mcp_doctor_cmd(
     verbose: bool,
     skip_docker: bool,
     legacy: bool,
+    runners_flag: bool,
     profile_name: Optional[str],
 ):
     """
@@ -2666,6 +3081,12 @@ def mcp_doctor_cmd(
       dopemux mcp doctor --repo ~/code/other-project --json
       dopemux mcp doctor --profile core-code
     """
+    if runners_flag:
+        if legacy or profile_name is not None:
+            raise click.ClickException("--runners cannot be combined with --legacy or --profile.")
+        _mcp_doctor_runners(repo_arg, trust_env=trust_env, json_output=json_output)
+        return
+
     if profile_name is not None:
         if legacy:
             raise click.ClickException("--profile cannot be combined with --legacy.")
@@ -2747,6 +3168,26 @@ def mcp_doctor_cmd(
 
     if report.exit_code:
         sys.exit(report.exit_code)
+
+
+def _mcp_doctor_runners(repo_arg: Optional[Path], *, trust_env: bool, json_output: bool) -> None:
+    """`doctor --runners`: installed runner configs and memory-server auth state (read-only)."""
+    from dopemux.mcp import runner_doctor
+
+    if repo_arg is not None:
+        repo = repo_arg.resolve()
+    else:
+        root = get_repo_root(fallback_cwd=False, trust_env=trust_env)
+        if not root:
+            raise click.ClickException(
+                "Not inside a git repository. Pass --repo <path> to diagnose another project."
+            )
+        repo = Path(root)
+    report = runner_doctor.run_runner_doctor(repo, Path.home())
+    if json_output:
+        click.echo(json.dumps(runner_doctor.to_json_dict(report), indent=2, sort_keys=True))
+    else:
+        click.echo(runner_doctor.format_text(report), nl=False)
 
 
 def _mcp_doctor_legacy(trust_env: bool = False) -> None:

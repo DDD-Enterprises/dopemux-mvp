@@ -92,24 +92,6 @@ def test_clean_profile_outputs_produce_no_errors():
     assert errors == []
 
 
-@pytest.mark.parametrize(
-    "payload",
-    [
-        pytest.param("mcpServers: [unterminated", id="unparseable-yaml"),
-        pytest.param("- just\n- a\n- list\n", id="non-dict-top-level"),
-    ],
-)
-def test_copilot_output_shape_problems_are_errors_not_exceptions(payload):
-    outputs = {"copilot/mcp-proxy-config.copilot.yaml": payload}
-
-    errors = fleet_catalog.validate_decision_required_generated_config_quarantine(
-        _catalog(), outputs
-    )
-
-    assert len(errors) == 1
-    assert errors[0].startswith("copilot/mcp-proxy-config.copilot.yaml ")
-
-
 def test_opencode_list_shaped_mcp_is_an_error_not_a_type_error():
     outputs = {
         "opencode/opencode.managed.jsonc": json.dumps(

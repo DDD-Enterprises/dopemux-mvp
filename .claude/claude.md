@@ -96,7 +96,7 @@ make type-check        # mypy src/
 
 ## 🧠 Core ADHD Principles
 
-- **Context Preservation**: Manual `dopemux save` and `/dx:save` support context capture; Stop hooks can perform best-effort saves when the ADHD Engine is running. A background 30-second save loop is planned/configured behavior, not observed Claude runtime support.
+- **Context Preservation**: Manual `dopemux save` and `/dx:save` support context capture; the registered `Stop` hook does not save context (it runs the bounded reap and the workflow-checkpoint check); `.claude/hooks/save_context.sh` exists but `.claude/settings.json` does not register it. A background 30-second save loop is planned/configured behavior, not observed Claude runtime support.
 - **Gentle Guidance**: Encouraging, supportive language with clear next steps
 - **Progressive Disclosure**: Essential info first, details on request
 - **Decision Reduction**: Maximum 3 options to reduce cognitive overwhelm
@@ -190,7 +190,7 @@ All Dopemux MCPs documented in `~/.claude/MCP_*.md` (auto-imported):
 
 ## 🪝 Lifecycle Hooks
 
-The project's `.claude/settings.json` registers 11 lifecycle hooks (`SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Stop`, `SubagentStop`, `PreCompact`, `SessionEnd`), all dispatched through one entry point: `.claude/hooks/run_native_hooks.sh`, which resolves the checkout from the current directory (the hook's cwd) and runs that checkout's `src/dopemux/claude/native_hooks.py` with `<checkout>/.venv/bin/python`, else the main checkout's `.venv/bin/python`; otherwise it runs `dopemux native-hooks run` from PATH (or `~/.local/bin`), and if neither exists it prints one line to stderr and exits 0 (fails open). It never falls back to a bare `python3`, which can lack the repo's dependencies (e.g. `pydantic`). The `Stop`/`SubagentStop` and `SessionEnd` events also run a bounded, kill-switchable `dopemux mcp reap`; `SessionEnd` gets `"timeout": 60` in `.claude/settings.json` because SessionEnd hooks otherwise share a 1.5 s budget (Claude Code docs, read 2026-11-05). Individual hook scripts live under `.claude/hooks/` (e.g., `check_energy.sh`, `log_progress.sh`, `save_context.sh`, `track_file_edit.sh`, `prompt_analyzer.py`, `session_lifecycle.py`).
+The project's `.claude/settings.json` registers 11 lifecycle hooks (`SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Stop`, `SubagentStop`, `PreCompact`, `SessionEnd`); each registered command is `scripts/runner/dopemux-run.sh --fail-open -- -m dopemux.runner_hooks.core --runner claude --event <Event>`. The launcher uses `<checkout>/.venv/bin/python`, else the main checkout's `.venv/bin/python`, and exits 0 with no output when neither exists (fails open); it never uses a bare `python3`. The shared core (`src/dopemux/runner_hooks/core.py`) applies the red-lane guard to `PreToolUse` and hands every event to `dopemux.claude.native_hooks` (the old dispatcher `.claude/hooks/run_native_hooks.sh` is no longer registered). `dopemux native-hooks register` stays, and it registers nothing when the shared-core hooks are already present. The `Stop`/`SubagentStop` and `SessionEnd` events also run a bounded, kill-switchable `dopemux mcp reap`; `SessionEnd` gets `"timeout": 60` in `.claude/settings.json` because SessionEnd hooks otherwise share a 1.5 s budget (Claude Code docs, read 2026-11-05). Individual hook scripts live under `.claude/hooks/` (e.g., `check_energy.sh`, `log_progress.sh`, `save_context.sh`, `track_file_edit.sh`, `prompt_analyzer.py`, `session_lifecycle.py`).
 
 **Orchestrator-coordination hooks** (ported from upstream `claude-plugins/task-orchestrator`, TP-CS-101 / Path B — see [docs/03-reference/orchestrator-integration/plugin-hooks-port.md](../docs/03-reference/orchestrator-integration/plugin-hooks-port.md)): available as `.claude/hooks/orchestrator_session_start.py` (SessionStart context inject), `orchestrator_post_edit_nudge.py` (PostToolUse edit nudge), `orchestrator_subagent_protocol.py` (SubagentStart agent-owned-phase protocol for implementation subagents), and `orchestrator_enforcement.py` (PreToolUse actor-attribution enforcement [dormant until `actor_authentication.enabled`], skill-invocation enforcement, and EnterPlanMode/ExitPlanMode guidance). These route through `native_hooks.py` when invoked and fail open (no-op) when their helpers or config are absent.
 
@@ -302,18 +302,25 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
 `runner:codex` token exists. Claude Code stays on direct HTTP
-(`.mcp.json`, `mcp init|ensure` unchanged; its writes need no ids and are stored `unverified`);
-its move to the bridge is Wave 2B. **Not built:**
+(`.mcp.json`, `mcp init|ensure` unchanged; its writes need no ids and are stored `unverified`).
+Wave 2B added the catalog key `claude_memory_route: direct|bridge` (both catalogs say
+`direct`; `.mcp.json` still builds direct entries) but has **not** switched Claude Code to
+the bridge: that is the last, separate change. Wave 2B (on `feat/runner-memory-2b-r2`, not
+merged, not run live) also built `dopemux mcp generate --runner` / `--global` for Grok,
+Command Code and Copilot behind a per-runner gate that now also needs `auth_hash_file` `ok`,
+`dopemux mcp doctor --runners`, and the shared hook core (`dopemux runner-hooks`). OpenCode and
+AGY are out of Wave 2B. **Not built:**
 `enforce` in 2A (container callers have no keychain, container ids unknown, bridge progress
-route drops `instance_id`, Claude on direct HTTP, other writers), `dopemux mcp doctor`
-reporting of unverified writers (read each server's `/health`: `auth_mode`,
-`auth_unverified_calls`), the orchestrator (Wave 2C), the other runners (Wave 2B). Both memory
-images need a rebuild first. Steps and rollbacks:
+route drops `instance_id`, Claude on direct HTTP, other writers), the orchestrator
+(Wave 2C). Both memory
+images need a rebuild first. Per-runner steps:
+[`docs/02-how-to/runner-memory-other-runners.md`](../docs/02-how-to/runner-memory-other-runners.md). Steps and rollbacks:
 [`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md).
-ADR-MCPINT-002 amendment status: **proposed**.
+ADR-MCPINT-002 amendment status: **accepted** (2026-12-08; live Codex acceptance still pending).
 
 **Key docs**:
 - [`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md) — Wave 2A operator steps with rollbacks
+- [`docs/02-how-to/runner-memory-other-runners.md`](../docs/02-how-to/runner-memory-other-runners.md) — Wave 2B steps for Grok, Command Code and Copilot
 - [`docs/02-how-to/mcp-setup-other-repos.md`](../docs/02-how-to/mcp-setup-other-repos.md) — user guide for other projects
 - [`docs/02-how-to/mcp-transport-and-port-bugs.md`](../docs/02-how-to/mcp-transport-and-port-bugs.md) — bug record + correct analysis
 - `AGENTS.md §12` — canonical MCP rules for all agents

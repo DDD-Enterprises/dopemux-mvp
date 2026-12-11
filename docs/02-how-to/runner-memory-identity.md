@@ -39,15 +39,19 @@ Does:
 Does not (not built in 2A):
 
 - **`enforce` is not available in 2A.** See the section "Why enforce is blocked" below.
-- **`dopemux mcp doctor` does not show unverified writers.** The design (5.5) asked for
-  that report. It was not built: `mcp_doctor_cmd` in
-  `src/dopemux/commands/mcp_commands.py` reads no auth field. Use each server's `/health`
-  instead (step 9).
+- **The plain `dopemux mcp doctor` does not show unverified writers.** In 2A it read no
+  auth field; use each server's `/health` instead (step 9). Wave 2B added
+  `dopemux mcp doctor --runners`, which reads each server's `/health` auth state (finding
+  codes `SERVER_LOG_MODE`, `UNVERIFIED_CALLS`, `SERVER_UNQUALIFIED`). It has not been run
+  live.
 - **Claude Code is not moved to the bridge.** It keeps its direct HTTP entries; its move is
-  Wave 2B (`AMENDMENT_02.md`). A Claude bridge renderer exists
-  (`_render_claude_memory_bridge_entry`, `mcp_commands.py:648`) but nothing calls it.
+  a separate Wave 2B change (`AMENDMENT_02.md`) that has not run. Wave 2B added the catalog
+  key `claude_memory_route` (`direct` or `bridge`). Both catalogs say `direct`, and the
+  tracked `.mcp.json` still builds direct entries. The `bridge` value is not switched on.
 - **The task orchestrator is not covered.** Its token auth and the actor-auth precondition
-  move to Wave 2C. Grok, AGY, Command Code, OpenCode and Copilot renderers are Wave 2B.
+  move to Wave 2C. Wave 2B builds the Grok, Command Code and Copilot renderers
+([`runner-memory-other-runners.md`](runner-memory-other-runners.md)); OpenCode and AGY are
+out of Wave 2B.
 
 ## Step list
 
@@ -245,9 +249,11 @@ design 5.9 requires acceptance before the Codex config ships).
 
 The gate (`evaluate_codex_memory_gate`, `mcp_commands.py`; `AMENDMENT_03.md`) passes when:
 
-1. For both dope-memory and ConPort, `/health` reports `auth_mode` of `log` or `enforce`
-   and `identity_required_writes` true; ConPort also reports `auth_principal_column` `ok`.
-   `off` fails.
+1. For both dope-memory and ConPort, `/health` reports `auth_mode` of `log` or `enforce`,
+   `identity_required_writes` true and `auth_hash_file` `ok`; ConPort also reports
+   `auth_principal_column` `ok`. `off` fails, and so does a hash file that is `missing`,
+   `invalid` or `unconfigured`. (The `auth_hash_file` check was added in Wave 2B, W11;
+   `AMENDMENT_08.md`, `AMENDMENT_21.md`. It matches what the bridge needs to start.)
 2. A keychain token exists for `runner:codex` (the value is discarded unread).
 
 ```bash
@@ -266,9 +272,12 @@ dopemux mcp generate --agent-matrix --apply --output-dir <dir>
   named.
 - In `log` mode the apply prints a notice: Codex's writes are verified as `runner:codex`;
   writers without a token are still accepted and recorded `unverified` until `enforce`.
-- Side effect: `--apply` also rewrites `opencode.jsonc` (its managed `mcp` section) and
-  `mcp-proxy-config.copilot.yaml` in the repo (`_apply_in_repo_agent_configs`). Review the
-  diff.
+- Side effect: `--apply` also rewrites `opencode.jsonc` (its managed `mcp` section) in the
+  repo (`_apply_in_repo_agent_configs`). Review the diff. `mcp-proxy-config.copilot.yaml` no
+  longer exists: Wave 2B deleted it (W06, `AMENDMENT_15.md`). Copilot's memory entries now
+  go in its user file, `~/.copilot/mcp-config.json`, written by
+  `dopemux mcp generate --global --runner copilot --apply` (a dry run without `--apply`),
+  not by this step. See [`runner-memory-other-runners.md`](runner-memory-other-runners.md).
 
 Requirements and unknowns (`W07_RETURN.md`, residual risks):
 
@@ -280,6 +289,10 @@ Requirements and unknowns (`W07_RETURN.md`, residual risks):
   `--workdir` option.
 - The gate reads `/health` at generation time only. If `enforce` is switched off later,
   nothing re-checks.
+- The gate does not check everything the bridge needs to start (container ownership, the
+  `.envrc` binding, the API-only variable). Read
+  [Before step 10](#before-step-10-what-the-bridge-checks-when-it-starts) before you run
+  step 10.
 
 Rollback: `.codex/config.toml` is tracked, so `git checkout -- .codex/config.toml`
 restores it, or delete the managed region between the two marker lines. The command makes
@@ -334,6 +347,64 @@ Known unverified writers to fix or accept (`W05_RETURN.md` open items 2 to 5; de
 | Local writers (`capture_client.py`, `native_hooks.py`, `eventbus_consumer.py`) | no token by design | recorded as self-asserted `internal:*`, not part of the token model (`W06_RETURN.md`) |
 
 Rollback: none; reading `/health` changes nothing.
+
+## Before step 10. What the bridge checks when it starts
+
+Since main's `fix(mcp): restore authenticated Codex memory connections` (`6a1db8688`) the
+bridge (`src/dopemux/mcp/bridge_runtime.py`) checks its target each time it starts, and
+again before each request. It refuses before it sends the token. The generate gate in step 8
+does not check all of this, so a config can be written and the bridge can still refuse.
+Check these before step 10. Nothing here has been run live (`NOT_RUN`).
+
+- Docker is running. Exactly one running container publishes each server's port, and
+  exactly one publishes its health port; it is the same container.
+- That container is this worktree's own sidecar: it carries the `dopemux.managed=true`,
+  `dopemux.project_id`, `dopemux.worktree_hash` and `dopemux.service` labels that
+  `dopemux mcp start` gives it.
+- Both servers report `auth_hash_file` `ok` on `/health`, as well as the fields in step 8.
+  The gate reads `auth_hash_file` too (Wave 2B, W11), so a server whose hash file is
+  `missing`, `invalid` or `unconfigured` fails the gate and no config is written. The bridge
+  still refuses on its own check if the state changes after generation.
+- If the `.envrc` sets the dope-memory ingestion option, it is one literal `true` or
+  `false`, and the running dope-memory container is in that mode.
+- `DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY` is unset, or is the literal `true` or `false`.
+- The runner starts inside the worktree whose `.envrc.dopemux-mcp` step 7 wrote.
+
+Before these checks the bridge prepares its sidecar the way `dopemux mcp launch` does
+(`launcher.bridge_backend`): it starts a stopped or reaped sidecar itself, and it writes an
+attach record so the reaper keeps the sidecar while the bridge runs. The project must have
+run `dopemux mcp init`; a launch refusal such as `LAUNCH_IMAGE_BUILDING` is printed with its
+remedy and no token is read.
+
+Known limitation (issue #1541): the bridge takes each port from `.envrc.dopemux-mcp`. If a
+sidecar was stopped and its old port was taken meanwhile, the start leases a new port that
+the envrc does not show, and the bridge refuses (no token is sent). Run
+`dopemux mcp repair-config --apply` in the checkout, then reconnect the runner; this
+workaround has not been run live (`NOT_RUN`).
+
+A refusal is printed to stderr with one of these codes, answers the runner's first request
+with a JSON-RPC error, and exits nonzero, so the runner shows no memory tools:
+
+| Code | Meaning |
+|---|---|
+| `BRIDGE_HEALTH_UNQUALIFIED` | `/health` could not be read, or a field in step 8 or `auth_hash_file` is not as above |
+| `BRIDGE_POLICY_INVALID` | the API-only variable is neither `true` nor `false` |
+| `BRIDGE_HEALTH_PORT_UNKNOWN` | ConPort's REST port (`CONPORT_HTTP_PORT`) is not in the `.envrc` |
+| `BRIDGE_IDENTITY_UNKNOWN` | the worktree's Git identity cannot be proven |
+| `BRIDGE_CONFIG_UNBOUND` | the `.envrc` is not in this worktree's Git root |
+| `BRIDGE_CONFIG_CHANGED` | ports, identity or the ingestion setting changed while the bridge ran; reconnect |
+| `BRIDGE_POLICY_CONFLICT` | the target asks for ingestion while API-only is required |
+| `BRIDGE_OWNER_UNKNOWN` | Docker cannot be asked, or the server's port is not published by exactly one container |
+| `BRIDGE_HEALTH_OWNER_UNKNOWN` | the health port is published by a different container |
+| `LAUNCH_BACKEND_OWNER_CHANGED` | the container on the port is not this worktree's own sidecar |
+| `DOPE_MEMORY_EVENTBUS_INVALID` | the `.envrc` has more than one, or a non-literal, ingestion setting |
+| `DOPE_MEMORY_EVENTBUS_RESTART_REQUIRED` | the ingestion setting does not match the running container; restart dope-memory |
+
+Source for this section: `AMENDMENT_07.md` in
+`proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/`. The installed-config doctor built in Wave 2B
+(`dopemux mcp doctor --runners`, W08) reports a server that fails the `/health` rules above
+as `SERVER_UNQUALIFIED`. It does not run the Docker, label and `.envrc` checks; its output
+says so, and `--json` carries `"bridge_startup": "NOT_CHECKED"`. It has not been run live.
 
 ## Step 10. Live Codex acceptance (ahead)
 
