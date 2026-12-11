@@ -1,0 +1,31 @@
+{
+  "packet_id": "MCT-DMX-HARMLESS-DOCS-L1-CLASSIFIER-CORRECTION-R2",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "head_sha": "87d575b02c993c52e0ca3e4c42c45772639e7953",
+  "tree_sha": "f78f3932760faac778eccc586d3b372c4a12842e",
+  "base_sha": "479233ea1da9626c2b4597f740842df0d8d954a7",
+  "generated_at": "2026-12-11T12:25:03.365072+00:00",
+  "independent_review_completed_at": "2026-12-11T11:20:03.340500+00:00",
+  "report_sha256": "b9305e58c1d0c33ced2449dff85ed1a925eaac859f614e3dc135aca27ef5317d",
+  "exact_diff_sha256": "d27eadd7eb03e4e96376bee7e1f88913b4c0c131ebffd0e34857744421627493",
+  "master_acceptance": "MCT-DMX-HARMLESS-DOCS-L1-R2-AUDIT-ACCEPTANCE-R1",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "One restricted Claude Code Sonnet 5.5 focused read-only review of the exact frozen diff; zero tool calls.",
+    "exit_code": 0,
+    "report_path": "proof/MCT-DMX-HARMLESS-DOCS-L1-CLASSIFIER-CORRECTION-R2/AUDITOR_REPORT.md",
+    "findings": [],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "Git timeout is per command, not a whole-proof deadline.",
+      "Prose-only qualification is syntactic and does not judge meaning.",
+      "The separate proof-only routing behavior is unchanged in scope.",
+      "Existing 98 focused results were author-reported and not rerun by the independent reviewer."
+    ],
+    "skip_reason": null
+  },
+  "pr_number": 1540
+}

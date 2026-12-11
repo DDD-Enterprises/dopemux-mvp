@@ -11,6 +11,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -176,6 +177,95 @@ def _run_git(args: list[str], cwd: Path) -> str:
 def changed_paths(base: str, head: str, cwd: Path) -> list[str]:
     out = _run_git(["diff", "--name-only", f"{base}...{head}"], cwd)
     return sorted({p.strip().replace("\\", "/") for p in out.splitlines() if p.strip()})
+
+
+_L1_TUTORIAL = "docs/01-tutorials/multi-project-2.md"
+# Fingerprint of the reviewed tutorial with only its two ordinary prose slots
+# blanked. All metadata, links, code, structure and other text remain literal.
+_L1_TUTORIAL_TEMPLATE = "048f8edc999037a2befd53ba1f59ed99838ca63ab48697396a1867a2a357735e"
+_L1_SENTENCE = re.compile(r"[A-Z][A-Za-z]*(?: [A-Za-z]+){2,40}\.")
+
+
+def _matches_l1_tutorial_template(raw: bytes) -> bool:
+    lines = raw.decode("utf-8").split("\n")
+    if len(lines) != 21 or lines[-1] != "":
+        return False
+    if not _L1_SENTENCE.fullmatch(lines[14]):
+        return False
+    if not lines[17].startswith("- ") or not _L1_SENTENCE.fullmatch(lines[17][2:]):
+        return False
+    lines[14], lines[17] = "<prose>", "- <prose>"
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest() == _L1_TUTORIAL_TEMPLATE
+
+
+@dataclass(frozen=True)
+class _L1TutorialRange:
+    base: str
+    head: str
+    text: str
+
+
+def _prove_l1_tutorial_range(base: str, head: str, cwd: Path) -> Optional[_L1TutorialRange]:
+    """Return the pinned head only for the literal clean committed pilot."""
+    if any(k.startswith("GIT_") for k in os.environ):
+        return None
+    env = os.environ.copy()
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+
+    def git_bytes(*args: str) -> bytes:
+        return subprocess.check_output(
+            ["git", "--no-replace-objects", *args], cwd=cwd,
+            env=env, stderr=subprocess.PIPE, timeout=15,
+        )
+
+    def git(*args: str) -> str:
+        return git_bytes(*args).decode("utf-8")
+
+    def commit(ref: str) -> str:
+        oid = git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", oid):
+            raise ValueError("unsupported commit identity")
+        return oid
+
+    def clean() -> bool:
+        return not git("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none")
+
+    try:
+        # Require an ancestor and the checked-out head. This prevents a range
+        # alias or a staging/working-tree change from standing in for the proof.
+        if head != "HEAD" and not re.fullmatch(r"[0-9a-f]{40}", head):
+            return None
+        if Path(git("rev-parse", "--show-toplevel").rstrip("\n")).resolve() != cwd.resolve():
+            return None
+        if base.startswith("-"):
+            return None
+        base_oid, head_oid = commit(base), commit(head)
+        if commit("HEAD") != head_oid or not clean():
+            return None
+        if git("merge-base", "--all", base_oid, head_oid).strip() != base_oid:
+            return None
+        raw = git("diff", "--raw", "-z", "--abbrev=40", "--no-renames", "--no-relative",
+                  "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", base_oid, head_oid, "--")
+        match = re.fullmatch(
+            r":100644 100644 ([0-9a-f]{40}) ([0-9a-f]{40}) M\x00"
+            + re.escape(_L1_TUTORIAL) + r"\x00",
+            raw,
+        )
+        if not match or match[1] == match[2]:
+            return None
+        if (cwd / _L1_TUTORIAL).is_symlink():
+            return None
+        old_blob = git_bytes("cat-file", "blob", match[1])
+        new_blob = git_bytes("cat-file", "blob", match[2])
+        if not all(_matches_l1_tutorial_template(blob) for blob in (old_blob, new_blob)):
+            return None
+        if (cwd / _L1_TUTORIAL).read_bytes() != new_blob:
+            return None
+        if not (clean() and commit("HEAD") == head_oid and commit(base) == base_oid):
+            return None
+        return _L1TutorialRange(base_oid, head_oid, new_blob.decode("utf-8"))
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def read_blob(ref: str, path: str, cwd: Path) -> Optional[str]:
@@ -670,25 +760,17 @@ def evaluate(
     file_text: Optional[dict[str, str]] = None,
     quarantine_mode: bool = False,
     range_base: Optional[str] = None,
+    _tutorial_range: Optional[_L1TutorialRange] = None,
+    allowlist: Optional[list[str]] = None,
 ) -> Result:
     result = Result(status="PASS", max_lane="L0")
-    path_rows: list[dict[str, str]] = []
-    lanes: list[str] = []
-    for path in sorted(paths):
-        lane = classify_path(path)
-        lanes.append(lane)
-        path_rows.append({"path": path, "lane": lane})
-    result.paths = path_rows
-    if lanes:
-        result.max_lane = max_lane(lanes)
-    else:
-        # Fail closed: an empty change set is not evidence of a low-risk change.
-        result.max_lane = _DEFAULT_LANE
-        result.notes.append(
-            "Empty change set: no paths to classify; lane fails closed to "
-            f"{_DEFAULT_LANE} (model audit required)"
-        )
-    result.model_audit_required = result.max_lane in {"L2", "L3"}
+    l1_tutorial = (
+        _tutorial_range is not None and paths == [_L1_TUTORIAL]
+        and head == _tutorial_range.head and range_base == _tutorial_range.base
+        and not (proof_only_mode or quarantine_mode or content_head or proof_head
+                 or audited_head or file_text is not None)
+    )
+    proof_only_accepted = False
 
     pure_proof = bool(
         paths and all(_PROOF_ONLY_ALLOWED.match(p.replace("\\", "/")) for p in paths)
@@ -741,8 +823,7 @@ def evaluate(
             and (f.code.startswith("proof_only_") or f.code.startswith("quarantine_"))
             for f in result.findings
         ):
-            result.max_lane = "L0"
-            result.model_audit_required = False
+            proof_only_accepted = True
             if eff_quarantine or any("Quarantine mode" in n for n in result.notes):
                 result.notes.append(
                     "Quarantine package: model re-audit of content NOT_REQUIRED "
@@ -754,7 +835,11 @@ def evaluate(
                 )
 
     for path in paths:
-        content = _read_content(path, cwd=cwd, head=head, file_text=file_text)
+        content = (
+            _classify_bytes(_tutorial_range.text.encode("utf-8"), path)
+            if l1_tutorial and _tutorial_range is not None
+            else _read_content(path, cwd=cwd, head=head, file_text=file_text)
+        )
         if not content.present:
             # deleted path
             continue
@@ -788,10 +873,54 @@ def evaluate(
         if path.endswith("PROOF.json") and path.startswith("proof/"):
             validate_proof_json(path, text, result, cwd)
 
-    if any(f.severity == "error" for f in result.findings):
-        result.status = "FAIL"
+    if allowlist is not None:
+        allow = {a.replace("\\", "/") for a in allowlist}
+        # support ** style prefix: trailing /**
+        def allowed(path: str) -> bool:
+            for a in allow:
+                if a.endswith("/**"):
+                    if path.startswith(a[:-3]):
+                        return True
+                elif a.endswith("/*"):
+                    if path.startswith(a[:-1]):
+                        return True
+                elif a == path:
+                    return True
+            return False
+
+        for path in paths:
+            if not allowed(path):
+                result.add(
+                    "allowlist_violation",
+                    "error",
+                    "Path outside provided allowlist",
+                    path,
+                )
+    has_errors = any(f.severity == "error" for f in result.findings)
+    result.status = "FAIL" if has_errors else "PASS"
+    path_rows: list[dict[str, str]] = []
+    lanes: list[str] = []
+    for path in sorted(paths):
+        lane = classify_path(path)
+        if l1_tutorial and not has_errors and lane == _DEFAULT_LANE:
+            lane = "L1"
+            result.notes.append("L1 pilot: verified committed prose-only tutorial diff")
+        lanes.append(lane)
+        path_rows.append({"path": path, "lane": lane})
+    result.paths = path_rows
+    if lanes:
+        result.max_lane = max_lane(lanes)
     else:
-        result.status = "PASS"
+        # Fail closed: an empty change set is not evidence of a low-risk change.
+        result.max_lane = _DEFAULT_LANE
+        result.notes.append(
+            "Empty change set: no paths to classify; lane fails closed to "
+            f"{_DEFAULT_LANE} (model audit required)"
+        )
+    if proof_only_accepted:
+        result.max_lane = "L0"
+    result.model_audit_required = result.max_lane in {"L2", "L3"}
+
     return result
 
 
@@ -912,43 +1041,25 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    tutorial_range = None
+    if (args.paths is None and args.base and paths == [_L1_TUTORIAL]
+            and not (args.proof_only or args.quarantine or args.content_head
+                     or args.proof_head or args.audited_head)):
+        tutorial_range = _prove_l1_tutorial_range(args.base, args.head, cwd)
+
     result = evaluate(
         paths=paths,
         cwd=cwd,
-        head=args.head,
+        head=tutorial_range.head if tutorial_range else args.head,
         proof_only_mode=args.proof_only or args.quarantine,
         content_head=args.content_head,
         proof_head=args.proof_head,
         audited_head=args.audited_head,
         quarantine_mode=args.quarantine,
-        range_base=args.base,
+        range_base=tutorial_range.base if tutorial_range else args.base,
+        _tutorial_range=tutorial_range,
+        allowlist=args.allowlist,
     )
-
-    if args.allowlist is not None:
-        allow = {a.replace("\\", "/") for a in args.allowlist}
-        # support ** style prefix: trailing /**
-        def allowed(path: str) -> bool:
-            for a in allow:
-                if a.endswith("/**"):
-                    if path.startswith(a[:-3]):
-                        return True
-                elif a.endswith("/*"):
-                    if path.startswith(a[:-1]):
-                        return True
-                elif a == path:
-                    return True
-            return False
-
-        for path in paths:
-            if not allowed(path):
-                result.add(
-                    "allowlist_violation",
-                    "error",
-                    "Path outside provided allowlist",
-                    path,
-                )
-        if any(f.severity == "error" for f in result.findings):
-            result.status = "FAIL"
 
     if args.format == "json":
         sys.stdout.write(json.dumps(to_dict(result), indent=2, sort_keys=True) + "\n")
