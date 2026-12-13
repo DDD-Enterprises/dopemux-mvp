@@ -220,7 +220,9 @@ Unless a Task Packet specifies otherwise, use:
 Findings (evidence-based)
 Risks
 Decision
-Supervisor MacroPacket with scoped child Task Packets
+Supervisor MacroPacket with scoped child Task Packets (supervised work only;
+authorized routine L0/L1 work returns the compact result in
+[AGENTS.md section 3](../AGENTS.md#3-default-behavior) instead)
 Stop Conditions
 ────────────────────────────────────────────────────────────
 🧨 Final Rule

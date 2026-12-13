@@ -180,8 +180,11 @@ truth for architecture decisions, task scope, or proof verdicts.
 
 **6. Model routing used to bypass Task Packet gates.**
 A cheap_read stage is used to perform scoped implementation work to avoid writing a
-Task Packet. Every non-trivial repo-changing operation requires an approved packet,
-file allowlist, and validation gates — regardless of which model is used.
+Task Packet. Supervised repo-changing work, as defined in
+[AGENTS.md section 3](../../../AGENTS.md#3-default-behavior), requires an approved
+packet, file allowlist, and validation gates — regardless of which model is used.
+Only authorized routine L0/L1 work takes the section 3 routine path; a cheaper model
+never makes work routine.
 
 **7. Multi-agent consensus theatre without evidence.**
 Multiple agents are invoked and their outputs are averaged or synthesized into a
