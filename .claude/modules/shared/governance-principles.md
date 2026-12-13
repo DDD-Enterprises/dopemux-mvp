@@ -527,7 +527,7 @@ Every substantial response must contain:
 
 Do not omit uncertainty for aesthetics.
 
-For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
+For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. Supervised repo-changing work without this bundle is incomplete; routine work is incomplete without its section 3 checks and compact result.
 
 ### M0 supervised contract convergence
 

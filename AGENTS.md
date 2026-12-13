@@ -34,7 +34,7 @@ or active entrypoints do not support.
 
 ### Supervised work
 
-Use the existing supervisor-issued MacroPacket for L2/L3, work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. Preserve any issued requirements. A new MacroPacket coordinates two or more genuine workstreams without pooling their permissions; do not invent workstreams to qualify a routine task.
+Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
 
 The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
 
@@ -173,7 +173,7 @@ For supervised repo-changing work, proof must include:
 - `UNKNOWN`s
 - cleanup status
 
-No proof means incomplete.
+Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
 
 ### 9.1 Embedded Audit
 
