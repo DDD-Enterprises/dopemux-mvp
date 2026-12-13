@@ -1,0 +1,87 @@
+diff --git a/.claude/modules/shared/governance-principles.md b/.claude/modules/shared/governance-principles.md
+index 9f07df165..764e17db4 100644
+--- a/.claude/modules/shared/governance-principles.md
++++ b/.claude/modules/shared/governance-principles.md
+@@ -527,7 +527,7 @@ Every substantial response must contain:
+ 
+ Do not omit uncertainty for aesthetics.
+ 
+-For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
++For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. Supervised repo-changing work without this bundle is incomplete; routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### M0 supervised contract convergence
+ 
+diff --git a/AGENTS.md b/AGENTS.md
+index c0cdc4fdb..7d8320826 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -34,7 +34,7 @@ or active entrypoints do not support.
+ 
+ ### Supervised work
+ 
+-Use the existing supervisor-issued MacroPacket for L2/L3, work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. Preserve any issued requirements. A new MacroPacket coordinates two or more genuine workstreams without pooling their permissions; do not invent workstreams to qualify a routine task.
++Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
+ 
+ The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
+ 
+@@ -173,7 +173,7 @@ For supervised repo-changing work, proof must include:
+ - `UNKNOWN`s
+ - cleanup status
+ 
+-No proof means incomplete.
++Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### 9.1 Embedded Audit
+ 
+diff --git a/docs/03-reference/governance/model-routing.md b/docs/03-reference/governance/model-routing.md
+index f1d25ef4a..f19692c20 100644
+--- a/docs/03-reference/governance/model-routing.md
++++ b/docs/03-reference/governance/model-routing.md
+@@ -62,8 +62,13 @@ in the machine-readable policy as an inactive/historical broker block (packet P5
+ cheaperinference.com migration) — see `config/ai/model-routing.policy.yaml`.
+ 
+ The goal is to ensure cheap models gather facts but never make architecture or
+-security decisions, and that implementation and judgment always operate under approved
+-task-packet constraints with proof captured.
++security decisions, and that supervised implementation and judgment operate under
++approved task-packet constraints with proof captured. Authorized routine L0/L1 work
++follows the routine path in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior):
++one owner, targeted checks, and a compact result, plus any audit its delivery route
++requires. In this document, "approved packet" requirements (including the
++`implementer_standard` `requires` list in `config/ai/model-routing.policy.yaml`) apply
++to supervised work.
+ 
+ ---
+ 
+@@ -90,7 +95,7 @@ preserved, not laundered (repo truth beats docs).
+ | `cheap_read` | read-only investigation, grep, inventory, status, housekeeping | no | no |
+ | `investigation` | bounded subsystem understanding; starts cheap, escalates to planner_strong | no | no |
+ | `planner_strong` | architecture, task packet design, validation strategy, rollback strategy | no | no |
+-| `implementer_standard` | scoped edits from an **approved packet** with file allowlist | **yes** | no |
++| `implementer_standard` | scoped edits from an **approved packet** with file allowlist (supervised work), or authorized routine L0/L1 edits under AGENTS.md section 3 | **yes** | no |
+ | `judge_strong` | synthesis, readiness decision, proof review, merge-risk assessment | no | no |
+ | `self_audit` | independent audit before final handoff; formal verdict required | no | no |
+ 
+@@ -225,8 +230,10 @@ the proof bundle under `actual_tool`, `actual_model`, `provider`, `stage_slot`,
+ 
+ ## 8. Proof requirements
+ 
+-Every substantive run must record the **actual** route, not just the intended one.
+-Required fields per run:
++Every substantive supervised run must record the **actual** route, not just the
++intended one. A routine L0/L1 run (AGENTS.md section 3) states in its compact result
++the tool and model it actually used for any model call, or `UNKNOWN`, and does not
++need the full field set. Required fields per supervised run:
+ 
+ - `actual_tool` — which tool was used (e.g., `claude_code`, `codex`, `copilot`)
+ - `actual_model` — the model that executed the stage
+diff --git a/out/DMX-AUTHORITY-SERIES-MASTER.md b/out/DMX-AUTHORITY-SERIES-MASTER.md
+index 22d79a3ff..f282db4f1 100644
+--- a/out/DMX-AUTHORITY-SERIES-MASTER.md
++++ b/out/DMX-AUTHORITY-SERIES-MASTER.md
+@@ -1,3 +1,5 @@
++> **Historical snapshot.** This analysis predates the current rules and is not authority. [AGENTS.md section 3](../AGENTS.md#3-default-behavior) governs path selection; where this file disagrees, AGENTS.md wins.
++
+ ## 1. Executive verdict
+ 
+ **Verdict:** Dopemux is **plan-ready but not execution-verified** from this upload set. The architecture is usable only if every agent keeps authority split by domain. The repo is a composed workspace, not a unified platform, despite humanity’s tragic urge to name five services “memory” and then act surprised. 🧯
