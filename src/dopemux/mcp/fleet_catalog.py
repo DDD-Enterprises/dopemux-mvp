@@ -279,7 +279,9 @@ def _agent_exposure(spec: dict[str, Any], agent: str) -> str | None:
     return "none"
 
 
-def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False) -> list[str]:
+def _codex_server_lines(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> list[str]:
     """Codex `[mcp_servers.*]` table lines for every codex-renderable server.
 
     Codex currently supports stdio and streamable HTTP MCP servers. SSE-only
@@ -294,7 +296,9 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
     rule below; every other per-worktree server is still skipped.
 
     `released_only` keeps just the rows released to the in-repo write
-    (`full`, or no `agents:` field); the preview leaves it off.
+    (`full`, or no `agents:` field); the preview leaves it off. `global_root`
+    (the dopemux checkout) renders the memory entries with the absolute launcher
+    form, for a project that has no `scripts/runner/dopemux-run.sh` of its own.
     """
     lines: list[str] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
@@ -309,7 +313,9 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
         if released_only and exposure not in _CODEX_RELEASED_EXPOSURES:
             continue
         if bridged:
-            command, args = mcp_commands._memory_bridge_command(name, mcp_commands.CODEX_MEMORY_PRINCIPAL)
+            command, args = mcp_commands._memory_bridge_command(
+                name, mcp_commands.CODEX_MEMORY_PRINCIPAL, global_root=global_root
+            )
             lines.extend(
                 [
                     "",
@@ -343,7 +349,7 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
     return lines
 
 
-def render_codex_config_fragment(catalog: dict[str, Any]) -> str:
+def render_codex_config_fragment(catalog: dict[str, Any], *, global_root: Path | None = None) -> str:
     """Render codex-renderable MCP servers in Codex `config.toml` syntax.
 
     This is the preview/projection output: every codex-renderable row, released
@@ -362,12 +368,14 @@ def render_codex_config_fragment(catalog: dict[str, Any]) -> str:
         "# identity-required writes and a keychain token exists for runner:codex; only released",
         "# rows are written (conport and dope-memory through the stdio route).",
         "# Other rows here are preview only.",
-        *_codex_server_lines(catalog),
+        *_codex_server_lines(catalog, global_root=global_root),
     ]
     return "\n".join(lines) + "\n"
 
 
-def render_codex_managed_region(catalog: dict[str, Any], *, released_only: bool = False) -> str:
+def render_codex_managed_region(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> str:
     """The generator-owned `[mcp_servers.*]` region for in-repo .codex/config.toml.
 
     `released_only=True` is what `generate --apply` writes and what
@@ -378,7 +386,7 @@ def render_codex_managed_region(catalog: dict[str, Any], *, released_only: bool 
         CODEX_MANAGED_BEGIN
         + " — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`."
         + " Do not hand-edit this section.",
-        *_codex_server_lines(catalog, released_only=released_only),
+        *_codex_server_lines(catalog, released_only=released_only, global_root=global_root),
         "",
         CODEX_MANAGED_END,
     ]
@@ -455,6 +463,7 @@ def merge_codex_config_toml(
     catalog: dict[str, Any],
     *,
     released_only: bool = False,
+    global_root: Path | None = None,
 ) -> str:
     """Merge the managed `mcp_servers` region into an existing .codex/config.toml.
 
@@ -471,7 +480,9 @@ def merge_codex_config_toml(
     """
     text = existing_text or ""
     newline = _line_terminator(text)
-    region = render_codex_managed_region(catalog, released_only=released_only).replace("\n", newline)
+    region = render_codex_managed_region(
+        catalog, released_only=released_only, global_root=global_root
+    ).replace("\n", newline)
     span = _locate_marked_region(text, CODEX_MANAGED_BEGIN, CODEX_MANAGED_END)
     if span is not None:
         start, stop = span
@@ -1243,7 +1254,16 @@ def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
             ]
         return []
     errors: list[str] = []
-    if region != render_codex_managed_region(load_root_catalog(repo_root), released_only=True):
+    try:
+        expected = render_codex_managed_region(
+            load_root_catalog(repo_root),
+            released_only=True,
+            global_root=mcp_commands.memory_launch_root_for_repo(repo_root),
+        )
+    except MCPFleetCatalogError:
+        # No launcher to name: the region cannot be the generator's output.
+        expected = None
+    if region != expected:
         errors.append(
             ".codex/config.toml dopemux-managed mcp_servers region does not match the "
             "catalog renderer — re-run `dopemux mcp generate --agent-matrix --apply`"

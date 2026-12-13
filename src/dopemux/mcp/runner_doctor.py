@@ -39,6 +39,7 @@ FINDING_CODES: Tuple[str, ...] = (
     "SHARED_PRINCIPAL",
     "OWN_FILE_NO_PRINCIPAL",
     "SHADOWED_BY_SHARED",
+    "OVERRIDDEN_BY_OWN",
     "MEMORY_ENTRY_MISSING",
     "DRIFT",
     "STALE_7890",
@@ -110,7 +111,7 @@ class DoctorReport:
     def status_of(self, runner: str) -> str:
         """One word for a runner. Entries alone never make it ``OK`` while a server is not."""
         report = next(r for r in self.runners if r.runner == runner)
-        if any(f.code not in ("BRIDGE_OK", "OUT_OF_SCOPE") for f in report.findings):
+        if any(f.code not in ("BRIDGE_OK", "OVERRIDDEN_BY_OWN", "OUT_OF_SCOPE") for f in report.findings):
             return "ATTENTION"
         states = [s.status for s in self.servers.values()]
         if "SERVER_UNQUALIFIED" in states:
@@ -339,26 +340,44 @@ def _interpreter_missing(entry: Dict[str, Any]) -> bool:
 
 
 def _inspect_entry(
-    spec: RunnerSpec, name: str, entry: Any, shared: bool, shown: str
+    spec: RunnerSpec, name: str, entry: Any, shared: bool, shown: str, overridden: bool = False
 ) -> List[Finding]:
+    """Findings for one entry. ``overridden``: the runner's own entry of this name wins.
+
+    An overridden memory entry is not routed, so it gets no route, stale-port or
+    interpreter finding; a literal secret in it is still reported.
+    """
     if not isinstance(entry, dict):
         return []
     entry_name = _name(name)
     found: List[Finding] = []
+    if overridden:
+        override = Finding(
+            "OVERRIDDEN_BY_OWN",
+            spec.name,
+            shown,
+            entry_name,
+            "the runner's own entry overrides this shared entry",
+        )
+        return [override, *_secret_findings(spec, entry, entry_name, shown)]
     if name in mcp_commands.MEMORY_BRIDGE_SERVERS:
         code, detail = _memory_finding(spec, name, entry, shared)
         found.append(Finding(code, spec.name, shown, entry_name, detail))
     if _mentions_stale_port(entry):
         found.append(Finding("STALE_7890", spec.name, shown, entry_name, "entry points at :7890"))
-    for key in _secret_keys(entry):
-        found.append(
-            Finding("LITERAL_SECRET", spec.name, shown, entry_name, f"literal value under key {key}")
-        )
+    found += _secret_findings(spec, entry, entry_name, shown)
     if _interpreter_missing(entry):
         found.append(
             Finding("MISSING_INTERPRETER", spec.name, shown, entry_name, "the entry's command does not resolve")
         )
     return found
+
+
+def _secret_findings(spec: RunnerSpec, entry: Dict[str, Any], entry_name: str, shown: str) -> List[Finding]:
+    return [
+        Finding("LITERAL_SECRET", spec.name, shown, entry_name, f"literal value under key {key}")
+        for key in _secret_keys(entry)
+    ]
 
 
 def _expects_bridge(spec: RunnerSpec, claude_route: str) -> bool:
@@ -393,6 +412,8 @@ def inspect_runner(
     shared_entries: set = set()
     wired: set = set()
     unreadable = False  # an unreadable file may hold the entry: do not call it missing
+    own_unparseable = False
+    loaded: List[Tuple[_Source, str, Optional[Dict[str, Any]]]] = []  # servers is None: unparseable
     for source in _sources(spec, repo, home):
         shown = _display(source.path, repo, home)
         if not source.path.is_file():
@@ -401,15 +422,31 @@ def inspect_runner(
             data = _parse(_read_text(source.path), source.fmt)
         except (OSError, ValueError):
             # The parser's message can quote the file; keep the path only.
-            findings.append(Finding("UNPARSEABLE", spec.name, shown, None, "file could not be read as config"))
+            loaded.append((source, shown, None))
             unreadable = True
+            own_unparseable = own_unparseable or not source.shared
             continue
         servers = _servers_of(data, source.fmt, repo)
+        loaded.append((source, shown, servers))
         (shared_entries if source.shared else own_entries).update(servers)
         wired.update(n for n, e in servers.items() if isinstance(n, str) and isinstance(e, dict))
+    # Grok reads its own files first and their same-named entries win over the shared
+    # files'. An unparseable own file may hold any entry, so then nothing is overridden.
+    overriding: set = set()
+    if spec.name == "grok" and not own_unparseable:
+        for source, _shown, servers in loaded:
+            if servers is not None and not source.shared:
+                overriding.update(n for n, e in servers.items() if isinstance(n, str) and isinstance(e, dict))
+    for source, shown, servers in loaded:
+        if servers is None:
+            findings.append(Finding("UNPARSEABLE", spec.name, shown, None, "file could not be read as config"))
+            continue
         for name, entry in servers.items():
             if isinstance(name, str):
-                findings += _inspect_entry(spec, name, entry, source.shared, shown)
+                overridden = (
+                    source.shared and name in mcp_commands.MEMORY_BRIDGE_SERVERS and name in overriding
+                )
+                findings += _inspect_entry(spec, name, entry, source.shared, shown, overridden)
     if spec.name == "grok":
         for name in mcp_commands.MEMORY_BRIDGE_SERVERS:
             if name in shared_entries and name not in own_entries:

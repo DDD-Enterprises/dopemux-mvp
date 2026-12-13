@@ -189,6 +189,9 @@ def test_commandcode_local_scope_keeps_other_servers_and_owns_only_memory(catalo
 def _grok_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     (repo / ".grok").mkdir(parents=True)
+    # A repo with the launcher renders the checkout-relative form this test compares.
+    (repo / "scripts" / "runner").mkdir(parents=True)
+    (repo / "scripts" / "runner" / "dopemux-run.sh").write_text("#!/bin/sh\n")
     return repo
 
 

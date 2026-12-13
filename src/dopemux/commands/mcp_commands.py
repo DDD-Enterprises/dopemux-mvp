@@ -2036,6 +2036,19 @@ def _global_launch_root() -> Path:
     return root
 
 
+def memory_launch_root_for_repo(repo: Path) -> Optional[Path]:
+    """The launch root a project-local memory entry needs, decided once per target repository.
+
+    ``None`` keeps the checkout-relative ``MEMORY_BRIDGE_LAUNCH`` when the repo
+    has its own ``scripts/runner/dopemux-run.sh``. Any other repo gets the dopemux
+    checkout, which renders the absolute launcher form. Refuses (like a home-level
+    entry) when no checkout with a launcher can be found.
+    """
+    if (Path(repo) / MEMORY_BRIDGE_LAUNCHER_REL).is_file():
+        return None
+    return _global_launch_root()
+
+
 def write_home_config(
     runner: str,
     repo: Path,
@@ -2162,6 +2175,22 @@ def _apply_in_repo_agent_configs(
         )
     repo_path = Path(repo)
 
+    # Decided once, before any write: a refusal leaves the repo untouched.
+    global_root: Optional[Path] = None
+    if "codex" in runners or "grok" in runners:
+        try:
+            global_root = memory_launch_root_for_repo(repo_path)
+        except fleet_catalog.MCPFleetCatalogError as exc:
+            raise click.ClickException(str(exc)) from exc
+    if global_root is not None and "codex" in runners:
+        # The preview written before this call carries the checkout-relative form.
+        preview = output_dir / "codex" / "config.toml"
+        if preview.is_file():
+            preview.write_text(
+                fleet_catalog.render_codex_config_fragment(catalog, global_root=global_root),
+                encoding="utf-8",
+            )
+
     opencode_path = repo_path / "opencode.jsonc"
     existing_opencode = (
         opencode_path.read_text(encoding="utf-8") if opencode_path.exists() else None
@@ -2182,7 +2211,7 @@ def _apply_in_repo_agent_configs(
             existing_codex = codex_path.read_text(encoding="utf-8") if codex_path.exists() else None
             try:
                 merged_codex = fleet_catalog.merge_codex_config_toml(
-                    existing_codex, catalog, released_only=True
+                    existing_codex, catalog, released_only=True, global_root=global_root
                 )
             except fleet_catalog.MCPFleetCatalogError as exc:
                 raise click.ClickException(str(exc)) from exc
@@ -2217,7 +2246,9 @@ def _apply_in_repo_agent_configs(
         grok_gate = evaluate_runner_memory_gate(repo_path, "grok")
         existing_grok = grok_path.read_text(encoding="utf-8") if grok_path.exists() else ""
         try:
-            merged_grok = runner_configs.merge_grok_config_toml(existing_grok, catalog)
+            merged_grok = runner_configs.merge_grok_config_toml(
+                existing_grok, catalog, global_root=global_root
+            )
         except fleet_catalog.MCPFleetCatalogError as exc:
             raise click.ClickException(str(exc)) from exc
         if grok_gate.ok:

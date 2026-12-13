@@ -803,6 +803,9 @@ def test_should_pass_parity_for_a_region_written_with_released_only(tmp_path, mo
     catalog = _real_catalog()
     repo = tmp_path / "r"
     (repo / ".codex").mkdir(parents=True)
+    # A repo with the launcher renders the checkout-relative form this test compares.
+    (repo / "scripts" / "runner").mkdir(parents=True)
+    (repo / "scripts" / "runner" / "dopemux-run.sh").write_text("#!/bin/sh\n")
     merged = fleet_catalog.merge_codex_config_toml(None, catalog, released_only=True)
     (repo / ".codex" / "config.toml").write_text(merged)
     monkeypatch.setattr(fleet_catalog, "load_root_catalog", lambda _root: catalog)
@@ -814,6 +817,9 @@ def test_should_flag_a_region_that_carries_unreleased_servers(tmp_path, monkeypa
     catalog = _real_catalog()
     repo = tmp_path / "r"
     (repo / ".codex").mkdir(parents=True)
+    # A repo with the launcher renders the checkout-relative form this test compares.
+    (repo / "scripts" / "runner").mkdir(parents=True)
+    (repo / "scripts" / "runner" / "dopemux-run.sh").write_text("#!/bin/sh\n")
     merged = fleet_catalog.merge_codex_config_toml(None, catalog)  # default: every renderable row
     assert '"pal-stdio"' in merged
     (repo / ".codex" / "config.toml").write_text(merged)

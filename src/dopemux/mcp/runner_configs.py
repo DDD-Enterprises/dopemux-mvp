@@ -188,7 +188,12 @@ def validate_runner_config_parity(repo_path: Path, catalog: dict[str, Any]) -> l
         return []
     start, stop = span
     errors: list[str] = []
-    if text[start:stop] != _grok_region(catalog):
+    try:
+        expected = _grok_region(catalog, mcp_commands.memory_launch_root_for_repo(repo_path))
+    except MCPFleetCatalogError:
+        # No launcher to name: the region cannot be the generator's output.
+        expected = None
+    if text[start:stop] != expected:
         errors.append(
             ".grok/config.toml dopemux-managed mcp_servers region does not match the catalog "
             "renderer — re-run `dopemux mcp generate --agent-matrix --apply`"
