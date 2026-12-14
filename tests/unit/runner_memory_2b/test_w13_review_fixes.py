@@ -11,6 +11,7 @@ are replaced by fakes, and every repo and home is a pytest tmp_path.
 from __future__ import annotations
 
 import contextlib
+import importlib
 import io
 import json
 import os
@@ -524,8 +525,11 @@ def test_a_product_root_without_the_launcher_refuses_and_writes_nothing(home_env
 
 def test_an_unlocatable_product_root_refuses(home_env, catalog, monkeypatch):
     monkeypatch.setenv("DOPEMUX_MVP_ROOT", str(home_env.product / "missing"))
+    # Patch the module object, not a string path: other tests pop `dopemux` from
+    # sys.modules, after which "dopemux.mcp..." no longer resolves by attribute.
     monkeypatch.setattr(
-        "dopemux.mcp.docker_runtime.product_root",
+        importlib.import_module("dopemux.mcp.docker_runtime"),
+        "product_root",
         lambda: (_ for _ in ()).throw(FileNotFoundError("Cannot locate dopemux product root")),
     )
 

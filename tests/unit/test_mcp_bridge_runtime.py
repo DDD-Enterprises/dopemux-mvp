@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from dopemux.auth import AuthError
+from dopemux.auth.runners import RUNNERS
 from dopemux.mcp import docker_inspect as di
 from dopemux.mcp import docker_runtime as dr
 from dopemux.mcp import http_stdio_bridge as bridge
@@ -25,6 +26,15 @@ from dopemux.mcp import reap
 from dopemux.mcp.lifecycle import runtime_dir_for
 from dopemux.mcp.runtime_registry import RuntimeRegistry, build_instance_record
 from dopemux.mcp.runtime_state import resolve_identity_view
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_runner_markers(monkeypatch):
+    # The bridge checks --principal against runner markers in its environment; a test
+    # run from inside a runner (e.g. CLAUDECODE in a Claude Code terminal) must not leak one.
+    for spec in RUNNERS.values():
+        for name, _required in spec.markers:
+            monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
