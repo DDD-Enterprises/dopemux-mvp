@@ -244,3 +244,85 @@ def test_the_in_repo_grok_write_removes_an_entry_the_catalog_no_longer_allows(wr
     _set(catalog, "conport", "grok", "none")
     mcp_commands._apply_in_repo_agent_configs(catalog, tmp_path / "out2", ("grok",))
     assert _on_disk("grok", grok) == {"dope-memory"}
+
+
+# ---- doctor reads the catalog's exposure (operator: "fix it") -----------------------------
+
+
+def _grok_own_file(repo: Path) -> None:
+    both = {"servers": {name: {} for name in MEMORY_SERVERS}}
+    path = repo / ".grok" / "config.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(runner_configs.merge_grok_config_toml("", both), encoding="utf-8")
+
+
+def _memory_codes(report: runner_doctor.RunnerReport) -> Dict[str, list]:
+    found: Dict[str, list] = {}
+    for f in report.findings:
+        if f.entry in MEMORY_SERVERS or f.code == "MEMORY_ENTRY_MISSING":
+            found.setdefault(f.entry, []).append(f.code)
+    return found
+
+
+@pytest.fixture()
+def doctor_repo(tmp_path) -> Path:
+    repo = tmp_path / "doctor-repo"
+    (repo / ".git").mkdir(parents=True)
+    return repo
+
+
+def test_without_a_catalog_the_doctor_keeps_todays_expectation(doctor_repo, home):
+    _grok_own_file(doctor_repo)
+    report = runner_doctor.inspect_runner(RUNNERS["grok"], doctor_repo, home)
+    assert _memory_codes(report) == {"conport": ["BRIDGE_OK"], "dope-memory": ["BRIDGE_OK"]}
+
+
+def test_a_leftover_entry_the_catalog_withholds_is_flagged_not_bridge_ok(doctor_repo, home):
+    _grok_own_file(doctor_repo)
+    report = runner_doctor.inspect_runner(
+        RUNNERS["grok"], doctor_repo, home, allowed=frozenset({"dope-memory"})
+    )
+    assert _memory_codes(report) == {"conport": ["EXPOSURE_DENIED"], "dope-memory": ["BRIDGE_OK"]}
+    assert runner_doctor.DoctorReport((report,)).status_of("grok") == "ATTENTION"
+
+
+def test_a_withheld_server_with_no_entry_is_not_called_missing(doctor_repo, home):
+    report = runner_doctor.inspect_runner(
+        RUNNERS["grok"], doctor_repo, home, allowed=frozenset({"dope-memory"})
+    )
+    missing = [f.entry for f in report.findings if f.code == "MEMORY_ENTRY_MISSING"]
+    assert missing == ["dope-memory"]
+
+
+def test_a_withheld_entry_in_a_shared_file_is_flagged_too(doctor_repo, home):
+    shared = {"mcpServers": {"conport": {"type": "http", "url": "http://localhost:43204/mcp"}}}
+    (doctor_repo / ".mcp.json").write_text(json.dumps(shared), encoding="utf-8")
+    report = runner_doctor.inspect_runner(
+        RUNNERS["grok"], doctor_repo, home, allowed=frozenset({"dope-memory"})
+    )
+    assert "EXPOSURE_DENIED" in _memory_codes(report)["conport"]
+
+
+def test_the_exposure_finding_is_listed_and_printed(doctor_repo, home):
+    _grok_own_file(doctor_repo)
+    report = runner_doctor.DoctorReport(
+        (runner_doctor.inspect_runner(RUNNERS["grok"], doctor_repo, home, allowed=frozenset()),)
+    )
+    assert "EXPOSURE_DENIED" in runner_doctor.FINDING_CODES
+    assert "EXPOSURE_DENIED" in runner_doctor.format_text(report)
+
+
+def test_the_whole_doctor_reads_exposure_from_the_repo_catalog(doctor_repo, home, catalog, monkeypatch):
+    import yaml
+
+    _set(catalog, "conport", "grok", "none")
+    (doctor_repo / "mcp_catalog.yaml").write_text(yaml.safe_dump(catalog), encoding="utf-8")
+    _grok_own_file(doctor_repo)
+    monkeypatch.setattr(runner_doctor, "read_server_auth_state", lambda repo: {})
+
+    report = runner_doctor.run_runner_doctor(doctor_repo, home)
+
+    grok = next(r for r in report.runners if r.runner == "grok")
+    assert _memory_codes(grok)["conport"] == ["EXPOSURE_DENIED"]
+    codex = next(r for r in report.runners if r.runner == "codex")
+    assert "EXPOSURE_DENIED" not in [f.code for f in codex.findings]

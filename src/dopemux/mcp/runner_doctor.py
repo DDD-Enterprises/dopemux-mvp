@@ -23,7 +23,7 @@ import shutil
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import AbstractSet, Any, Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 import click
@@ -52,6 +52,7 @@ FINDING_CODES: Tuple[str, ...] = (
     "OUT_OF_SCOPE",
     "SERVER_UNQUALIFIED",
     "CONFIG_PATH_UNKNOWN",
+    "EXPOSURE_DENIED",
 )
 
 OUT_OF_SCOPE_RUNNERS: Tuple[str, ...] = ("opencode", "agy")
@@ -342,12 +343,20 @@ def _interpreter_missing(entry: Dict[str, Any]) -> bool:
 
 
 def _inspect_entry(
-    spec: RunnerSpec, name: str, entry: Any, shared: bool, shown: str, overridden: bool = False
+    spec: RunnerSpec,
+    name: str,
+    entry: Any,
+    shared: bool,
+    shown: str,
+    overridden: bool = False,
+    allowed: Optional[AbstractSet[str]] = None,
 ) -> List[Finding]:
     """Findings for one entry. ``overridden``: the runner's own entry of this name wins.
 
     An overridden memory entry is not routed, so it gets no route, stale-port or
-    interpreter finding; a literal secret in it is still reported.
+    interpreter finding; a literal secret in it is still reported. ``allowed`` names
+    the memory servers the catalog lets this runner reach (None: not known); an entry
+    for any other memory server is ``EXPOSURE_DENIED`` whatever its shape.
     """
     if not isinstance(entry, dict):
         return []
@@ -363,7 +372,13 @@ def _inspect_entry(
         )
         return [override, *_secret_findings(spec, entry, entry_name, shown)]
     if name in mcp_commands.MEMORY_BRIDGE_SERVERS:
-        code, detail = _memory_finding(spec, name, entry, shared)
+        if allowed is not None and name not in allowed:
+            code, detail = (
+                "EXPOSURE_DENIED",
+                "the catalog does not give this runner this server; regenerate to remove the entry",
+            )
+        else:
+            code, detail = _memory_finding(spec, name, entry, shared)
         found.append(Finding(code, spec.name, shown, entry_name, detail))
     if _mentions_stale_port(entry):
         found.append(Finding("STALE_7890", spec.name, shown, entry_name, "entry points at :7890"))
@@ -387,7 +402,9 @@ def _expects_bridge(spec: RunnerSpec, claude_route: str) -> bool:
     return spec.name != "claude" or claude_route == "bridge"
 
 
-def _missing_memory_entries(spec: RunnerSpec, wired: set) -> List[Finding]:
+def _missing_memory_entries(
+    spec: RunnerSpec, wired: set, allowed: Optional[AbstractSet[str]] = None
+) -> List[Finding]:
     return [
         Finding(
             "MEMORY_ENTRY_MISSING",
@@ -397,17 +414,25 @@ def _missing_memory_entries(spec: RunnerSpec, wired: set) -> List[Finding]:
             "no entry for this memory server in the files this runner reads",
         )
         for name in mcp_commands.MEMORY_BRIDGE_SERVERS
-        if name not in wired
+        if name not in wired and (allowed is None or name in allowed)
     ]
 
 
 def inspect_runner(
-    spec: RunnerSpec, repo: Path, home: Path, *, claude_route: str = "direct"
+    spec: RunnerSpec,
+    repo: Path,
+    home: Path,
+    *,
+    claude_route: str = "direct",
+    allowed: Optional[AbstractSet[str]] = None,
 ) -> RunnerReport:
     """Read-only report of how one runner's installed config wires the memory servers.
 
     ``claude_route`` is the catalog's ``claude_memory_route``; Claude is expected
     to hold bridge entries only when it is ``bridge``. Every other runner always is.
+    ``allowed`` is the set of memory servers the catalog's ``agents:`` rows let this
+    runner reach (``runner_configs.allowed_memory_servers``); None when the catalog
+    could not be read, which keeps the expectation for every memory server.
     """
     findings: List[Finding] = []
     own_entries: set = set()
@@ -461,7 +486,7 @@ def inspect_runner(
                 overridden = (
                     source.shared and name in mcp_commands.MEMORY_BRIDGE_SERVERS and name in overriding
                 )
-                findings += _inspect_entry(spec, name, entry, source.shared, shown, overridden)
+                findings += _inspect_entry(spec, name, entry, source.shared, shown, overridden, allowed)
     if spec.name == "grok":
         for name in mcp_commands.MEMORY_BRIDGE_SERVERS:
             if name in shared_entries and name not in own_entries:
@@ -475,7 +500,7 @@ def inspect_runner(
                     )
                 )
     if _expects_bridge(spec, claude_route) and not unreadable:
-        findings += _missing_memory_entries(spec, wired)
+        findings += _missing_memory_entries(spec, wired, allowed)
     return RunnerReport(spec.name, spec.principal, tuple(findings))
 
 
@@ -544,21 +569,43 @@ def read_server_auth_state(repo: Path) -> Dict[str, ServerAuthState]:
 # ---- whole report and output --------------------------------------------------------
 
 
+def _read_catalog(repo: Path) -> Optional[Dict[str, Any]]:
+    """The repo's catalog, or None when it cannot be read."""
+    try:
+        catalog = mcp_commands._load_catalog(repo)
+    except (click.ClickException, OSError, yaml.YAMLError):
+        return None
+    return catalog if isinstance(catalog, dict) else None
+
+
 def _catalog_claude_route(repo: Path) -> str:
     """The catalog's ``claude_memory_route``; ``direct`` when the catalog cannot be read.
 
     An unreadable catalog only withholds the new expectation for Claude. The
     catalog problem itself is reported by the other doctor paths.
     """
+    catalog = _read_catalog(repo)
+    if catalog is None:
+        return "direct"
     try:
-        return mcp_commands._claude_memory_route(mcp_commands._load_catalog(repo))
-    except (click.ClickException, OSError, yaml.YAMLError):
+        return mcp_commands._claude_memory_route(catalog)
+    except click.ClickException:
         return "direct"
 
 
 def run_runner_doctor(repo: Path, home: Path) -> DoctorReport:
     route = _catalog_claude_route(repo)
-    reports = [inspect_runner(spec, repo, home, claude_route=route) for spec in RUNNERS.values()]
+    catalog = _read_catalog(repo)
+    reports = [
+        inspect_runner(
+            spec,
+            repo,
+            home,
+            claude_route=route,
+            allowed=None if catalog is None else runner_configs.allowed_memory_servers(catalog, spec.name),
+        )
+        for spec in RUNNERS.values()
+    ]
     for name in OUT_OF_SCOPE_RUNNERS:  # named, never read
         reports.append(
             RunnerReport(

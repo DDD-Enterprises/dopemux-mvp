@@ -50,3 +50,16 @@ The text above is unchanged; this section adds to it.
 2. **Summary names removals.** `mcp_commands._changed_names` listed only added and changed entries, so the dry run did not name an entry it was about to remove. It now lists removed entries too. The CLI prints them under "entries:" and "Would change:".
 3. **Ruling 5 is a team-lead proposal, not an operator ruling.** The operator's word covered "fix both". It did not cover accepting a leftover gap. The leftover goes both ways. A runner set to `none` that has no entry shows `MEMORY_ENTRY_MISSING`. A runner set to `none` whose old entry was never regenerated away shows `BRIDGE_OK`, so the doctor does not flag the leftover access. This is surfaced to the operator to fix in this round or record.
 4. **Lint and type check on the touched files.** flake8 (via `uv run --with flake8`, no repo config, so line length ignored) shows no finding in changed lines. The remaining W291 findings in `mcp_commands.py` are older. mypy on `runner_configs.py` and `runner_doctor.py` reports 3 errors, all in an unchanged loop of `inspect_runner` (the `servers` variable is reused), none in changed lines.
+
+## Addendum 2 (2026-12-14, same round): the doctor reads exposure
+
+The team lead asked: "For the doctor still trusting a leftover entry for a runner set to `none`: should I fix it in this round, or record it as a known limitation?" and "Is 'ywa' meaning 'yea' correct, and may I push the three commits (`2400c7d5f`, `223a52a67`, `bfb66f16d`) to PR #1533's branch `feat/runner-memory-2b-r2`, then reply to and resolve the two Codex threads?"
+
+Operator (verbatim): "fix it, yes"
+
+The team lead reads this as: fix the doctor in this round (10; no further extension), "yea" confirmed, and push approved for this round's commits, including the doctor fix. Addendum 1 item 3 (Ruling 5 as a proposal) is superseded: the gap is fixed, not recorded.
+
+1. `run_runner_doctor` reads the catalog once. For each runner it passes `runner_configs.allowed_memory_servers(catalog, runner)` to `inspect_runner`, the same rule the renderers use. If the catalog cannot be read, nothing is passed and today's expectation stays.
+2. A memory entry the catalog does not let the runner reach is `EXPOSURE_DENIED` (status `ATTENTION`), whatever its shape and whether it sits in an own or a shared file. It is never `BRIDGE_OK`. An entry overridden by the runner's own entry stays `OVERRIDDEN_BY_OWN`.
+3. `MEMORY_ENTRY_MISSING` is reported only for memory servers the runner is allowed to reach.
+4. `EXPOSURE_DENIED` is added to `FINDING_CODES`. Six new tests were seen failing (5 of 6) before the change.

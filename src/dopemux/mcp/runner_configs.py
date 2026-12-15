@@ -67,6 +67,11 @@ def _memory_server_names(catalog: dict[str, Any], runner: str) -> list[str]:
     ]
 
 
+def allowed_memory_servers(catalog: dict[str, Any], runner: str) -> frozenset[str]:
+    """Memory servers the catalog's ``agents:`` rows let ``runner`` reach (the doctor's view)."""
+    return frozenset(_memory_server_names(catalog, runner))
+
+
 def _set_memory_entries(
     servers: dict[str, Any], runner: str, catalog: dict[str, Any], global_root: Path | None
 ) -> None:
