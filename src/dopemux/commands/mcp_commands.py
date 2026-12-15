@@ -2260,9 +2260,14 @@ def _apply_in_repo_agent_configs(
                 f"[success]Wrote {grok_path} (managed mcp_servers section; existing keys preserved)[/success]"
             )
         else:
+            # The preview holds only the managed region: the rest of the user's file can
+            # carry credentials and must not be copied into the output dir.
             preview = output_dir / "grok" / "config.toml"
             preview.parent.mkdir(parents=True, exist_ok=True)
-            preview.write_text(merged_grok, encoding="utf-8")
+            preview.write_text(
+                runner_configs.render_grok_managed_region(catalog, global_root=global_root),
+                encoding="utf-8",
+            )
             console.logger.info(
                 "[warning]Refused to write .grok/config.toml: the memory gate does not hold. "
                 "Failed checks:[/warning]"

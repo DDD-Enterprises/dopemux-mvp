@@ -49,3 +49,12 @@ Child dispatches 15 of 15. Correction rounds 11 of 11 (this extension). Intermed
 ## Rollback
 
 `git revert` the docs commit and the commit that adds this file.
+
+## Addendum (2026-12-14, same round): Codex bot finding on 708d7e809, fixed under ruling 4
+
+After the docs commit `708d7e809` was pushed, CI settled with only the three audit-dependent checks failing. The Codex bot completed with one new P2 thread (`PRRT_kwDOPyIw987EMRGs`, `src/dopemux/commands/mcp_commands.py`).
+
+- **Finding.** When the Grok memory gate fails, `_apply_in_repo_agent_configs` wrote the whole merged `.grok/config.toml` into the output dir as a preview. `merge_grok_config_toml` keeps everything outside the managed region, so a credential in another server's table was copied into a generated artifact. The copy had default permissions, so a 0600 source could become a 0644 preview.
+- **Triage under ruling 4.** This is in the secrets category, so it was fixed in this round without another request. The team lead confirmed it with a test that planted a fake credential; the test failed before the fix.
+- **Fix.** The preview holds only the dopemux-managed region (`runner_configs.render_grok_managed_region`, built from the catalog, as the Codex preview is). The full merge still runs first, so malformed TOML and hand-authored memory tables are still refused. Nothing in the repo is written when the gate fails.
+- **Tests.** `tests/unit/runner_memory_2b/test_a39_review_fixes.py`.

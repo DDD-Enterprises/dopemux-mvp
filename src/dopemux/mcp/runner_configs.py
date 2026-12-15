@@ -109,6 +109,14 @@ def _grok_region(catalog: dict[str, Any], global_root: Path | None = None) -> st
     return "\n".join(lines)
 
 
+def render_grok_managed_region(catalog: dict[str, Any], *, global_root: Path | None = None) -> str:
+    """Only the dopemux-managed region of `.grok/config.toml`, as a file's text.
+
+    For a preview: it holds nothing from the user's file, which can carry credentials.
+    """
+    return _grok_region(catalog, global_root) + "\n"
+
+
 def _check_toml(text: str, what: str) -> dict[str, Any]:
     try:
         return tomllib.loads(text)
