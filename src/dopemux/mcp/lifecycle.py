@@ -65,8 +65,9 @@ class _EventbusPin(enum.Enum):
     UNPINNED = "unpinned"
 
 
-# `run_lifecycle(expected_dope_memory_eventbus=...)` default: no caller-confirmed
-# value. None is a real pinned value (the flag is omitted), so it cannot be the default.
+# `run_lifecycle(expected_dope_memory_eventbus=...)` default: no value
+# confirmed by the caller. None is a real pinned value (the flag is
+# omitted), so it cannot be the default.
 EVENTBUS_UNPINNED = _EventbusPin.UNPINNED
 
 PROJECT_SCOPED_DEFAULT = ("conport", "dope-memory", "task-orchestrator")
@@ -1487,10 +1488,11 @@ def run_lifecycle(
     locks are never nested). Callers that
     already hold the instance lock (the launcher) pass ``False``.
 
-    ``expected_dope_memory_eventbus``: the target ``DOPE_MEMORY_EVENTBUS_ENABLED``
-    value the caller already confirmed (the launcher, under the instance lock). A
-    dope-memory start or restart whose own read of the target envrc differs is
-    blocked with ``DOPE_MEMORY_EVENTBUS_CHANGED`` before anything is written, so the
+    ``expected_dope_memory_eventbus``: the target
+    ``DOPE_MEMORY_EVENTBUS_ENABLED`` value the caller already confirmed (the
+    launcher, under the instance lock). A dope-memory start or restart whose
+    own read of the target envrc differs is blocked with
+    ``DOPE_MEMORY_EVENTBUS_CHANGED`` before anything is written, so the
     sidecar starts with exactly the confirmed value.
     """
     op = operation.lower().strip()
@@ -1696,13 +1698,14 @@ def run_lifecycle(
             ):
                 eventbus_refusal = (
                     "DOPE_MEMORY_EVENTBUS_CHANGED",
-                    "Target dope-memory ingestion setting no longer matches the value "
-                    "the caller confirmed; no start applied. Review target envrc and "
-                    "reconnect explicitly.",
+                    "Target dope-memory ingestion setting no longer "
+                    "matches the value the caller confirmed; no start "
+                    "applied. Review target envrc and reconnect explicitly.",
                 )
         if eventbus_refusal is not None:
-            # Before mutable facts: an invalid or unconfirmed mode must not allocate
-            # leases, build images, create locks or overwrite runtime artifacts.
+            # Before mutable facts: an invalid or unconfirmed mode must not
+            # allocate leases, build images, create locks or overwrite
+            # runtime artifacts.
             return _blocked_result(
                 op,
                 dry_run=dry_run,

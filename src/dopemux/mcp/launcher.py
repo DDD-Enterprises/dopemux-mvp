@@ -626,8 +626,8 @@ def ensure_backend(
                 f"{ENVRC_FILENAME}, or unset the policy",
             )
         _build_image_if_missing(target)
-        # The start re-reads the target envrc; pin it to the value confirmed above
-        # under this lock, so an edit since then refuses instead of starting (L-1).
+        # The start re-reads the target envrc; pin it to the value confirmed
+        # above under this lock, so a later edit refuses, not starts (L-1).
         pin: Dict[str, Any] = (
             {"expected_dope_memory_eventbus": desired_eventbus}
             if target.service == "dope-memory"

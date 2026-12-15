@@ -489,11 +489,11 @@ def test_ensure_backend_api_only_leaves_a_warm_sidecar_to_the_runtime_checks(
     assert lifecycle.calls == []
 
 
-# --- L-1 (#1548): the start uses the value the gate approved, not a re-read ----
+# --- L-1 (#1548): the start uses the gate's value, not a re-read -----------
 
 
 def _bind_to_real_lifecycle(call: Dict[str, Any]) -> None:
-    """FakeLifecycle accepts any keyword; the real start must accept these too."""
+    """FakeLifecycle takes any keyword; the real start must take these too."""
     from inspect import signature
 
     from dopemux.mcp.lifecycle import run_lifecycle
@@ -513,7 +513,11 @@ def test_ensure_backend_pins_the_lock_confirmed_eventbus_value_for_the_start(
     target = _memory_target(tmp_path, gate_value)
     lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
     launcher.ensure_backend(
-        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True, api_only=api_only
+        target,
+        wait_s=5,
+        lifecycle=lifecycle,
+        probe=lambda b: True,
+        api_only=api_only,
     )
     expected = None if gate_value is None else gate_value == "true"
     assert lifecycle.calls[0]["expected_dope_memory_eventbus"] is expected
@@ -521,7 +525,7 @@ def test_ensure_backend_pins_the_lock_confirmed_eventbus_value_for_the_start(
 
 
 @pytest.mark.parametrize("edit", ["true", "removed"])
-def test_ensure_backend_api_only_start_carries_false_when_envrc_changes_during_build(
+def test_api_only_start_pins_false_when_envrc_changes_during_build(
     tmp_path: Path, registry, monkeypatch, edit
 ):
     # The issue's scenario: the gate sees false under the lock, then the envrc
@@ -536,7 +540,11 @@ def test_ensure_backend_api_only_start_carries_false_when_envrc_changes_during_b
     monkeypatch.setattr(launcher, "_build_image_if_missing", build)
     lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
     launcher.ensure_backend(
-        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True, api_only=True
+        target,
+        wait_s=5,
+        lifecycle=lifecycle,
+        probe=lambda b: True,
+        api_only=True,
     )
     assert lifecycle.calls[0]["expected_dope_memory_eventbus"] is False
 
@@ -546,7 +554,9 @@ def test_ensure_backend_does_not_pin_eventbus_for_conport(
 ):
     target = _target(tmp_path, "conport")
     lifecycle = FakeLifecycle(_started("conport", CONPORT_PORTS))
-    launcher.ensure_backend(target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True)
+    launcher.ensure_backend(
+        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True
+    )
     assert "expected_dope_memory_eventbus" not in lifecycle.calls[0]
     _bind_to_real_lifecycle(lifecycle.calls[0])
 

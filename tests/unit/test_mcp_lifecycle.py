@@ -813,8 +813,9 @@ def test_eventbus_invalid_input_blocks_before_writes(tmp_path, declaration):
     assert not (repo / ".dopemux").exists()
 
 
-# L-1 (#1548): a caller that already confirmed the value (the launcher, under the
-# instance lock) pins it; a target envrc that no longer says it starts nothing.
+# L-1 (#1548): a caller that already confirmed the value (the launcher,
+# under the instance lock) pins it; an envrc that no longer says it starts
+# nothing.
 @pytest.mark.parametrize("operation", ["start", "restart"])
 @pytest.mark.parametrize(
     "declaration, pinned",
@@ -870,7 +871,9 @@ def test_eventbus_pinned_value_match_starts_with_that_value(
     )
     assert result.exit_code == 0, result.blocking_findings
     override = next(
-        Path(p) for p in result.runtime_artifacts if p.endswith("compose.override.yml")
+        Path(p)
+        for p in result.runtime_artifacts
+        if p.endswith("compose.override.yml")
     )
     text = override.read_text()
     if rendered is None:
@@ -880,7 +883,7 @@ def test_eventbus_pinned_value_match_starts_with_that_value(
 
 
 def test_eventbus_pin_is_ignored_when_dope_memory_is_not_selected(tmp_path):
-    # A pin only constrains a dope-memory start; it never blocks another service.
+    # A pin only constrains a dope-memory start; it never blocks others.
     result, _, _, _ = _eventbus_start(
         tmp_path,
         "export DOPE_MEMORY_EVENTBUS_ENABLED=true\n",
@@ -888,7 +891,9 @@ def test_eventbus_pin_is_ignored_when_dope_memory_is_not_selected(tmp_path):
         hold_instance_lock=False,
         expected_dope_memory_eventbus=False,
     )
-    assert "DOPE_MEMORY_EVENTBUS_CHANGED" not in _codes(result.blocking_findings)
+    assert result.exit_code == 0, result.blocking_findings
+    codes = _codes(result.blocking_findings)
+    assert "DOPE_MEMORY_EVENTBUS_CHANGED" not in codes
 
 
 @pytest.mark.parametrize("actual", ["true", "unknown", "", "garbage"])
