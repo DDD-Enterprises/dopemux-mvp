@@ -35,13 +35,15 @@ Built (committed on `feat/runner-memory-2b-r2`):
 - `dopemux mcp doctor --runners`, a read-only report of each runner's installed memory
   config and each server's `/health` auth state.
 - The shared hook core and a tracked Grok hook file, `.grok/hooks/dopemux.json`.
+- Claude Code on the bridge: both catalogs set `claude_memory_route: bridge`, so the tracked
+  `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal` (the
+  bridge reads `CLAUDECODE` and refuses a session that carries two runner markers). A repo
+  without `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code needs a
+  `runner:claude` token (`dopemux auth issue runner:claude --apply`); without it, its memory
+  servers refuse at start-up.
 
-Not built or not switched on:
+Not built or not run:
 
-- **Claude Code is still on direct HTTP.** The catalog key `claude_memory_route` is
-  `direct` in both catalogs, and `.mcp.json` still holds direct entries for Claude Code.
-  The value `bridge` exists but is not turned on; moving Claude Code is a separate, last
-  change that waits for its token.
 - **The tracked `.grok/config.toml` does not exist yet.** It is written by the gated
   `generate --agent-matrix --runner grok --apply` once the gate holds.
 - **No live acceptance has run for any of the three runners.**

@@ -13,7 +13,8 @@ prelude: 'What the Wave 2B hooks track built: one hook core for Claude Code, Cod
 
 Wave 2B (`MACRO-DMX-RUNNER-MEMORY-2B-001-R2`) gives each runner in scope a memory identity and,
 for three of them, hooks. This page describes what the hooks track (workstreams W03, W04, W09
-and W10) built. The memory track (W05 to W08) is not built; see [Not built](#not-built).
+and W10) built. The memory track (W05 to W08) is built too; it is described in
+[`runner-memory-other-runners.md`](../02-how-to/runner-memory-other-runners.md).
 
 Nothing here has been run in a live Claude Code, Codex or Grok session. Every statement about
 runner behaviour is from code and tests, or from the saved runner documentation named in the
@@ -161,11 +162,6 @@ No audit has run. One independent audit is planned for the whole macro (J04).
 
 ## Not built
 
-* The memory track, W05 to W08: per-runner bridge config entries (`runner_configs.py`, W05, with
-  W05B recording which config file Grok and Command Code really read), the Copilot user config
-  (W06), `generate --runner/--global` home-config writing (W07), and per-runner doctor checks
-  (W08). It waits on the operator's Wave 2A steps and a passing live Codex check (J02):
-  [`runner-memory-identity.md`](../02-how-to/runner-memory-identity.md).
 * Live checks of all three runners on the new commands, including whether Codex asks to trust
   `.codex/hooks.json` again, and whether Grok also loads `.claude/settings.json` hooks (a Grok
   payload would then reach the core as `--runner claude`).

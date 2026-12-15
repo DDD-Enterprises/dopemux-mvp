@@ -44,10 +44,12 @@ Does not (not built in 2A):
   `dopemux mcp doctor --runners`, which reads each server's `/health` auth state (finding
   codes `SERVER_LOG_MODE`, `UNVERIFIED_CALLS`, `SERVER_UNQUALIFIED`). It has not been run
   live.
-- **Claude Code is not moved to the bridge.** It keeps its direct HTTP entries; its move is
-  a separate Wave 2B change (`AMENDMENT_02.md`) that has not run. Wave 2B added the catalog
-  key `claude_memory_route` (`direct` or `bridge`). Both catalogs say `direct`, and the
-  tracked `.mcp.json` still builds direct entries. The `bridge` value is not switched on.
+- **Claude Code moves to the bridge in Wave 2B, not in 2A.** On `feat/runner-memory-2b-r2`
+  both catalogs set `claude_memory_route: bridge`, so the tracked `.mcp.json` runs `conport`
+  and `dope-memory` through the bridge with no `--principal` (the bridge reads `CLAUDECODE`).
+  A repo without `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs
+  a `runner:claude` token (`dopemux auth issue runner:claude --apply`); without it, its memory
+  servers refuse at start-up. Not run live.
 - **The task orchestrator is not covered.** Its token auth and the actor-auth precondition
   move to Wave 2C. Wave 2B builds the Grok, Command Code and Copilot renderers
 ([`runner-memory-other-runners.md`](runner-memory-other-runners.md)); OpenCode and AGY are
@@ -112,7 +114,9 @@ Principals to issue in 2A:
 | `internal:cli` | host callers: `pm/adapters/dope_memory.py`, `tools/conport_client.py`, `instance_state.py`, `profile_analytics.py`, `commands/decisions_commands.py` | `W05_RETURN.md`, "Per caller" |
 | `internal:adhd` | host caller `adhd/rte_adapter.py` | `W05_RETURN.md`, "Per caller" |
 
-`runner:claude` is not needed in 2A, because Claude Code stays on direct HTTP. The
+`runner:claude` is not needed in 2A, because Claude Code stays on direct HTTP there. Wave 2B
+moves Claude Code onto the bridge, and from then on it needs `runner:claude` (issue it the same
+way as `runner:codex` below). The
 container callers' principals (`internal:adhd` for `services/adhd_engine`, `internal:brain`,
 `internal:dopecon`) cannot be used from a container: the images have no
 `/usr/bin/security` (`W05_RETURN.md` open item 2). `internal:hooks` and `internal:wma` are

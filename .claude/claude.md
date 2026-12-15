@@ -301,17 +301,18 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 `conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
-`runner:codex` token exists. Claude Code stays on direct HTTP
-(`.mcp.json`, `mcp init|ensure` unchanged; its writes need no ids and are stored `unverified`).
-Wave 2B added the catalog key `claude_memory_route: direct|bridge` (both catalogs say
-`direct`; `.mcp.json` still builds direct entries) but has **not** switched Claude Code to
-the bridge: that is the last, separate change. Wave 2B (on `feat/runner-memory-2b-r2`, not
-merged, not run live) also built `dopemux mcp generate --runner` / `--global` for Grok,
+`runner:codex` token exists. Wave 2B (on `feat/runner-memory-2b-r2`, not merged, not run
+live) moves Claude Code onto the bridge: both catalogs set `claude_memory_route: bridge`, so the
+tracked `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal`
+(it reads `CLAUDECODE`; two runner markers refuse); a repo without
+`scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs a `runner:claude`
+token (`dopemux auth issue runner:claude --apply`), or its memory servers refuse at start-up.
+Wave 2B also built `dopemux mcp generate --runner` / `--global` for Grok,
 Command Code and Copilot behind a per-runner gate that now also needs `auth_hash_file` `ok`,
 `dopemux mcp doctor --runners`, and the shared hook core (`dopemux runner-hooks`). OpenCode and
 AGY are out of Wave 2B. **Not built:**
 `enforce` in 2A (container callers have no keychain, container ids unknown, bridge progress
-route drops `instance_id`, Claude on direct HTTP, other writers), the orchestrator
+route drops `instance_id`, Claude on direct HTTP in repos without the launcher, other writers), the orchestrator
 (Wave 2C). Both memory
 images need a rebuild first. Per-runner steps:
 [`docs/02-how-to/runner-memory-other-runners.md`](../docs/02-how-to/runner-memory-other-runners.md). Steps and rollbacks:

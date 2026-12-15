@@ -453,15 +453,12 @@ amendment: `docs/90-adr/adr-mcpint-002-amendment-runner-identity.md` (**proposed
 
 **Not built — do not claim or instruct as available:**
 - `enforce` mode in 2A. Blocked by container callers with no keychain, unknown container ids,
-  the bridge progress route dropping `instance_id`, Claude Code on direct HTTP until 2B, and
-  other writers (`services/task-orchestrator`, `pm/adapters/conport.py`,
+  the bridge progress route dropping `instance_id`, Claude Code on direct HTTP (until 2B, and
+  after it in repos without the launcher), and other writers (`services/task-orchestrator`, `pm/adapters/conport.py`,
   `services/dope-memory/mcp_stdio_adapter.py`).
 - Reporting of unverified writers by the plain `dopemux mcp doctor` (use `/health`, or
   `dopemux mcp doctor --runners` from Wave 2B).
-- Claude Code on the bridge: the tracked `.mcp.json` and `dopemux mcp init|ensure` keep
-  direct HTTP entries. Wave 2B added the catalog key `claude_memory_route` (`direct` or
-  `bridge`); both catalogs say `direct`, and `bridge` is not switched on (a separate last
-  change in Wave 2B).
+- Claude Code on the bridge: not in 2A; Wave 2B switches it on (below).
 - The task orchestrator (token auth and the `actor_authentication.enabled` precondition,
   Wave 2C).
 - A live Codex run: step 10 of the how-to is `NOT_RUN`.
@@ -482,7 +479,13 @@ per-runner steps are in `docs/02-how-to/runner-memory-other-runners.md`.
   start-up conditions.
 - `dopemux runner-hooks run|install` is the shared hook core for Claude Code, Codex and Grok.
   Copilot and Command Code get no hooks in 2B. OpenCode and AGY are out of 2B.
-- Still not switched on: Claude Code on the bridge (`claude_memory_route` is `direct`).
+- Claude Code on the bridge: both catalogs set `claude_memory_route: bridge`, so the tracked
+  `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal` (the
+  bridge reads `CLAUDECODE` and refuses a session that carries two runner markers).
+  `dopemux mcp init` renders the same in a checkout that has `scripts/runner/dopemux-run.sh`;
+  any other repo keeps the direct `dopemux mcp launch` entries. Claude Code needs a
+  `runner:claude` token (`dopemux auth issue runner:claude --apply`); without it, its memory
+  servers refuse at start-up. Not observed live.
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
