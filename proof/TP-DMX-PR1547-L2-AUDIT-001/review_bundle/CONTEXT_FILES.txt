@@ -1,0 +1,7 @@
+src/dopemux/mcp/launcher.py (whole file)	sha256 79c95a40620ce63a07f99b5ef5130602a889fee099bc48b525dcfd9be4ad64ce	42841 bytes
+src/dopemux/mcp/bridge_runtime.py (whole file)	sha256 ec5dada224a13d03711446be2b11693a5f253d8a733063bb30998bcb1d5c1efa	7759 bytes
+src/dopemux/mcp/http_stdio_bridge.py (whole file)	sha256 7500c137bf530327e38598e6d1b7d38bf9e2c60f2c24935cfec751ebc229c5e7	28948 bytes
+src/dopemux/mcp/docker_runtime.py (whole file)	sha256 82e0693774ae455303bb7de2814eedbe2ad3829d7f4d538854460bc419b8a225	30252 bytes
+compose.yml lines 590-630	sha256 abb6aace83dbac1e03f672721d13097395c5fabd31bd43184af18c034f0d621e	1556 bytes
+tests/unit/test_mcp_bridge_runtime.py lines 487-498	sha256 3a06ef49e8c7500234ec9913ef8064a5c06e111b2d76dd3f9abdb02b48def79c	419 bytes
+proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_41.md (whole file)	sha256 450f25856b6cc55758349d7055d042cc70ef5fd35b9c1e551c79792fffc5e2e1	3742 bytes

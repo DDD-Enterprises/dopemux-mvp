@@ -521,6 +521,22 @@ def _build_image_if_missing(target: LaunchTarget) -> None:
 
 # --- ensure ---------------------------------------------------------------------
 
+# The memory bridge's API-only policy (read by `bridge_runtime` for the session too).
+BRIDGE_API_ONLY_POLICY = "DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY"
+
+
+def _bridge_api_only(service: str, env: Mapping[str, str]) -> bool:
+    """True when the bridge must not start dope-memory with ingestion; literal or refuse."""
+    raw = env.get(BRIDGE_API_ONLY_POLICY)
+    if raw is None:
+        return False
+    if raw not in {"true", "false"}:
+        raise LaunchError(
+            "BRIDGE_POLICY_INVALID",
+            f"{BRIDGE_API_ONLY_POLICY} must be literal true or false",
+        )
+    return raw == "true" and service == "dope-memory"
+
 
 def _memory_eventbus_intent(target: LaunchTarget) -> Optional[bool]:
     """Read current target-only intent; never expose malformed input in a refusal."""
@@ -576,8 +592,15 @@ def ensure_backend(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
     env: Optional[Mapping[str, str]] = None,
+    api_only: bool = False,
 ) -> BackendSpec:
-    """A reachable sidecar for ``target`` (conport / dope-memory)."""
+    """A reachable sidecar for ``target`` (conport / dope-memory).
+
+    ``api_only`` (the memory bridge's policy) refuses to start a stopped dope-memory
+    unless its target config says ``DOPE_MEMORY_EVENTBUS_ENABLED=false``: an omitted
+    flag keeps compose's ingestion default, and a container started here outlives a
+    later refusal. A running sidecar is left to the caller's live-mode checks.
+    """
     deadline = clock() + wait_s
     desired_eventbus = _memory_eventbus_intent(target)
     warm = find_backend(target)
@@ -595,6 +618,13 @@ def ensure_backend(
         if warm is not None and probe(warm):
             _verify_memory_eventbus(target, warm, desired_eventbus)
             return warm
+        if api_only and desired_eventbus is not False:
+            raise LaunchError(
+                "BRIDGE_POLICY_CONFLICT",
+                f"{BRIDGE_API_ONLY_POLICY}=true, but a stopped dope-memory would start with "
+                f"event ingestion; set {dr.DOPE_MEMORY_EVENTBUS_KEY}=false in the target "
+                f"{ENVRC_FILENAME}, or unset the policy",
+            )
         _build_image_if_missing(target)
         result = lifecycle(
             "start",
@@ -1055,13 +1085,18 @@ def bridge_backend(
                             "LAUNCH_ROOT_NOT_GIT",
                             f"{cwd} is not inside a git work tree; start the session in a checkout",
                         )
+                    # Before any effect: a start must already honour the policy that
+                    # runtime_session enforces later (K-5).
+                    api_only = _bridge_api_only(service, env)
                     target = build_target(root, service, catalog=_load_catalog(root))
                     # Same order as launch(): the attach record is written under the
                     # instance lock, which is released before ensure_backend takes it.
                     with instance_lock(target.runtime_dir):
                         record = attach(target.runtime_dir)
                         _write_instance_marker(target)
-                    backend = ensure_backend(target, wait_s=_wait_seconds(env), env=env)
+                    backend = ensure_backend(
+                        target, wait_s=_wait_seconds(env), env=env, api_only=api_only
+                    )
             except OSError as exc:
                 raise LaunchError(
                     "LAUNCH_IO_ERROR",

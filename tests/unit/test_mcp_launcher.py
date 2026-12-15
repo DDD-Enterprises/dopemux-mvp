@@ -421,6 +421,74 @@ def test_two_launchers_one_start(tmp_path: Path, registry, no_image_build):
     assert len(results) == 2
 
 
+# --- K-5 (#1546): the bridge's API-only policy holds before a cold start ----
+
+MEMORY_PORTS = {"DOPE_MEMORY_PORT": 3020}
+
+
+def _memory_target(tmp_path: Path, eventbus: str | None) -> launcher.LaunchTarget:
+    target = _target(tmp_path, "dope-memory")
+    if eventbus is not None:
+        (target.root / ".envrc.dopemux-mcp").write_text(
+            f"DOPE_MEMORY_EVENTBUS_ENABLED={eventbus}\n", encoding="utf-8"
+        )
+    return target
+
+
+# An omitted flag keeps compose.yml's ENABLE_EVENTBUS=true, so it ingests too.
+@pytest.mark.parametrize("eventbus", ["true", None])
+def test_ensure_backend_api_only_refuses_a_cold_start_that_would_ingest(
+    tmp_path: Path, registry, monkeypatch, eventbus
+):
+    target = _memory_target(tmp_path, eventbus)
+    built: List[Any] = []
+    monkeypatch.setattr(launcher, "_build_image_if_missing", built.append)
+    lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
+    with pytest.raises(LaunchError) as exc:
+        launcher.ensure_backend(
+            target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True, api_only=True
+        )
+    assert exc.value.code == "BRIDGE_POLICY_CONFLICT"
+    assert lifecycle.calls == [] and built == []
+
+
+def test_ensure_backend_api_only_starts_a_sidecar_configured_api_only(
+    tmp_path: Path, registry, no_image_build
+):
+    target = _memory_target(tmp_path, "false")
+    lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
+    backend = launcher.ensure_backend(
+        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True, api_only=True
+    )
+    assert backend.name == "dope-memory"
+    assert len(lifecycle.calls) == 1
+
+
+def test_ensure_backend_without_api_only_still_starts_an_ingesting_sidecar(
+    tmp_path: Path, registry, no_image_build
+):
+    target = _memory_target(tmp_path, "true")
+    lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
+    launcher.ensure_backend(target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True)
+    assert len(lifecycle.calls) == 1
+
+
+def test_ensure_backend_api_only_leaves_a_warm_sidecar_to_the_runtime_checks(
+    tmp_path: Path, registry, monkeypatch
+):
+    # A running sidecar is not started here; the bridge's runtime session proves its
+    # live mode (test_bridge_policy_accepts_proved_false_without_envrc_mode).
+    target = _memory_target(tmp_path, None)
+    _write_running_record(target, MEMORY_PORTS)
+    monkeypatch.setattr(launcher, "_verify_memory_eventbus", lambda *a, **k: None)
+    lifecycle = FakeLifecycle()
+    backend = launcher.ensure_backend(
+        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True, api_only=True
+    )
+    assert backend.name == "dope-memory"
+    assert lifecycle.calls == []
+
+
 # --- ensure_orchestrator ---------------------------------------------------
 
 
