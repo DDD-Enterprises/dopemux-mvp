@@ -502,13 +502,14 @@ def _bind_to_real_lifecycle(call: Dict[str, Any]) -> None:
     signature(run_lifecycle).bind(call["operation"], **kwargs)
 
 
-@pytest.mark.parametrize("api_only", [True, False])
-@pytest.mark.parametrize("gate_value", ["false", "true", None])
+# api_only with "true" or an omitted flag is refused before any start (K-5).
+@pytest.mark.parametrize(
+    "api_only, gate_value",
+    [(True, "false"), (False, "false"), (False, "true"), (False, None)],
+)
 def test_ensure_backend_pins_the_lock_confirmed_eventbus_value_for_the_start(
     tmp_path: Path, registry, no_image_build, api_only, gate_value
 ):
-    if api_only and gate_value != "false":
-        pytest.skip("refused before any start (K-5)")
     target = _memory_target(tmp_path, gate_value)
     lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
     launcher.ensure_backend(
@@ -529,9 +530,8 @@ def test_ensure_backend_api_only_start_carries_false_when_envrc_changes_during_b
     envrc = target.root / ".envrc.dopemux-mcp"
 
     def build(_target: Any) -> None:
-        envrc.write_text(
-            "DOPE_MEMORY_EVENTBUS_ENABLED=true\n" if edit == "true" else "", encoding="utf-8"
-        )
+        text = "DOPE_MEMORY_EVENTBUS_ENABLED=true\n" if edit == "true" else ""
+        envrc.write_text(text, encoding="utf-8")
 
     monkeypatch.setattr(launcher, "_build_image_if_missing", build)
     lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
@@ -558,7 +558,10 @@ def test_ensure_backend_surfaces_a_pinned_start_refusal_by_its_code(
     refused = SimpleNamespace(
         exit_code=1,
         blocking_findings=[
-            {"code": "DOPE_MEMORY_EVENTBUS_CHANGED", "message": "changed after preflight"}
+            {
+                "code": "DOPE_MEMORY_EVENTBUS_CHANGED",
+                "message": "changed after preflight",
+            }
         ],
         services=[],
     )

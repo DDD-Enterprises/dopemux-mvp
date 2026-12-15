@@ -846,8 +846,16 @@ def test_eventbus_pinned_value_mismatch_blocks_before_writes(
 @pytest.mark.parametrize(
     "declaration, pinned, rendered",
     [
-        ("export DOPE_MEMORY_EVENTBUS_ENABLED=false\n", False, 'ENABLE_EVENTBUS: "false"'),
-        ("export DOPE_MEMORY_EVENTBUS_ENABLED=true\n", True, 'ENABLE_EVENTBUS: "true"'),
+        (
+            "export DOPE_MEMORY_EVENTBUS_ENABLED=false\n",
+            False,
+            'ENABLE_EVENTBUS: "false"',
+        ),
+        (
+            "export DOPE_MEMORY_EVENTBUS_ENABLED=true\n",
+            True,
+            'ENABLE_EVENTBUS: "true"',
+        ),
         ("", None, None),
     ],
 )
@@ -855,7 +863,10 @@ def test_eventbus_pinned_value_match_starts_with_that_value(
     tmp_path, declaration, pinned, rendered
 ):
     result, _, _, _ = _eventbus_start(
-        tmp_path, declaration, hold_instance_lock=False, expected_dope_memory_eventbus=pinned
+        tmp_path,
+        declaration,
+        hold_instance_lock=False,
+        expected_dope_memory_eventbus=pinned,
     )
     assert result.exit_code == 0, result.blocking_findings
     override = next(
