@@ -1,0 +1,307 @@
+{
+ "packet_id": "TP-DMX-PR1542-L2-AUDIT-001",
+ "tp_id": "TP-DMX-PR1542-L2-AUDIT-001",
+ "repo": "DDD-Enterprises/dopemux-mvp",
+ "pr_number": 1542,
+ "branch": "docs/governance-routine-path",
+ "base": "main",
+ "base_sha": "479233ea1da9626c2b4597f740842df0d8d954a7",
+ "head_sha": "14cb5d99faf43ff8ae11c83aa39f54b490c73482",
+ "audited_head_sha": "14cb5d99faf43ff8ae11c83aa39f54b490c73482",
+ "kind": "docs",
+ "risk_lane": "L2",
+ "implementer": "Claude Code session c311455f (claude-opus-5-5) wrote all three commits (881a7545e port by 3-way apply plus fixes, 34f5abbc8 round-1 fixes, 14cb5d99f round-2 fixes); no subagents for this PR. The routine-path text ported in 881a7545e came from a patch bundle (DOPemux-routine-governance.patch) delivered by another agent; that bundle records no runner or model, so its author identity is UNKNOWN here and rests on operator attestation.",
+ "audited_files": [
+  ".claude/PROJECT_INSTRUCTIONS.md",
+  ".claude/claude.md",
+  ".claude/modules/shared/governance-principles.md",
+  "AGENTS.md",
+  "docs/03-reference/governance/evidence-economy.md",
+  "docs/03-reference/governance/model-routing.md",
+  "docs/ops/embedded-audit.md",
+  "out/DMX-AUTHORITY-SERIES-MASTER.md"
+ ],
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
+  },
+  "implementer": {
+   "model": "claude-opus-5-5 for the port and both fix rounds (Co-Authored-By trailer on 881a7545e, 34f5abbc8 and 14cb5d99f; self-reported, not provider-attested); the original routine-path patch was authored on Codex (OpenAI) by the operator's statement of 2026-12-13 (answer 'codex'); the patch bundle itself names no runner or model, so the Codex model is UNKNOWN; the operator attests by signing that it is not an xAI Grok route",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "fallback_auditor_approval": {
+  "approved_by": "operator",
+  "route_approval_text": "use grok then, A",
+  "route_approved_at": "2026-12-11T14:27:12Z",
+  "scope_approval_text": "1A",
+  "scope_approved_at": "2026-12-11T19:58:44Z",
+  "ready_approval_text": "yes (mark PR 1542 ready)",
+  "ready_approved_at": "2026-12-11T21:58:17Z",
+  "reaudit_approval_text": "fix and re-audit",
+  "reaudit_approved_at": "2026-12-13T17:45:32Z",
+  "final_round_approval_text": "do all - best/highest quality option",
+  "final_round_approved_at": "2026-12-13T18:16:10Z",
+  "approval_source": "user messages in Claude Code session c311455f (~/.claude/projects/-Users-hue-code-dopemux-mvp/c311455f-f4c3-4513-b995-82ff91a5ca87.jsonl)",
+  "exact_model": "grok-4.7",
+  "recorded_auditor_model": "grok-4.7",
+  "bounded_input": "sealed prompt only (task, output contract, full PR diff, changed doctrine files at the head, classifier excerpt, repo scan); no checkout, no repository access, no tools",
+  "no_secret_constraints": "prompt built from git objects of a public repo; privacy scan of added lines and of the prompt CLEAN; review_bundle scanned with scripts/audit/build_evidence_bundle.py secret patterns plus email and home-path checks"
+ },
+ "auditor_run": {
+  "grok_cli_version": "grok 1.0.106 (f5c6f2a85b5a) [stable]",
+  "session_id": "01a270a2-a69f-7ca1-820d-8bbbb4bd30e8",
+  "launched_derived": "2026-12-13T18:20:37Z",
+  "stream_end": "2026-12-13T18:23:58Z",
+  "attempts": 1,
+  "verdict": "PASS",
+  "validation_status": "NOT_RUN",
+  "reported_cost_usd": 0.25287,
+  "model_receipt": "grok-4.7-build",
+  "prompt_sha256": "def5b059101c1270feee205cc69412c746b983be7b59bacb71dfc8d3451084d7",
+  "raw_stream_sha256": "20bf1b3e6374495b4113ba058f53e5b949c6c06e21d487296c48e3acaec33492",
+  "earlier_attempts": [
+   {
+    "round": 1,
+    "head": "881a7545ec8b5d925a18db955646b17845bfb042",
+    "session_id": "01a26775-7f73-7c52-98a2-3f84320ddd0d",
+    "verdict": "PASS_WITH_RISKS",
+    "findings": [
+     "A-1",
+     "A-2",
+     "A-3"
+    ],
+    "prompt_sha256": "f12473168cc27d4ef292e48e6894ba2e905dfccbecce72bfb03af0745e177b29",
+    "raw_stream_sha256": "5255632d9bb1a961bb6e7e14feecc86840dc69b7ffcd44ae092bb5bddbbaae60",
+    "superseded_by": "34f5abbc8"
+   },
+   {
+    "round": 2,
+    "head": "34f5abbc8174b88d9d7c43183b1fca59f3634d50",
+    "session_id": "01a27084-839a-78c1-a86a-40648bfa03e3",
+    "verdict": "PASS_WITH_RISKS",
+    "findings": [
+     "B-1",
+     "B-2",
+     "B-3",
+     "B-4"
+    ],
+    "prompt_sha256": "19369268bcdb0521532c0cbf7b7710f2bf0361b8ebd70d16fcbcb8606f993d4a",
+    "raw_stream_sha256": "8dfaad551ef3baa908ae1c06f95e5f8933cdedbd470a16e7188b8efccbfffd92",
+    "superseded_by": "14cb5d99f"
+   }
+  ]
+ },
+ "corroborating_audits": {
+  "agy": {
+   "result": "NOT_RUN (operator route is Grok)"
+  },
+  "codex": {
+   "role": "advisory only",
+   "result": "GitHub review of 14cb5d99f: no findings"
+  },
+  "copilot": {
+   "role": "advisory only",
+   "result": "NOT_RUN (not requested on this PR)"
+  }
+ },
+ "evidence": {
+  "label": "AUDITOR_WRITTEN_RAW_RETAINED",
+  "custody": "~/.local/share/dopemux/evidence/pr1542-audit-r3 (rounds 1-2: pr1542-audit, pr1542-audit-r2)"
+ },
+ "validations": [
+  {
+   "name": "local: change-contract validator",
+   "result": "PASS",
+   "detail": "exit=0;   [L2] out/DMX-AUTHORITY-SERIES-MASTER.md"
+  },
+  {
+   "name": "local: git diff --check (base..head)",
+   "result": "PASS",
+   "detail": "exit=0"
+  },
+  {
+   "name": "local: governance + model-routing tests",
+   "result": "PASS",
+   "detail": "exit=0; 424 passed in 15.63s"
+  },
+  {
+   "name": "local: privacy scan of added lines",
+   "result": "PASS"
+  },
+  {
+   "name": "📊 CI Pipeline Summary",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151182711697"
+  },
+  {
+   "name": "CodeQL",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/151181644677"
+  },
+  {
+   "name": "📊 Scoped Coverage",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181499150"
+  },
+  {
+   "name": "🔒 Security Review",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181447032"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926782/job/151181446508"
+  },
+  {
+   "name": "🛡️ Clobber Guard",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926748/job/151181446944"
+  },
+  {
+   "name": "🧪 Extractor Full",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446848"
+  },
+  {
+   "name": "💅 Code Quality & Linting",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446849"
+  },
+  {
+   "name": "🧪 Unit Tests",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446864"
+  },
+  {
+   "name": "📚 Documentation Check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446834"
+  },
+  {
+   "name": "preflight",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926882/job/151181446672"
+  },
+  {
+   "name": "🔍 Extractor Lint",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446994"
+  },
+  {
+   "name": "Analyze (python)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926756/job/151181446161"
+  },
+  {
+   "name": "🧪 Extractor Smoke",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446851"
+  },
+  {
+   "name": "🔍 Audit Proof Validator (--all)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446534"
+  },
+  {
+   "name": "🗺️ Model Routing Consistency",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181447006"
+  },
+  {
+   "name": "Analyze (ruby)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926756/job/151181446445"
+  },
+  {
+   "name": "Analyze (javascript-typescript)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926756/job/151181446412"
+  },
+  {
+   "name": "🧪 Auditor Router",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181446935"
+  },
+  {
+   "name": "checks",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926790/job/151181446579"
+  },
+  {
+   "name": "independent embedded audit",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145924305/job/151181438780"
+  },
+  {
+   "name": "🧪 Installer Smoke",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181448128"
+  },
+  {
+   "name": "🔗 Integration Tests",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145926779/job/151181448227"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145921462/job/151181429977"
+  },
+  {
+   "name": "PR Steward / final readiness",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49145967511"
+  }
+ ],
+ "operator_decisions": [
+  "2026-12-11T14:27:12Z: operator chose Grok as the auditor ('use grok then, A').",
+  "2026-12-11T19:58:44Z: operator chose to port the change onto main as a new PR with one audit ('1A').",
+  "2026-12-11T21:58:17Z: operator approved marking PR 1542 ready ('yes').",
+  "2026-12-13T17:45:32Z: operator asked to fix the round-1 findings and re-audit ('fix and re-audit').",
+  "2026-12-13T18:16:10Z: operator asked to fix all round-2 findings and re-audit ('do all - best/highest quality option').",
+  "No findings remain.",
+  "2026-12-13T20:32:49Z: asked who wrote the original routine-path patch, the operator answered 'codex'; the record names Codex with model UNKNOWN, and the operator attests independence from the auditor by signing.",
+  "Independence attestation, signatures, push of this bundle and merge: operator."
+ ],
+ "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1542; signing, push of this bundle and merge are operator gates",
+ "generated_at": "2026-12-13T20:33:06Z",
+ "embedded_audit": {
+  "required": true,
+  "status": "PASS",
+  "auditor_tool": "grok-cli",
+  "auditor_model": "grok-4.7",
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 1.0.106 (f5c6f2a85b5a) [stable]; session_id=01a270a2-a69f-7ca1-820d-8bbbb4bd30e8; exit=0; stream end 2026-12-13T18:23:58Z; round 3 of 3 on this PR (rounds 1-2 on earlier heads 881a7545e and 34f5abbc8, superseded); raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "exit_code": 0,
+  "report_path": "proof/TP-DMX-PR1542-L2-AUDIT-001/AUDITOR_REPORT.md",
+  "findings": [],
+  "fixes_applied": [
+   "A-1..A-3 (round 1, on 881a7545e) fixed in 34f5abbc8",
+   "B-1..B-4 (round 2, on 34f5abbc8) fixed in 14cb5d99f"
+  ],
+  "remaining_risks": [
+   "Auditor model identity beyond the usage receipt (grok-4.7-build) is UNKNOWN; the verdict self-reports grok-4.5.",
+   "The original routine-path patch author is Codex by the operator's statement (2026-12-13) only; the patch bundle records no runner or model, so its model is UNKNOWN, and independence from it rests on the operator's signed attestation.",
+   "The audit ran without tools and judged the supplied diff, files, classifier excerpt and repo scan only; validation_status NOT_RUN inside the audit.",
+   "config/ai/model-routing.policy.yaml still lists 'approved task packet' for implementer_standard; the doc scopes it to supervised work, the YAML is unchanged."
+  ],
+  "skip_reason": null,
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  }
+ }
+}

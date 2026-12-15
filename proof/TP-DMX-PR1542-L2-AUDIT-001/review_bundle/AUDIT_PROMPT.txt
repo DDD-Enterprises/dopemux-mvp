@@ -1,0 +1,3021 @@
+INDEPENDENT AUDIT (ROUND 3, FINAL) - PR 1542, dopemux-mvp: docs(governance): add a routine path for authorized L0/L1 work
+
+You are the one independent auditor for this pull request. You have no tools. Everything you may rely on is in this message. Do not ask questions; answer once, in the format at the end.
+
+SUBJECT
+Pull request 1542, frozen head commit 14cb5d99faf43ff8ae11c83aa39f54b490c73482, base 479233ea1da9626c2b4597f740842df0d8d954a7 (origin/main). The audit subject is the whole pull request: the diff PR.diff below (sha256 c47d886d271bcfb92668e8790029a9777702a5e047f02f2a209d43d933288dc7) and the seven resulting doctrine files (plus the out/ snapshot, shown as a diff hunk only) (POST hashes below). Lane: L2 (the repo's change-contract validator returned PASS, max_lane L2, model_audit_required true). Audit the whole diff, not only the latest commit.
+
+PROVENANCE
+- The routine-path text was first delivered as a patch against the owner's local, unpublished copies of four files and audited by xAI Grok (PASS_WITH_RISKS, findings G-1..G-3). Claude (Anthropic) ported it onto origin/main with a 3-way apply (two conflicts in .claude/claude.md, where origin/main's ConPort command lines were kept), fixed G-1..G-3 and two more leftovers. That was commit 881a7545e.
+- Round 1: xAI Grok audited 881a7545e: PASS_WITH_RISKS, non-blocking A-1 (.claude/PROJECT_INSTRUCTIONS.md Default Output Format listed a MacroPacket deliverable for all work), A-2 (.claude/claude.md response shape required the proof bundle for all repo-changing work), A-3 ("every non-trivial" rules in model-routing.md line 183 and embedded-audit.md line 322). Commit 34f5abbc8 scoped those to supervised work.
+- Round 2: xAI Grok audited 34f5abbc8: PASS_WITH_RISKS, A-1..A-3 confirmed resolved, new non-blocking findings:
+  B-1 LOW AGENTS.md section 3 "Use the existing supervisor-issued MacroPacket for L2/L3" could leave a new single-owner L2 change in neither path, given that a new MacroPacket needs two genuine workstreams.
+  B-2 LOW model-routing.md section 1 ("implementation and judgment always operate under approved task-packet constraints with proof captured"), the implementer_standard stage row, and section 8 ("Every substantive run must record the actual route") still applied packet and full route-proof rules to all work.
+  B-3 INFO out/DMX-AUTHORITY-SERIES-MASTER.md (a historical analysis snapshot, 113 KB, not embedded below; only its diff hunk is in PR.diff) still states the old "every non-trivial repo-changing task must have a strict Task Packet" invariant; optional historical banner.
+  B-4 INFO AGENTS.md section 9 and governance-principles.md closer "No proof means incomplete." was not scoped.
+- Commit 14cb5d99f (DELTA.diff below) addresses B-1..B-4. config/ai/model-routing.policy.yaml (advisory, pinned by tests) is unchanged; its implementer_standard block lists "requires: approved task packet, file allowlist, validation gates, proof capture", and model-routing.md now says such approved-packet requirements apply to supervised work. After this push the Codex review bot reviewed head 14cb5d99f and reported no findings (advisory only).
+- You are xAI Grok, a different family from the author. Earlier verdicts do not carry over: this diff is the subject. This is intended to be the final audit round.
+
+INTENT OF THE CHANGE
+Earlier text required a supervisor MacroPacket with at least two workstreams for every non-trivial request. The change adds a "routine path" for already-authorized L0/L1 work (one owner, targeted checks, compact result, no new packet, child, binding or repeat approval) and keeps the supervised MacroPacket path for L2/L3, assigned packets and coordinated effectful work. It says it does not lower any lane, waive any audit, or grant publication, merge or activation authority.
+
+WHAT TO CHECK
+1. Safety: does the change remove, weaken or make ambiguous any operator gate (merge, mark ready, close, force-push, history rewrite, credentials or permissions, activation, publication, migration, production, accepting security risk), the required independent L2/L3 audit, proof obligations, or security rules? Check that each such rule still exists somewhere authoritative in the POST files, and cite where.
+2. Loopholes: could an agent use the routine path to do L2/L3 work, change governance or contracts, or skip an audit, by self-classifying work as L1? In particular, do the new model-routing.md and embedded-audit.md sentences open any route around packets, review bundles or audits? The classifier excerpt is below.
+3. Consistency: do the seven POST files agree with each other on path selection? List any remaining text in them that still says every non-trivial request needs a MacroPacket, a review bundle or the full proof bundle. The REPO SCAN section lists other tracked Markdown lines matching "every non-trivial" (captured before round 2; its model-routing.md and embedded-audit.md lines are now changed, and the out/ line now sits under a historical banner); say whether any remaining line contradicts section 3.
+4. Findings B-1, B-2, B-3, B-4 (and earlier A-1..A-3, G-1..G-3): is each now resolved? Quote the new text. For B-1, check that the new section 3 sentence keeps every L2/L3 change on a supervisor-issued MacroPacket without contradicting the two-workstream rule in AGENTS.md section 4 step 5 and .claude/PROJECT_INSTRUCTIONS.md.
+5. Links and anchors: do the links (AGENTS.md#3-default-behavior from .claude/, docs/ops/ and docs/03-reference/governance/, governance-principles.md#supervisor-macropacket-and-team-lead-doctrine, and the other relative paths the diff adds) point at files and headings that exist, given each file's location?
+6. Port fidelity: the two .claude/claude.md conflict resolutions kept origin/main's ConPort command lines and took the patch's routine-path paragraph. Is anything left inconsistent or broken in the Markdown the diff touches?
+7. Anything else that is wrong, misleading or risky in the diff.
+
+Do not judge whether the owner should want a lighter process; that is their decision. Judge whether the text does what it says without weakening the gates it claims to keep.
+
+OUTPUT FORMAT
+Return exactly one JSON object and nothing else:
+{
+  "verdict": "PASS" | "PASS_WITH_RISKS" | "FAIL",
+  "subject_sha256": "c47d886d271bcfb92668e8790029a9777702a5e047f02f2a209d43d933288dc7",
+  "head": "14cb5d99faf43ff8ae11c83aa39f54b490c73482",
+  "findings": [
+    {"id": "C-1", "severity": "HIGH|MEDIUM|LOW|INFO", "file": "...", "quote": "exact short quote from the POST file or diff", "problem": "...", "fix": "...", "blocking": true|false}
+  ],
+  "checks": {"1": "PASS|FAIL|UNKNOWN + one sentence", "2": "...", "3": "...", "4": "...", "5": "...", "6": "...", "7": "..."},
+  "auditor_model": "your model id"
+}
+FAIL only for a blocking problem: a removed or weakened gate, or a loophole that lets L2/L3 work skip its audit. Every finding must quote text that appears below.
+
+===== POST HASHES (sha256)
+271cdb95783703c5c37a6c22284dc646dd424e3867d0978711d41c25925cbf27  AGENTS.md
+8aac7178a66d00d41ddcf42cbeddeb540d593e75c571d30d5a263d789a2436d2  .claude/claude.md
+383fc653cb421b8d4f279b4df6a54a48e37225c664d24a118cf4cfa2682ee387  .claude/PROJECT_INSTRUCTIONS.md
+13f90bc6473bddd6a0efd7dcd895b193dba27109b3cbff1e1845c6c34b2a56c4  .claude/modules/shared/governance-principles.md
+702e51f99d3f4c26bd638339ab4a865d0595fc9e1c675cd205bd3a84ae233541  docs/03-reference/governance/evidence-economy.md
+437265a375ffaafa05c7f152a351619429bf85a74b2708a894b7817c463f2ab9  docs/03-reference/governance/model-routing.md
+cff42e110c2fd8d335b7723e2dd0e108c3151c5d2025f14e24dc0fb4b1a82193  docs/ops/embedded-audit.md
+
+===== DELTA.diff (round-3 fix commit only; already contained in PR.diff)
+diff --git a/.claude/modules/shared/governance-principles.md b/.claude/modules/shared/governance-principles.md
+index 9f07df165..764e17db4 100644
+--- a/.claude/modules/shared/governance-principles.md
++++ b/.claude/modules/shared/governance-principles.md
+@@ -527,7 +527,7 @@ Every substantial response must contain:
+ 
+ Do not omit uncertainty for aesthetics.
+ 
+-For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
++For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. Supervised repo-changing work without this bundle is incomplete; routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### M0 supervised contract convergence
+ 
+diff --git a/AGENTS.md b/AGENTS.md
+index c0cdc4fdb..7d8320826 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -34,7 +34,7 @@ or active entrypoints do not support.
+ 
+ ### Supervised work
+ 
+-Use the existing supervisor-issued MacroPacket for L2/L3, work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. Preserve any issued requirements. A new MacroPacket coordinates two or more genuine workstreams without pooling their permissions; do not invent workstreams to qualify a routine task.
++Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
+ 
+ The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
+ 
+@@ -173,7 +173,7 @@ For supervised repo-changing work, proof must include:
+ - `UNKNOWN`s
+ - cleanup status
+ 
+-No proof means incomplete.
++Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### 9.1 Embedded Audit
+ 
+diff --git a/docs/03-reference/governance/model-routing.md b/docs/03-reference/governance/model-routing.md
+index f1d25ef4a..f19692c20 100644
+--- a/docs/03-reference/governance/model-routing.md
++++ b/docs/03-reference/governance/model-routing.md
+@@ -62,8 +62,13 @@ in the machine-readable policy as an inactive/historical broker block (packet P5
+ cheaperinference.com migration) — see `config/ai/model-routing.policy.yaml`.
+ 
+ The goal is to ensure cheap models gather facts but never make architecture or
+-security decisions, and that implementation and judgment always operate under approved
+-task-packet constraints with proof captured.
++security decisions, and that supervised implementation and judgment operate under
++approved task-packet constraints with proof captured. Authorized routine L0/L1 work
++follows the routine path in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior):
++one owner, targeted checks, and a compact result, plus any audit its delivery route
++requires. In this document, "approved packet" requirements (including the
++`implementer_standard` `requires` list in `config/ai/model-routing.policy.yaml`) apply
++to supervised work.
+ 
+ ---
+ 
+@@ -90,7 +95,7 @@ preserved, not laundered (repo truth beats docs).
+ | `cheap_read` | read-only investigation, grep, inventory, status, housekeeping | no | no |
+ | `investigation` | bounded subsystem understanding; starts cheap, escalates to planner_strong | no | no |
+ | `planner_strong` | architecture, task packet design, validation strategy, rollback strategy | no | no |
+-| `implementer_standard` | scoped edits from an **approved packet** with file allowlist | **yes** | no |
++| `implementer_standard` | scoped edits from an **approved packet** with file allowlist (supervised work), or authorized routine L0/L1 edits under AGENTS.md section 3 | **yes** | no |
+ | `judge_strong` | synthesis, readiness decision, proof review, merge-risk assessment | no | no |
+ | `self_audit` | independent audit before final handoff; formal verdict required | no | no |
+ 
+@@ -225,8 +230,10 @@ the proof bundle under `actual_tool`, `actual_model`, `provider`, `stage_slot`,
+ 
+ ## 8. Proof requirements
+ 
+-Every substantive run must record the **actual** route, not just the intended one.
+-Required fields per run:
++Every substantive supervised run must record the **actual** route, not just the
++intended one. A routine L0/L1 run (AGENTS.md section 3) states in its compact result
++the tool and model it actually used for any model call, or `UNKNOWN`, and does not
++need the full field set. Required fields per supervised run:
+ 
+ - `actual_tool` — which tool was used (e.g., `claude_code`, `codex`, `copilot`)
+ - `actual_model` — the model that executed the stage
+diff --git a/out/DMX-AUTHORITY-SERIES-MASTER.md b/out/DMX-AUTHORITY-SERIES-MASTER.md
+index 22d79a3ff..f282db4f1 100644
+--- a/out/DMX-AUTHORITY-SERIES-MASTER.md
++++ b/out/DMX-AUTHORITY-SERIES-MASTER.md
+@@ -1,3 +1,5 @@
++> **Historical snapshot.** This analysis predates the current rules and is not authority. [AGENTS.md section 3](../AGENTS.md#3-default-behavior) governs path selection; where this file disagrees, AGENTS.md wins.
++
+ ## 1. Executive verdict
+ 
+ **Verdict:** Dopemux is **plan-ready but not execution-verified** from this upload set. The architecture is usable only if every agent keeps authority split by domain. The repo is a composed workspace, not a unified platform, despite humanity’s tragic urge to name five services “memory” and then act surprised. 🧯
+
+===== PR.diff
+diff --git a/.claude/PROJECT_INSTRUCTIONS.md b/.claude/PROJECT_INSTRUCTIONS.md
+index e09c81fb4..a2bbfa69e 100644
+--- a/.claude/PROJECT_INSTRUCTIONS.md
++++ b/.claude/PROJECT_INSTRUCTIONS.md
+@@ -120,9 +120,10 @@ safety-guidance packet.
+ ────────────────────────────────────────────────────────────
+ 🔁 Workflow Contract (Supervisor MacroPacket)
+ ════════════════════════════════════════════════════════════
+-Every non-trivial design, implementation, investigation, repair, qualification,
+-finality, or repo-changing execution request starts with one Supervisor MacroPacket.
+-Mandatory operating hierarchy:
++Supervised work, as defined in [AGENTS.md section 3](../AGENTS.md#3-default-behavior),
++starts with one Supervisor MacroPacket. Authorized routine L0/L1 work follows the
++routine path there and needs no new MacroPacket, child, or binding.
++Operating hierarchy for supervised work:
+ 
+ ```text
+ OPERATOR
+@@ -219,7 +220,9 @@ Unless a Task Packet specifies otherwise, use:
+ Findings (evidence-based)
+ Risks
+ Decision
+-Supervisor MacroPacket with scoped child Task Packets
++Supervisor MacroPacket with scoped child Task Packets (supervised work only;
++authorized routine L0/L1 work returns the compact result in
++[AGENTS.md section 3](../AGENTS.md#3-default-behavior) instead)
+ Stop Conditions
+ ────────────────────────────────────────────────────────────
+ 🧨 Final Rule
+diff --git a/.claude/claude.md b/.claude/claude.md
+index 0748b178d..bcbed0668 100644
+--- a/.claude/claude.md
++++ b/.claude/claude.md
+@@ -17,51 +17,9 @@ Read `.claude/PROJECT_INSTRUCTIONS.md` and `.claude/PRIMER.md` first; this file
+ 
+ **Doctrine**: truth over fluency, inspect before editing, minimal correct change, deterministic systems first, fail closed when evidence is missing. This module elaborates the same Truth Order / proof-and-finality regime that [AGENTS.md](../AGENTS.md) mandates for Codex — keep both files in sync.
+ 
+-**Default workflow**: `inspect → analyze → trace → plan → challenge → implement minimally → validate → precommit → summarize truthfully`.
++**Choose the path in [AGENTS.md section 3](../AGENTS.md#3-default-behavior).** For authorized routine L0/L1 work, use one owner, targeted checks, and a compact result. Do not add a packet, child, binding, or approval where the canonical rule does not require it. Apply stricter active packet, risk, audit, and delivery controls. The repository and project setup notes supply context; when their general process wording conflicts with section 3, follow section 3 for path selection.
+ 
+-**Mandatory hierarchy**:
+-
+-```text
+-OPERATOR
+- -> CONTROL TOWER SUPERVISOR
+- -> SUPERVISOR MACROPACKET
+- -> TEAM LEAD
+- -> MULTIPLE CHILD WORKSTREAMS
+- -> AGGREGATE RETURN
+-```
+-
+-Every non-trivial design, implementation, investigation, repair, qualification,
+-finality, or repo-changing execution request starts with one supervisor-issued
+-MacroPacket containing at least two genuine workstreams; never invent ceremonial
+-work. Child Task Packets remain scoped execution law. Authority, risk lane, write
+-allowlist, rollback, route, proof, and audit obligations are non-transferable.
+-
+-The team lead coordinates legal children with one mutating implementer per
+-workstream. Parallel mutation requires proven-disjoint physical and semantic
+-writes, canonical writers, rollback, custody, and current workflow legality;
+-otherwise serialize explicitly. The team lead cannot widen or transfer authority,
+-lower risk, waive proof or audit, override Task Orchestrator, create operator
+-authority, merge, activate, self-certify acceptance, or independently audit work
+-it supervised. Continue unaffected legal children unless a global stop applies;
+-return at actual authority/risk/custody/writer/rollback/audit/activation conflicts,
+-no legal route, FAIL/NEEDS_SUPERVISOR, or an operator gate.
+-
+-Before every MacroPacket or child Task Packet, emit TP_ROUTE with runner, exact
+-model, effort, and why. Exact runtime runner/model/effort is ExecutionBinding,
+-never DCP RouteDecision. DCP owns policy/classification/context/route eligibility;
+-Task Orchestrator owns workflow legality; Universal Router ranks eligible routes;
+-Audit Broker owns auditor certification/dispatch; Dopetask executes separately
+-authorized effects. No layer may widen upstream authority.
+-
+-Use shell/local for deterministic facts. Settle CI and reviews before substantive
+-freeze and one final independent L2/L3 audit; no intermediate model audits. Later
+-semantic changes invalidate that audit. Proof-only successors do not automatically
+-require re-audit; reuse valid subject-bound evidence and reharvest affected facts.
+-Return one aggregate preserving child states and subjects, with authority NONE;
+-aggregation cannot mint PASS/READY/DONE. Autonomous next-MacroPacket dispatch
+-remains separately gated. Never merge, mark ready, close, force-push, rewrite
+-history, alter credentials or permissions, activate, publish, migrate, mutate
+-production, or accept security residual risk without required explicit operator authority.
++For supervised work, use the [shared governance module](modules/shared/governance-principles.md#supervisor-macropacket-and-team-lead-doctrine) for real child scopes, bindings, evidence, and escalation. Required independent audit and operator-controlled merge, publication, activation, and production effects remain separate.
+ 
+ **Non-negotiables**:
+ - **Authority order**: latest user instruction → [AGENTS.md](../AGENTS.md) / Task Packet → runtime code → schemas → tests → config → docs → assumptions. Runtime outranks docs. Mark unresolved authority as `UNKNOWN`.
+@@ -71,7 +29,7 @@ production, or accept security residual risk without required explicit operator
+ - **Contract-sensitive surfaces** (schemas, migrations, event payloads, MCP manifests, hooks, proof bundles) require canonical-writer inspection before editing.
+ - **Security**: least privilege, fail-closed, never expose secrets, strict tool isolation in MCP/agent flows.
+ 
+-**Required final response shape**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. For repo-changing work, also produce the proof bundle from [AGENTS.md §9](../AGENTS.md).
++**Required final response shape**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. For supervised repo-changing work, also produce the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
+ 
+ **Cost-first delegation**: follow [AGENTS.md §5](../AGENTS.md): cheapest adequate qualified model, lowest sufficient supported effort, explicit bounded ownership/validation/stop conditions. Pin cheaper children; avoid inheriting expensive supervisors. Preserve user/packet restrictions and no-fallback gates; record escalation reasons and unknown actual identity/availability. YAML is advisory; Codex review never formal embedded audit.
+ 
+@@ -138,12 +96,12 @@ make type-check        # mypy src/
+ 
+ ## 🚀 Integration Points
+ 
+-### ConPort Memory Management (AUTOMATIC)
++### ConPort Memory Management (when relevant and authorized)
+ ```bash
+ # Workspace ID for ALL ConPort calls
+ WORKSPACE_ID="<workspace_root>"
+ 
+-# Mandatory session initialization
++# For supervised work that needs existing project context, or when explicitly required
+ mcp__conport__get_active_context --workspace_id "$WORKSPACE_ID"
+ mcp__conport__get_recent_activity_summary --workspace_id "$WORKSPACE_ID" --hours_ago 24
+ ```
+diff --git a/.claude/modules/shared/governance-principles.md b/.claude/modules/shared/governance-principles.md
+index 76abda343..764e17db4 100644
+--- a/.claude/modules/shared/governance-principles.md
++++ b/.claude/modules/shared/governance-principles.md
+@@ -13,52 +13,18 @@ For supervised packets, follow [Control Tower Packet Workflow](../../../AGENTS.m
+ The repository-owned integration preserves current governance and embedded-audit
+ requirements; kit reports do not grant acceptance or merge authority.
+ 
+-Every non-trivial execution request requires the Supervisor MacroPacket hierarchy
+-below. Repository doctrine governs this requirement even where generic kit prose
+-describes optional MacroPackets or unsupervised work. Unproven external
++Supervised work, as defined in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior),
++requires the Supervisor MacroPacket hierarchy below; authorized routine L0/L1 work
++follows the routine path there. Section 3 decides which path applies. Unproven external
+ policy/workflow/context/audit references remain UNKNOWN/NOT_RUN; optional kit
+ references never waive an applicable repository or upstream obligation.
+ <!-- CONTROL_TOWER_ENTRY_END -->
+ 
+ ## Supervisor MacroPacket and Team Lead Doctrine
+ 
+-Mandatory operating hierarchy:
++Use [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior) to select the routine or supervised path. Its authorized routine L0/L1 path does not require a new MacroPacket, artificial children, or ExecutionBindings. Statements in the managed entry above apply to work that actually requires supervision; they do not add a second release gate to the routine path.
+ 
+-```text
+-OPERATOR
+- -> CONTROL TOWER SUPERVISOR
+- -> SUPERVISOR MACROPACKET
+- -> TEAM LEAD
+- -> MULTIPLE CHILD WORKSTREAMS
+- -> AGGREGATE RETURN
+-```
+-
+-For every non-trivial design, implementation, investigation, repair,
+-qualification, finality, or repo-changing execution request:
+-
+-1. The Control Tower supervisor must issue one Supervisor MacroPacket.
+-2. Every MacroPacket must contain at least two genuine workstreams. Implementation,
+-   validation, custody, evidence, compatibility, route qualification, finality, and
+-   security are valid boundaries. Never invent ceremonial work to satisfy the count.
+-3. Each child Task Packet remains scoped execution law, with its own authority,
+-   risk lane, write allowlist, canonical writers, rollback, route, proof, and audit
+-   obligations. These boundaries are non-transferable: the envelope is not pooled
+-   authority and no child may borrow a sibling's permissions.
+-4. The team lead coordinates legal children, collects their evidence, and returns
+-   one aggregate result. It may not widen or transfer authority, lower risk, waive
+-   proof or audit, override Task Orchestrator, create operator authority, merge,
+-   activate, self-certify acceptance, or serve as the required independent auditor
+-   for work it supervised.
+-5. Use one mutating implementer per workstream. Mutating siblings may run in
+-   parallel only when physical and semantic write surfaces, canonical writers,
+-   rollback, and custody are proven disjoint and current workflow state permits
+-   execution. Otherwise serialize them with explicit dependencies.
+-6. Continue unaffected legal children when one blocks unless a global stop applies.
+-   Return early at real authority, risk, custody, writer, rollback, audit, or
+-   activation contradictions, no legal route, FAIL/NEEDS_SUPERVISOR, or an operator gate.
+-7. Aggregate returns preserve child status, subject, proof, audit, blockers, and
+-   next legal action. Their authority is NONE; they never create global
+-   PASS/READY/DONE or canonical acceptance from mixed child states.
++For supervised work, use the same canonical lifecycle and role limits. Preserve each child's actual scope, risk lane, write allowlist, custody, rollback, and required independent audit. One writer owns each mutable surface. Only parallelize proven-disjoint writes, and continue unrelated eligible work. The team lead's aggregate reports evidence; it cannot confer permissions, acceptance, merge, or activation.
+ 
+ ### Routing and Layer Boundaries
+ 
+@@ -85,8 +51,8 @@ No layer may widen upstream authority or substitute its output for another layer
+ 
+ ### Evidence Economy and Finality
+ 
+-Prefer one MacroPacket, legal parallel children, and one aggregate return. Use
+-shell/local for deterministic facts; never spend model calls on hashes, manifests,
++For supervised work, prefer one MacroPacket, legal parallel children, and one
++aggregate return. Use shell/local for deterministic facts; never spend model calls on hashes, manifests,
+ inventories, or other deterministic work. Settle CI and reviews before freezing
+ substantive content and running the one final independent L2/L3 audit. No
+ intermediate model audits. Preserve stronger upstream audit obligations.
+@@ -106,7 +72,7 @@ implement or authorize those actions.
+ 
+ ## Read Repo Instructions First
+ 
+-Before any non-trivial action:
++Read the sources needed for the task. For supervised or contract-sensitive work, use the applicable sources below:
+ 
+ * [AGENTS.md](../../../AGENTS.md) — Truth Order, lifecycle, PAL chain rules, proof-and-finality
+ * Active Task Packet (if any) — execution control and repo-changing scope
+@@ -313,7 +279,7 @@ Use when multiple valid approaches exist, contracts are unclear, migrations are
+ 
+ ### precommit
+ 
+-Mandatory before declaring non-trivial work complete. Verify:
++For supervised work, use the mandatory precommit gate. For routine local work, validate the affected paths and evidence; do not turn this list into a second approval. Check what applies:
+ 
+ * git status
+ * diff scope
+@@ -561,7 +527,7 @@ Every substantial response must contain:
+ 
+ Do not omit uncertainty for aesthetics.
+ 
+-For repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md): TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. No proof means incomplete.
++For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. Supervised repo-changing work without this bundle is incomplete; routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### M0 supervised contract convergence
+ 
+diff --git a/AGENTS.md b/AGENTS.md
+index a2f55889d..7d8320826 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -25,37 +25,18 @@ or active entrypoints do not support.
+ 
+ ## 3. Default Behavior
+ 
+-- Simple questions: answer directly, cite the evidence used, and do not create process artifacts.
+-- Every non-trivial design, implementation, investigation, repair, qualification, finality, or repo-changing execution request starts with one Supervisor MacroPacket issued by the Control Tower supervisor. The team lead executes its legal child workstreams and returns one aggregate result with proof.
+-- Ambiguous work: choose the smallest safe slice that preserves authority boundaries instead of inventing scope.
+-- Ask only when work is unsafe, impossible, blocked by missing credentials/secrets, or missing a decision that cannot be inferred safely from repo truth.
+-
+-Mandatory operating hierarchy:
+-
+-```text
+-OPERATOR
+- -> CONTROL TOWER SUPERVISOR
+- -> SUPERVISOR MACROPACKET
+- -> TEAM LEAD
+- -> MULTIPLE CHILD WORKSTREAMS
+- -> AGGREGATE RETURN
+-```
++### Routine path (already-authorized L0/L1)
++
++- Answer simple questions and do authorized read-only repository inspection directly. Use deterministic checks for L0.
++- For genuinely L1, reversible work that can be isolated and has no live effects, use one accountable implementer and one known workspace. Confirm the intended change and affected paths, do setup and implementation, run relevant checks and `git diff --check`, then return one compact result with what passed and what remains. A read-only check does not need a new worktree.
++- Do not require a fresh MacroPacket, synthetic child, separate ExecutionBinding, repeated intake, or another approval for routine steps already covered by the user's authorization or an active mandate. Reuse valid evidence. Ask only about an actual scope, ownership, permission, security, spending, or live-effect decision. Keep independent work moving.
++- This is a local execution path, not a lane reclassification, waiver, or publication permission. The highest applicable risk classification and any active packet, technical control, or required audit still govern. Do not use the routine path to change contracts, governance, authority, permissions, shared state, CI trust, production, or to retry uncertain effects. Keep any such effect outside the routine slice and route it through the applicable controls.
++
++### Supervised work
+ 
+-Every MacroPacket must contain at least two genuine workstreams, such as implementation,
+-validation, custody, evidence, compatibility, route qualification, finality, or security.
+-Never invent ceremonial work to satisfy the count. Child Task Packets remain scoped
+-execution law: authority, risk lane, write allowlist, rollback, route, proof, and audit
+-obligations are non-transferable. The envelope does not pool authority.
+-
+-The team lead coordinates legal children, uses one mutating implementer per workstream,
+-and parallelizes mutating siblings only after proving disjoint physical and semantic
+-writes, canonical writers, rollback, custody, and current workflow legality. Otherwise
+-serialize explicitly. It cannot widen or transfer authority, lower risk, waive proof or
+-audit, override Task Orchestrator, create operator authority, merge, activate, or serve
+-as the required independent auditor for work it supervised. Continue unaffected legal
+-children when one blocks unless a global stop applies. Return at real authority, risk,
+-custody, writer, rollback, audit, or activation contradictions, no legal route,
+-`FAIL` / `NEEDS_SUPERVISOR`, or an operator gate.
++Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
++
++The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
+ 
+ ## 4. Codex End-to-End Default
+ 
+@@ -77,9 +58,9 @@ Within the Supervisor MacroPacket, ChatGPT/Codex must execute this lifecycle for
+ 14. Freeze the exact substantive content head after review churn settles. For L2/L3: one independent final audit, subject to the packet's audit gate; no intermediate model audits. Later semantic changes invalidate that audit. Proof-only successors do not automatically require re-audit; validate their scope and subject binding deterministically.
+ 15. Emit child proof and one aggregate return preserving every child's status and subject. Remove a dedicated worktree only when authorized custody, retention, and cleanup obligations permit it.
+ 
+-Do not emit a standalone Task Packet as the top-level deliverable for non-trivial work.
+-The supervisor issues the MacroPacket; the team lead cannot create the next canonical
+-MacroPacket or autonomously dispatch it without separate authority.
++For supervised work, the supervisor issues the MacroPacket; the team lead cannot
++create or dispatch a next canonical MacroPacket without authority. The routine
++path in section 3 returns a compact result rather than a new packet.
+ 
+ **Evidence economy:** default model-call budgets are L0=0, L1≤1 implementer, L2/L3=1 implementer + 1 final auditor. See `docs/03-reference/governance/evidence-economy.md`.
+ 
+@@ -173,7 +154,10 @@ permissions, activate, publish, migrate, mutate production, or accept security r
+ risk without the required explicit operator authority. Autonomous next-MacroPacket
+ dispatch remains separately gated.
+ 
+-Proof for repo-changing work must include:
++Use the compact result in section 3 for routine local work. Preserve the checks
++required by the actual delivery route; a routine result is not a readiness or merge verdict.
++
++For supervised repo-changing work, proof must include:
+ - TP path and ID
+ - worktree path
+ - branch
+@@ -189,7 +173,7 @@ Proof for repo-changing work must include:
+ - `UNKNOWN`s
+ - cleanup status
+ 
+-No proof means incomplete.
++Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
+ 
+ ### 9.1 Embedded Audit
+ 
+@@ -478,7 +462,7 @@ Boundaries: code/commits/PRs written normal.
+ 
+ <!-- CONTROL_TOWER_MANAGED_BEGIN -->
+ ## Control Tower Supervisor
+-For every non-trivial execution request, start with the supervisor-issued MacroPacket required by section 3. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
++For supervised work as defined in section 3, start with the supervisor-issued MacroPacket that section requires. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
+ <!-- CONTROL_TOWER_MANAGED_END -->
+ 
+ <!-- CONTROL_TOWER_REPO_BEGIN -->
+@@ -490,15 +474,15 @@ acceptance; the kit's generic defaults do not override them.
+ 
+ - Run `.control-tower/bin/ct` from the authorized repository/worktree. Confirm
+   that checkout has its own installation; do not use another project's state.
+-- For a supervised packet only, after packet validation and before implementation,
++- Only for supervised work as defined in section 3, after packet validation and before implementation,
+   use `ct bind-record --file` to record the
+   runner, model, effort, alternatives and evidence, then `ct validate-binding --file`
+   on the emitted path. Prefer deterministic shell work with justified
+   `model=NOT_REQUIRED`; otherwise choose the cheapest adequate authorized route
+   from current capability and cost evidence. Record unknowns; do not guess prices.
+-- Simple direct answers use existing repository, user, and local model-selection
+-  authority without creating a synthetic Control Tower route. This exception does
+-  not exempt non-trivial execution from the MacroPacket-first requirement.
++- The routine path in section 3 governs already-authorized unsupervised work.
++  Do not create a synthetic Control Tower route. Read the installer-managed
++  pointer above as guidance for work that actually requires supervision.
+ - Honor pinned models, effort, provider restrictions, retry budgets and auditor
+   independence. A timeout does not authorize substitution or another attempt.
+   Required independent audits remain separate from implementation.
+@@ -514,8 +498,8 @@ acceptance; the kit's generic defaults do not override them.
+   authorize an upload, record acceptance, or grant merge/activation permission.
+ <!-- CONTROL_TOWER_REPO_END -->
+ 
+-The supervisor must issue one MacroPacket containing at least two genuine child
+-workstreams for every non-trivial execution request. Section 3 governs delegation.
++Section 3 determines when a supervisor-issued MacroPacket is needed and how
++its genuine child workstreams are governed.
+ DCP owns policy, classification, context, and route eligibility; Task Orchestrator
+ owns workflow legality; Universal Router ranks eligible routes; Audit Broker owns
+ auditor certification and dispatch; Dopetask executes separately authorized effects.
+diff --git a/docs/03-reference/governance/evidence-economy.md b/docs/03-reference/governance/evidence-economy.md
+index 20a86c9e5..898108214 100644
+--- a/docs/03-reference/governance/evidence-economy.md
++++ b/docs/03-reference/governance/evidence-economy.md
+@@ -16,16 +16,20 @@ Canonical policy for economical, fail-closed repository execution.
+ 
+ ## Default workflow
+ 
++Use the [canonical path selection in AGENTS.md](../../../AGENTS.md#3-default-behavior). Work already eligible at L0/L1 can proceed locally with one owner, relevant deterministic checks, and a compact result. No new coordination step is required for work already authorized.
++
++For supervised work, use:
+ ```text
+ deterministic preflight
+-→ one bounded implementer
++→ bounded implementation
+ → relevant tests
+ → frozen content head
+-→ one independent audit only when L2/L3
+-→ proof-only successor
+-→ CI and PR Steward
++→ one independent final audit when required
++→ proof and normal delivery gates
+ ```
+ 
++The local routine path does not lower the effective lane or waive publication, branch, CI, signer, audit, or operator requirements. The current checked-in classifier (`scripts/governance/validate_change_contract.py`) maps no path to L1: every path that matches none of its rules is L2, even when the change fits the L1 row below. Treat that as the actual delivery gate.
++
+ ## Risk lanes
+ 
+ | Lane | Meaning | Default model calls | Independent audit |
+@@ -53,7 +57,7 @@ pre-commit run --from-ref origin/main --to-ref HEAD
+ git diff --check
+ ```
+ 
+-A hook that modifies files must be rerun and pass cleanly before push.
++A hook that modifies files must be rerun and pass cleanly before push. These are delivery checks, not separate permissions to start routine local work.
+ 
+ ## Drift and overlap
+ 
+diff --git a/docs/03-reference/governance/model-routing.md b/docs/03-reference/governance/model-routing.md
+index fdb39fe95..f19692c20 100644
+--- a/docs/03-reference/governance/model-routing.md
++++ b/docs/03-reference/governance/model-routing.md
+@@ -62,8 +62,13 @@ in the machine-readable policy as an inactive/historical broker block (packet P5
+ cheaperinference.com migration) — see `config/ai/model-routing.policy.yaml`.
+ 
+ The goal is to ensure cheap models gather facts but never make architecture or
+-security decisions, and that implementation and judgment always operate under approved
+-task-packet constraints with proof captured.
++security decisions, and that supervised implementation and judgment operate under
++approved task-packet constraints with proof captured. Authorized routine L0/L1 work
++follows the routine path in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior):
++one owner, targeted checks, and a compact result, plus any audit its delivery route
++requires. In this document, "approved packet" requirements (including the
++`implementer_standard` `requires` list in `config/ai/model-routing.policy.yaml`) apply
++to supervised work.
+ 
+ ---
+ 
+@@ -90,7 +95,7 @@ preserved, not laundered (repo truth beats docs).
+ | `cheap_read` | read-only investigation, grep, inventory, status, housekeeping | no | no |
+ | `investigation` | bounded subsystem understanding; starts cheap, escalates to planner_strong | no | no |
+ | `planner_strong` | architecture, task packet design, validation strategy, rollback strategy | no | no |
+-| `implementer_standard` | scoped edits from an **approved packet** with file allowlist | **yes** | no |
++| `implementer_standard` | scoped edits from an **approved packet** with file allowlist (supervised work), or authorized routine L0/L1 edits under AGENTS.md section 3 | **yes** | no |
+ | `judge_strong` | synthesis, readiness decision, proof review, merge-risk assessment | no | no |
+ | `self_audit` | independent audit before final handoff; formal verdict required | no | no |
+ 
+@@ -180,8 +185,11 @@ truth for architecture decisions, task scope, or proof verdicts.
+ 
+ **6. Model routing used to bypass Task Packet gates.**
+ A cheap_read stage is used to perform scoped implementation work to avoid writing a
+-Task Packet. Every non-trivial repo-changing operation requires an approved packet,
+-file allowlist, and validation gates — regardless of which model is used.
++Task Packet. Supervised repo-changing work, as defined in
++[AGENTS.md section 3](../../../AGENTS.md#3-default-behavior), requires an approved
++packet, file allowlist, and validation gates — regardless of which model is used.
++Only authorized routine L0/L1 work takes the section 3 routine path; a cheaper model
++never makes work routine.
+ 
+ **7. Multi-agent consensus theatre without evidence.**
+ Multiple agents are invoked and their outputs are averaged or synthesized into a
+@@ -222,8 +230,10 @@ the proof bundle under `actual_tool`, `actual_model`, `provider`, `stage_slot`,
+ 
+ ## 8. Proof requirements
+ 
+-Every substantive run must record the **actual** route, not just the intended one.
+-Required fields per run:
++Every substantive supervised run must record the **actual** route, not just the
++intended one. A routine L0/L1 run (AGENTS.md section 3) states in its compact result
++the tool and model it actually used for any model call, or `UNKNOWN`, and does not
++need the full field set. Required fields per supervised run:
+ 
+ - `actual_tool` — which tool was used (e.g., `claude_code`, `codex`, `copilot`)
+ - `actual_model` — the model that executed the stage
+diff --git a/docs/ops/embedded-audit.md b/docs/ops/embedded-audit.md
+index f06dc4377..194191496 100644
+--- a/docs/ops/embedded-audit.md
++++ b/docs/ops/embedded-audit.md
+@@ -319,7 +319,7 @@ The proof object must conform to `schemas/proof/embedded_audit.schema.json` and
+ 
+ ## Review Bundle
+ 
+-Every non-trivial implementer run must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete.
++Every supervised implementer run (see [AGENTS.md section 3](../../AGENTS.md#3-default-behavior)) must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete. Authorized routine L0/L1 work has no packet and returns the section 3 compact result; any audit its delivery route requires still applies.
+ 
+ Loose `/tmp` artifacts must be copied into the review bundle or explicitly listed as excluded with a reason. The review bundle must not include secrets, tokens, credentials, private keys, raw auth headers, or local machine-sensitive files.
+ 
+diff --git a/out/DMX-AUTHORITY-SERIES-MASTER.md b/out/DMX-AUTHORITY-SERIES-MASTER.md
+index 22d79a3ff..f282db4f1 100644
+--- a/out/DMX-AUTHORITY-SERIES-MASTER.md
++++ b/out/DMX-AUTHORITY-SERIES-MASTER.md
+@@ -1,3 +1,5 @@
++> **Historical snapshot.** This analysis predates the current rules and is not authority. [AGENTS.md section 3](../AGENTS.md#3-default-behavior) governs path selection; where this file disagrees, AGENTS.md wins.
++
+ ## 1. Executive verdict
+ 
+ **Verdict:** Dopemux is **plan-ready but not execution-verified** from this upload set. The architecture is usable only if every agent keeps authority split by domain. The repo is a composed workspace, not a unified platform, despite humanity’s tragic urge to name five services “memory” and then act surprised. 🧯
+
+===== POST FILE: AGENTS.md
+# AGENTS.md
+
+## 1. Purpose
+
+This is durable operator-control guidance for Codex and agent-style work in this repository. Act from repo truth, preserve architecture boundaries, execute scoped repo-changing work end-to-end, and never hide `UNKNOWN`.
+
+Repo truth beats docs. Here, repo truth means observed runtime and source truth: runtime code,
+config, compose wiring, tests, and active entrypoints. Active Task Packets control the
+current execution slice, allowlists, validation obligations, and stop conditions; they do
+not make unsupported runtime behavior claims true.
+
+## 2. Truth Order
+
+When sources conflict, use this order:
+
+1. Active Task Packet for the current work slice, for execution control, allowlists, validation obligations, and repo-changing scope.
+2. Runtime code, config, compose wiring, tests, and active entrypoints, for behavior claims and implemented system truth.
+3. `TRUTH_*.md` if present, otherwise the tracked `docs/03-reference/truth/*` equivalents.
+4. `RULES.md`, `PROJECT.md`, `ARCHITECTURE.md`, `SYSTEM_BOUNDARIES.md`, `PM_PLANE.md`, `SERVICE_CATALOG.md`, and `SYSTEM_*.md` if present, plus tracked equivalents under `docs/03-reference/`.
+5. Historical, generated, advisory, exploratory, uploaded, assembled, external, or design docs.
+
+Never let extracted artifacts outrank the runtime they describe. Mark absent or unresolved authority as `UNKNOWN`.
+Never let a Task Packet authorize a runtime claim that code, config, tests, compose wiring,
+or active entrypoints do not support.
+
+## 3. Default Behavior
+
+### Routine path (already-authorized L0/L1)
+
+- Answer simple questions and do authorized read-only repository inspection directly. Use deterministic checks for L0.
+- For genuinely L1, reversible work that can be isolated and has no live effects, use one accountable implementer and one known workspace. Confirm the intended change and affected paths, do setup and implementation, run relevant checks and `git diff --check`, then return one compact result with what passed and what remains. A read-only check does not need a new worktree.
+- Do not require a fresh MacroPacket, synthetic child, separate ExecutionBinding, repeated intake, or another approval for routine steps already covered by the user's authorization or an active mandate. Reuse valid evidence. Ask only about an actual scope, ownership, permission, security, spending, or live-effect decision. Keep independent work moving.
+- This is a local execution path, not a lane reclassification, waiver, or publication permission. The highest applicable risk classification and any active packet, technical control, or required audit still govern. Do not use the routine path to change contracts, governance, authority, permissions, shared state, CI trust, production, or to retry uncertain effects. Keep any such effect outside the routine slice and route it through the applicable controls.
+
+### Supervised work
+
+Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
+
+The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
+
+## 4. Codex End-to-End Default
+
+Within the Supervisor MacroPacket, ChatGPT/Codex must execute this lifecycle for authorized children:
+
+1. Preflight repo identity, remote, branch, status, and markers from the primary checkout.
+2. Read required authority files and call out missing authority as `UNKNOWN`.
+3. Use the packet-authorized dedicated worktree, or create a fresh one from the verified base branch when none is designated.
+4. Verify the worktree root, remote, branch, markers, clean status, and that execution is not in the primary checkout.
+5. Validate the supervisor-issued MacroPacket and its two or more genuine child workstreams. Each child must have its own scoped Task Packet and risk lane L0–L3 per `docs/03-reference/governance/evidence-economy.md`.
+6. Validate each Task Packet against `dopetask-canonical-spec.json` when the schema is present; otherwise perform and report a manual schema check.
+7. After scope validation and before execution, create and validate the MacroPacket coordinator's Control Tower ExecutionBinding and each executing child's own binding. The coordinator binding cannot authorize child mutation. Exact runner/model/effort belongs to ExecutionBinding, never DCP RouteDecision.
+8. Implement only files in each TP allowlist, in commit-sized slices (one mutating implementer per workstream; proven-disjoint legal siblings may run concurrently).
+9. After each meaningful slice, run the smallest relevant **deterministic** validation and inspect the diff before continuing. Do **not** run intermediate model audits.
+10. Run targeted tests, lint, or type checks where relevant; always run `git diff --check`.
+11. Run changed-contract preflight: `python3 scripts/governance/validate_change_contract.py --base origin/main --head HEAD --format text`.
+12. Run repo pre-commit hooks if configured and safe. If a hook modifies files, re-run until clean.
+13. With required explicit operator authority, commit only allowed files and publish the branch to its authorized PR; authentication alone is not publication authority. Settle CI and reviews before substantive freeze.
+14. Freeze the exact substantive content head after review churn settles. For L2/L3: one independent final audit, subject to the packet's audit gate; no intermediate model audits. Later semantic changes invalidate that audit. Proof-only successors do not automatically require re-audit; validate their scope and subject binding deterministically.
+15. Emit child proof and one aggregate return preserving every child's status and subject. Remove a dedicated worktree only when authorized custody, retention, and cleanup obligations permit it.
+
+For supervised work, the supervisor issues the MacroPacket; the team lead cannot
+create or dispatch a next canonical MacroPacket without authority. The routine
+path in section 3 returns a compact result rather than a new packet.
+
+**Evidence economy:** default model-call budgets are L0=0, L1≤1 implementer, L2/L3=1 implementer + 1 final auditor. See `docs/03-reference/governance/evidence-economy.md`.
+
+**Commands (tests/lint step above):** the Makefile is the canonical runner (uv, frozen lockfile; Python 3.12 via mise, venv at `.venv`). `make test` · `make test-fast` (unit, no coverage) · `make test-integration` · `make lint` (flake8) · `make format` (black + isort) · `make type-check` (mypy). Lint/format/type targets call bare tool names — activate `.venv` or use `.venv/bin/<tool>`. `pytest.ini` overrides pyproject's `[tool.pytest.ini_options]`; markers are strict.
+
+## 5. Task Packet Rules
+
+Before every MacroPacket or child Task Packet, emit `TP_ROUTE` with `runner`, exact
+`model`, `effort`, and a one-sentence `why`; use `NONE` or `UNKNOWN` honestly.
+See the full format in `.claude/modules/shared/governance-principles.md`.
+
+Task Packets must conform to `dopetask-canonical-spec.json` when that schema is available.
+
+Required root fields:
+- `id`
+- `project`
+- `target`
+- `repo_binding`
+- `series`
+- `commit`
+- `pr`
+- `steps`
+
+Rules:
+- Use no undeclared fields.
+- Every step must include `id`, `task`, and non-empty `validation`.
+- Packets must be repo-bound, series-bound, commit-sized, and verifiable.
+- If `execution.agent = "gemini"`, then `pal_chain.enabled = true`.
+- **Risk-laned execution (default):** L0 deterministic checks only; L1 one implementer; L2/L3 one implementer then **one** final independent audit after content head freeze. Do not mandate multi-model stage rituals for L0/L1.
+- PAL tools remain available when explicitly invoked. Optional deep chain for high-uncertainty design: `analyze -> planner -> implement` (plus final audit when L2/L3). Do not re-audit unchanged content on proof-only successors.
+- Stage-based dev-workflow model routing: see config/ai/model-routing.policy.yaml §AUTHORITY and `docs/03-reference/governance/evidence-economy.md` for cost-first lane budgets.
+
+### Cost-first delegation
+
+Always choose the cheapest adequate qualified model and the lowest sufficient supported reasoning effort. Use deterministic shell, schema, hash, and inventory tools without model calls. Explicit user/Task Packet model, runner, approval, same-route, and no-fallback restrictions prevail; cost policy never relaxes quality or authority gates.
+
+A strong supervisor delegates suitable bounded work with explicit file/responsibility ownership, validation, and stop conditions; it keeps architecture decisions, synthesis, escalation, and finality. Stay within evidence-economy budgets (L0=0; L1≤1 implementer; L2/L3=1 implementer + one final independent auditor); record exceptions. Do not inherit an expensive supervisor by accident: pin model and effort before dispatch. For collaboration forks, use a fresh child or bounded history with explicit model/effort; full-history forks inherit the supervisor and cannot accept those overrides. If the runner cannot delegate or pin a qualified cheaper model, report that blocker instead of silently using the supervisor.
+
+Start eligible lookup/coordination work with GPT-6 Luna (`gpt-6-luna`); use GPT-6.1 Sol (`gpt-6.1-sol`) for qualified implementation/design slices. Claude Sonnet 5.5 (`claude-sonnet-5-5`) is a candidate for adequate coding/audit work; Claude Opus 5.5 (`claude-opus-5-5`) is escalation only. Gemini 3.8 Flash (`gemini-3.8-flash`) is conditional on actual client/account qualification. These are candidates, not a global numeric price ranking; account availability, capability, actual identity, and current cost remain `UNKNOWN` without evidence. Never invent model IDs or infer execution identity from a selector.
+
+Cheap-model failure, insufficient confidence, contract ambiguity, or security/replay risk returns to the supervisor. Record reason, narrow the stronger slice, and bound any retry under the packet/evidence-economy limits. No hidden upgrade, fallback, retry, or provider substitution; stop when binding restrictions prevent escalation. Codex review is advisory only, never the formal embedded auditor; preserve AGENTS.md §9.1.
+
+Codex project `[agents]` defaults and role-level `model` / `model_reasoning_effort` are observed declarations; role pins override defaults and explicit spawn selection. Instructions must still guide each dispatch. Other runners must use their documented per-agent/per-invocation selectors and supported effort controls, verify requested versus actual route, and report unsupported controls. `config/ai/model-routing.policy.yaml` remains advisory, not an automatic enforcer.
+
+
+## 6. Architecture Boundaries
+
+**Memory Trinity (accepted ADR law, 2026-06-19):** ConPort, dope-memory, and dope-context are distinct canonical planes. Cross-plane projection is allowed; cross-plane canonical overwrite is forbidden. See `docs/90-adr/adr-memory-trinity-authority-and-interaction-model.md` and `.claude/modules/shared/memory-trinity-routing.md`.
+
+- `dopemux`: operator control, CLI, startup, routing, MCP/service coordination.
+- `dopetask`: external execution runtime through `scripts/dopetask`; `scripts/taskx` is a compatibility shim.
+- PM metadata: Leantime.
+- Workflow transitions: task-orchestrator.
+- Decisions, progress, and structured context: **ConPort** (Memory Trinity plane 1).
+- Historical receipts and chronicle: **dope-memory** (Memory Trinity plane 2).
+- Code and docs retrieval: **dope-context** (Memory Trinity plane 3; read-only retrieval, never canonical writer).
+- dopecon-bridge routes, proxies, and transports events only; it is not canonical task, workflow, decision, progress, PM, chronicle, or retrieval authority.
+- ADHD Engine supports operator state, cognitive-state, recommendations, and hooks only.
+- Repo Truth Extractor audits and extracts repo truth only; its outputs are evidence artifacts, not runtime truth.
+
+Agents do not own PM truth. Repo-wide agent runtime authority remains `UNKNOWN` across `services/agents`, `src/dopemux/agent_orchestrator.py`, and `services/task-orchestrator/task_orchestrator/agents` unless a specific runtime path is verified.
+
+## 7. RTE Safety Invariants
+
+For Repo Truth Extractor work, agents must preserve the merged authority-order model and these safety rules:
+
+- Runtime/source truth governs behavior claims. Do not claim RTE behavior unless code, config, tests, compose wiring, active entrypoints, or representative artifacts support it. Task Packets scope execution; they do not authorize unsupported runtime claims.
+- Missing source, missing artifacts, missing provider evidence, and absent audit bundles remain `UNKNOWN`. Do not convert `UNKNOWN` into recommendations, findings, implementation claims, or proof.
+- Generated audit packs, valuation matrices, Deep Research baselines, extracted truth packs, and external docs are advisory unless runtime/source truth supports them.
+- Do not run provider calls, live extraction, live preflight, network/provider validation, or account-specific checks without explicit Task Packet authorization and direct evidence.
+- Treat `DPMX_LIVE_OK` and pre-live validation as live-execution boundaries. Do not bypass consent gates or turn blocked runs into permissive behavior.
+- Do not include secrets, local credentials, raw tokens, private keys, `.env` values, unredacted provider metadata, or sensitive provider output samples in proof or output.
+- Repo Truth Extractor is extraction/audit runtime only. It is not PM authority, memory authority, retrieval authority, provider authority, or replacement source truth.
+- Keep follow-on RTE UX packets separated: CLI tone cleanup, validator error-shape cleanup, run-help progressive disclosure, accepted-later work, and deferred items are separate work.
+
+## 8. Local Instruction Surfaces
+
+- `AGENTS.md` is the durable repo guidance for Codex and agent-style repo work.
+- `config/instructions/agents.instructions.md` is observed as GitHub Copilot custom-agent file authoring guidance with `applyTo: '**/*.agent.md'`; this file is not proven to govern Codex runtime behavior.
+- `.github/copilot-instructions.md` is Copilot-specific guidance and should not be treated as Codex runtime authority without separate evidence.
+- `.claude/personas/*.agent.md` files are persona or agent definitions, not proof of a single repo-wide agent runtime authority.
+
+## 9. Proof and Finality
+
+Never say complete or done without evidence. Final confidence must be `VERIFIED`.
+
+The team lead cannot self-certify acceptance. Aggregate returns preserve child states
+and have authority `NONE`; they do not mint global `PASS`, `READY`, or `DONE`.
+Never merge, mark ready, close, force-push, rewrite history, alter credentials or
+permissions, activate, publish, migrate, mutate production, or accept security residual
+risk without the required explicit operator authority. Autonomous next-MacroPacket
+dispatch remains separately gated.
+
+Use the compact result in section 3 for routine local work. Preserve the checks
+required by the actual delivery route; a routine result is not a readiness or merge verdict.
+
+For supervised repo-changing work, proof must include:
+- TP path and ID
+- worktree path
+- branch
+- repo identity result
+- slices completed
+- files changed
+- validations with exit codes
+- codereview status
+- precommit status
+- commit SHA
+- PR URL or exact blocker
+- residual risks
+- `UNKNOWN`s
+- cleanup status
+
+Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
+
+### 9.1 Embedded Audit
+
+Governance, process, schema, prompt, proof, and authority-boundary packets require an embedded audit before final readiness — see `docs/ops/embedded-audit.md`. `SKIPPED`, `FAIL`, `NEEDS_SUPERVISOR`, malformed/stale proof, or head mismatch blocks readiness.
+
+- Claude Code CLI (Sonnet, then Opus) is a valid Tier-1 auditor route; Codex is forbidden as a formal auditor.
+- A Claude Code session may run the audit locally against the diff and author the proof — see the runbook's "Local Claude Code / CLI route (pre-PR)". Precedent: `proof/TP-DCP-MCP-RO-0008`.
+- Proof: `proof/<PACKET_ID>/PROOF.json` (`embedded_audit` per `schemas/proof/embedded_audit.schema.json`) + `AUDITOR_REPORT.md` + `review_bundle/`; validate with `scripts/audit/validate_audit_proof.py`.
+- A pre-PR local audit leaves the PR-scoped `pr-steward gate --audit-proof` `NOT_RUN` (1-hour TTL + PR-head match); regenerate and re-pin the proof to the PR head before the FINALIZATION gate.
+
+## 10. Known Dangers
+
+- `dopecon-bridge` exposes broad surfaces that can look authoritative, but it is only bridge/proxy/event transport.
+- Task-orchestrator runtime authority is conflicted across `app/main.py`, `task_orchestrator/app.py`, and Docker wiring.
+- Memory-related surfaces overlap across `dope_memory_main.py`, `main.py`, and `mcp/server.py`.
+- Agent responsibilities are duplicated across multiple families, and agent authority is `UNKNOWN`.
+- `scripts/dopetask` is the observed runtime, but operator naming still drifts through TaskX language.
+- MCP and proxy config surfaces are inconsistent in places, including stale port assumptions and missing launch targets.
+
+## 10a. Claude-Code Doctrine Alignment
+
+This file is the Codex-facing authority. The Claude-Code-facing companion is `.claude/claude.md`, which embeds a brief governance section and links to the full canonical module at `.claude/modules/shared/governance-principles.md`.
+
+The canonical module elaborates the same Truth Order (§2), proof-and-finality regime (§9), and architecture-boundary discipline (§6) for Claude-Code sessions. It additionally covers:
+
+- inspect-before-edit, minimal correct change, deterministic-systems-first
+- canonical writer rules and contract-sensitive surfaces specific to this repo
+- validation policy with explicit `PASS / FAIL / NOT_RUN` buckets
+- confidence states and communication style
+- required final response structure for every substantial response
+
+PAL workflow chain rules remain owned by §5 of this file. The canonical module references §5 — it does not duplicate the chains. If chain rules change, update §5 only; the module link will continue to resolve.
+
+When updating doctrine, keep these four files in sync:
+
+- `AGENTS.md` (this file) — Codex authority, Task Packet rules, PAL chains, proof bundle requirements
+- `.claude/PROJECT_INSTRUCTIONS.md` — supervisor hierarchy and project governance
+- `.claude/claude.md` — Claude-Code-facing summary + non-negotiables checklist
+- `.claude/modules/shared/governance-principles.md` — full canonical doctrine, referenced by both
+
+## 11. OpenCode Auto-Load Behavior (2026-06)
+
+OpenCode does **not** behave like Claude Code regarding instruction files.
+
+**What OpenCode automatically reads:**
+- `AGENTS.md` in the project root
+- `~/.config/opencode/AGENTS.md` (global)
+- Files listed in the `"instructions"` array inside `opencode.json` or `opencode.jsonc`
+
+**What OpenCode does NOT automatically read:**
+- `CLAUDE.md` (unless explicitly listed in `"instructions"`)
+- Arbitrary files under `~/.claude/` (e.g. `~/.claude/PAL_OPENCODE_GUIDE.md`)
+- `CLAUDE.local.md` or similar Claude-specific files
+
+**Rule for this repo:**
+- All OpenCode-specific guidance (including PAL tool usage rules) must be placed in one of:
+  - `AGENTS.md`
+  - A file referenced via `"instructions"` in `opencode.jsonc`
+- Never rely on `~/.claude/*.md` files being loaded by OpenCode.
+
+## 12. MCP Setup, Transport, and Debug Rules
+
+### 12.1 Canonical Transport Architecture
+
+Do not change transport types without reading the server source.  The mapping is:
+
+| Server | `type` in .mcp.json | Protocol | Endpoint |
+|---|---|---|---|
+| `conport` | `sse` | Server-Sent Events | `GET /sse` |
+| `dope-memory` | `http` | Streamable HTTP (FastMCP `http_app()`) | `POST /mcp` |
+| `task-orchestrator` | `http` | Streamable HTTP (Ktor) | `POST /mcp` |
+| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP | `POST /mcp` |
+| `desktop-commander` | `sse` | Server-Sent Events | `GET /sse` |
+
+In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are
+stdio launcher entries (`${DOPEMUX_BIN:-dopemux} mcp launch <name>`); the table above gives
+the transport of the sidecar behind the launcher's proxy, which is unchanged. Other servers
+keep URL entries of the listed type.
+
+**Critical invariant**: A `406 Not Acceptable: Client must accept text/event-stream`
+response to a `GET /mcp` is **correct server behaviour** for a Streamable HTTP
+endpoint.  It is NOT evidence that the server is SSE.  The fix is to use `POST`
+with a JSON-RPC body — not to change `"type"` to `"sse"`.
+
+### 12.2 Port Allocation Invariants
+
+`dopemux mcp init` computes per-worktree port offsets via:
+```
+port = default_port_base + sha1(workspace_path)[:4] % 100
+```
+
+**Invariants enforced by `_allocate_ports`** (as of 2026-07-06):
+- `wrapper-singleton` services (`management_model: wrapper-singleton`, e.g.
+  `task-orchestrator`) always use `default_port_base` directly — **no hash offset**.
+- All singleton catalog ports are pre-seeded in the collision map so a per-worktree
+  hash cannot silently land on a singleton-reserved port.
+- Collision detection raises an error before writing any config.
+
+### 12.3 Setting Up MCP in a New Repo
+
+```bash
+# once per host (the dopemux on PATH must be an editable install of this checkout)
+uv tool install --editable <dopemux-mvp checkout>
+
+# once per new project (any cwd; --repo names the target)
+dopemux mcp init --repo ~/code/target-repo    # git repo; provisions the ConPort tenant,
+                                              # pre-builds images, writes .mcp.json
+```
+
+Nothing is typed per worktree and nothing is sourced: commit `.mcp.json`, and each session's
+launchers (`dopemux mcp launch <name>`) find or start that worktree's sidecars. Identity comes
+from git only; ambient `DOPEMUX_*` / `TASK_ORCHESTRATOR_*` variables are ignored unless a
+command is given `--trust-env`. `.envrc.dopemux-mcp` is still written but is informational
+only (do not commit it); ConPort credentials live in
+`~/.dopemux/mcp/projects/<project_id>/secrets.env`. `DOPEMUX_BIN` overrides the binary a
+launcher entry runs. `dopemux mcp switch-project` moves the single task-orchestrator
+(`:7890`) to the current project; `dopemux mcp reap` (dry run by default, `--apply` to act)
+removes sidecars of removed or idle worktrees. Images are one per service and Dockerfile
+version (`dopemux-<service>:<key>`), shared by every worktree and project that runs the same
+dopemux checkout (one key per checkout path and Dockerfile version): only the first launch per
+checkout and Dockerfile version builds (`LAUNCH_IMAGE_BUILDING`, then `/mcp reconnect all`);
+later worktrees reuse them.
+
+`dopemux mcp init|start|launch` find the product `compose.yml` via `DOPEMUX_MVP_ROOT`
+(or `DOPEMUX_PRODUCT_ROOT`), else the module's parent directories
+(`src/dopemux/mcp/docker_runtime.py` `product_root()`). A `dopemux` installed outside the
+checkout (e.g. `~/.dopemux/venv`) has no such ancestor: `export DOPEMUX_MVP_ROOT=<dopemux-mvp checkout>`
+first, or `start` fails with `PRODUCT_ROOT_UNKNOWN`. Harmless for the repo `.venv` CLI.
+
+M1 limits: mid-session `EnterWorktree` needs `/mcp reconnect all`; one orchestrator per host;
+branches that predate the launcher keep URL entries; Codex is not rendered.
+
+For full guidance including refusal codes, restarts, kill switches and manual (non-dopemux)
+setup: → `docs/02-how-to/mcp-setup-other-repos.md`
+
+### 12.4 MCP Debug Sequence
+
+When MCP servers fail to connect, follow this sequence in order:
+
+1. **Run the launcher by hand**: `cd <checkout> && dopemux mcp launch <name>` prints the
+   `CODE: remedy` line that `claude mcp list` hides behind `CONNECTION_CLOSED`.
+
+2. **Run doctor**: `dopemux mcp doctor [--repo <path>]` — checks the `dopemux` on PATH,
+   identity, ConPort tenant source, catalog transports and port ownership.
+
+3. **Probe with correct transport** (read the sidecar ports from `dopemux mcp status --repo . --json`;
+   `$DOPE_MEMORY_PORT` and `$CONPORT_MCP_PORT` below stand for them, nothing exports them for you):
+   ```bash
+   # Streamable HTTP (dope-memory, task-orchestrator, pal, serena):
+   curl -X POST http://localhost:$DOPE_MEMORY_PORT/mcp \
+     -H "Content-Type: application/json" \
+     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0.1"}}}'
+
+   # SSE (conport):
+   curl -N -s http://localhost:$CONPORT_MCP_PORT/sse -H "Accept: text/event-stream"
+   ```
+
+4. **Tail container logs** during connection attempt:
+   ```bash
+   # Names are instance-scoped: dopemux-<project>-<id>-dope-memory, task-orchestrator-<workspace_id>
+   docker ps --format '{{.Names}}' | grep -E 'dope-memory|task-orchestrator'
+   docker logs -f <name> 2>&1 | grep -i "mcp\|error"
+   ```
+
+5. **Run health report**: `./mcp_server_health_report.sh`
+
+6. **Check for port collisions**: If `dopemux mcp init` raises a collision error,
+   adjust `default_port_base` in `mcp_catalog.yaml` to create more spacing, or
+   use a workspace path with a different hash.
+
+**Reference docs**:
+- `docs/02-how-to/mcp-transport-and-port-bugs.md` — bug record + correct analysis
+- `docs/02-how-to/mcp-setup-other-repos.md` — human user guide for other repos
+- `docs/02-how-to/mcp-troubleshooting.md` — container-level troubleshooting
+
+### 12.5 Generated MCP surfaces and implicit use
+
+`mcp_catalog.yaml` (v2 fields: `agents`, `tools`, `admin_tools`, `aux_surfaces`,
+`managed`) is the single source of truth for the MCP fleet (ADR-MCPINT-001). Generated
+from it — and never hand-edited: the worktree `.mcp.json`, the global singleton fragment
+(`sync-globals`), the `opencode.jsonc` managed `mcp` block, `mcp-proxy-config.copilot.yaml`,
+and the `.codex/config.toml` managed `mcp_servers` region. Parity gates in
+`tests/arch/test_mcp_fleet_catalog_contract.py` fail CI on drift; exposure changes are
+catalog `agents:` edits followed by `dopemux mcp generate --apply`.
+
+`agents:` matrix semantics — `full`: direct config now (for `conport` and `dope-memory` on
+`codex`, the in-repo `.codex/config.toml` write is behind the memory gate in section 12.7).
+`full-sequenced`: preview only; no in-repo Codex config is written for these rows
+(task-orchestrator, serena, dope-context, gpt-researcher, pal-stdio). The task-orchestrator
+row still waits for task-orchestrator `actor_authentication.enabled`, which moves to Wave 2C
+(not built). `--allow-sequenced` was removed and always errors. `read-plane`: reads via the dcp-readonly-facade
+plus read-safe direct singletons. `facade`: remote facade per ADR-DCP-MCP-RO-0009. `none`:
+no agent surface. The facade is the only cross-plane read projection for non-attributed
+agents (ADR-MCPINT-002). Implicit context is Claude-only, entering through exactly one
+channel: `native_hooks.py` SessionStart — four bounded blocks, ~3KB, fail-open
+(ADR-MCPINT-003). Tool names come only from `mcp_tool_surfaces.json` (refresh:
+`dopemux mcp snapshot-tools`). Workflow sequences: `docs/03-reference/mcp/workflows.yaml`;
+full guide: `docs/02-how-to/mcp-integration-guide.md`.
+
+### 12.6 Sharing classes & lifecycle (multi-instance fleet design)
+
+Governing design: `claudedocs/mcp-fleet-multi-instance-design-2026-07-28.md` (**ACCEPTED with supervisor
+rulings 2026-07-28** — §10 decisions are resolved). Do not restate the full design here — link to it. Compact
+sharing-class table (interim class today → end-state, with the gate packet that flips it):
+
+| Server(s) | Class today | End-state | Gate |
+|---|---|---|---|
+| `postgres-age`, `redis-primary`, `qdrant`, `dope-context`, `litellm`, `gpt-researcher`, `exa`, `desktop-commander`, `leantime-bridge`, `dopecon-bridge`/`decision-graph-bridge` | host-singleton | host-singleton | — (already correct) |
+| `redis-events` | **OBSERVED: host-singleton — UNSAFE/noncompliant for multi-project** (one global container, fixed `dopemux` compose project, no stream isolation; dope-memory promotes events into canonical work_log via a global consumer group = live contamination path). REQUIRED immediate target: **project-scoped** (supervisor §10.4) — ruling changes the authorized target, not the running container | host-singleton only after cross-project isolation is proven | P-21 (**P0**: prefix streams + consumer groups, enforce event-envelope identity) — no P-21 work has landed yet |
+| `pal` — `mcp-pal` HTTP, `mcp-pal-stdio` | active compose surfaces, pending retirement | retired | M5, blocked on M4/P-07 |
+| `pal` — `pal-mcp-server` (off-compose today) | host-singleton, needs adoption | host-singleton, managed | P-07 (`adopt`) |
+| `serena` | single container bound to the dopemux-mvp workspace (`compose.yml` mounts `${DOPEMUX_WORKSPACE_ROOT:-.}:/workspace`; not created per worktree) | host-singleton | P-20 (multi-workspace wrapper deployment) |
+| `conport` | worktree-scoped | **project-scoped** (supervisor §10.3 — storage-level project wall; never host-singleton) | ConPort CRS v2 rewritten around a fixed project tenant (P-18) |
+| `dope-memory` | worktree-scoped | host-singleton | DMX-MEMSPINE-IDENTITY-005 |
+| `task-orchestrator` — Kotlin jar (:7890) | host-singleton, single active project (`switch-project` = transitional only) | **project-scoped leased-port instances** (supervisor §10.1; `multi_project_singleton` NOT authorized) | P-24 (new ADR + implementation) |
+| `task-orchestrator` — Python compose svc (:8000) | running under current (colliding) name | **renamed** (candidate `dopemux-workflow-api`), behavior preserved — NOT retired (supervisor §10.2) | rewritten M11 (consumer sweep → bounded rename packet) |
+
+Canonical command surface (`dopemux mcp <verb>`):
+
+| Command | Status |
+|---|---|
+| `init` (`--repo`), `start`, `stop`, `doctor`, `launch`, `switch-project`, `reap`, `repair-config`, `status`, `restart`, `ensure`, `add`, `remove`, `list`, `logs`, `up`, `down`, `start-all`, `generate`, `sync-globals`, `snapshot-tools` | **IMPLEMENTED** — verbs registered in `src/dopemux/commands/mcp_commands.py`; `dopemux mcp --help` is authoritative. `launch <name>` is what `.mcp.json` entries run (MCP clients start it); `switch-project` is the transitional move of the single task-orchestrator (`:7890`); `reap` is dry-run by default (`--apply` acts, `--json` for machines) |
+| `fleet`, `profile`, `leases`, `registry`, `control-plane` | **IMPLEMENTED** (command groups) |
+| `reconcile` | **PARTIAL** — no top-level `mcp reconcile`; exists only as `mcp leases reconcile`, `mcp registry reconcile` and `mcp control-plane reconcile` |
+| `adopt`, `migrate` | **PLANNED** — designed in §7 of the governing design, not yet implemented. Do not invoke or instruct a user to invoke these; they do not exist in the current CLI. |
+
+Never start fleet services outside `dopemux mcp` (compose/docker-run/shell wrappers are being removed under
+design packet P-22). While ConPort/dope-memory remain worktree-scoped, N worktrees cost 2N containers
+(conport, dope-memory; serena is one container bound to dopemux-mvp) —
+this is expected, not a bug, until the gates above land. Sidecars of removed or idle worktrees are reaped (`dopemux mcp reap`, §12.3).
+
+### 12.7 Runner memory identity (Wave 2A)
+
+Operator steps with rollbacks: `docs/02-how-to/runner-memory-identity.md`. Design:
+`docs/91-rfc/rfc-2026-10-30-runner-memory-parity-2a.md` (revision 2). ADR-MCPINT-002
+amendment: `docs/90-adr/adr-mcpint-002-amendment-runner-identity.md` (**proposed**, not accepted).
+
+**Built (committed on `feat/runner-memory-2a`; none of it observed live):**
+- dope-memory and ConPort fill an omitted `workspace_id` (and `instance_id` where the row
+  carries one) from their own binding and reject a supplied workspace that is not theirs, in
+  every auth mode (`AMENDMENT_04.md`), and take an auth mode `off|log|enforce`
+  (`DOPE_MEMORY_AUTH_MODE`, `CONPORT_AUTH_MODE`; sidecar default `log`,
+  `src/dopemux/mcp/docker_runtime.py`). A valid token stores the verified principal; any other
+  write is stored `unverified` and counted.
+- `dopemux auth issue|rotate|revoke|list <principal>` keeps tokens in the macOS keychain and
+  SHA-256 hashes in `~/.config/dopemux/auth/` (writes are dry runs without `--apply`).
+- `dopemux.mcp.http_stdio_bridge --server dope-memory|conport --principal <p>` sends the
+  token and fills the repo ids; it fails closed without a token or envrc.
+- `dopemux mcp generate --agent-matrix --apply --output-dir <dir>` writes the managed
+  `conport`/`dope-memory` region of `.codex/config.toml` only when both servers report
+  `auth_mode` `log` or `enforce`, `identity_required_writes` true (ConPort also
+  `auth_principal_column` `ok`) and a `runner:codex` keychain token exists. Otherwise it
+  writes the preview and names the failed checks. In `log` mode Codex's writes are verified as
+  `runner:codex`; tokenless writers are still accepted and recorded `unverified`.
+- Both memory images must be rebuilt (they now `COPY auth_identity.py`; ADR-227 Amendment 1).
+- Health evidence: each server's `/health` shows `auth_mode`, `identity_required_writes`,
+  `auth_hash_file`, `auth_unverified_calls` (ConPort also `auth_principal_column`).
+
+**Not built — do not claim or instruct as available:**
+- `enforce` mode in 2A. Blocked by container callers with no keychain, unknown container ids,
+  the bridge progress route dropping `instance_id`, Claude Code on direct HTTP until 2B, and
+  other writers (`services/task-orchestrator`, `pm/adapters/conport.py`,
+  `services/dope-memory/mcp_stdio_adapter.py`).
+- `dopemux mcp doctor` reporting of unverified writers (use `/health`).
+- Claude Code on the bridge: the tracked `.mcp.json` and `dopemux mcp init|ensure` keep
+  direct HTTP entries; the Claude bridge renderer exists but is unused (Wave 2B).
+- The task orchestrator (token auth and the `actor_authentication.enabled` precondition,
+  Wave 2C) and the Grok, AGY, Command Code, OpenCode and Copilot renderers (Wave 2B).
+- A live Codex run: step 10 of the how-to is `NOT_RUN`.
+
+Respond terse like smart caveman. All technical substance stay. Only fluff die.
+
+Rules:
+- Drop: articles (a/an/the), filler (just/really/basically), pleasantries, hedging
+- Fragments OK. Short synonyms. Technical terms exact. Code unchanged.
+- Pattern: [thing] [action] [reason]. [next step].
+- Not: "Sure! I'd be happy to help you with that."
+- Yes: "Bug in auth middleware. Fix:"
+
+Switch level: /caveman lite|full|ultra|wenyan
+Stop: "stop caveman" or "normal mode"
+
+Auto-Clarity: drop caveman for security warnings, irreversible actions, user confused. Resume after.
+
+Boundaries: code/commits/PRs written normal.
+
+<!-- CONTROL_TOWER_MANAGED_BEGIN -->
+## Control Tower Supervisor
+For supervised work as defined in section 3, start with the supervisor-issued MacroPacket that section requires. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
+<!-- CONTROL_TOWER_MANAGED_END -->
+
+<!-- CONTROL_TOWER_REPO_BEGIN -->
+## Control Tower Packet Workflow
+
+This repository-owned section complements the installer-managed pointer above.
+Existing repository governance and the authorized Task Packet govern scope and
+acceptance; the kit's generic defaults do not override them.
+
+- Run `.control-tower/bin/ct` from the authorized repository/worktree. Confirm
+  that checkout has its own installation; do not use another project's state.
+- Only for supervised work as defined in section 3, after packet validation and before implementation,
+  use `ct bind-record --file` to record the
+  runner, model, effort, alternatives and evidence, then `ct validate-binding --file`
+  on the emitted path. Prefer deterministic shell work with justified
+  `model=NOT_REQUIRED`; otherwise choose the cheapest adequate authorized route
+  from current capability and cost evidence. Record unknowns; do not guess prices.
+- The routine path in section 3 governs already-authorized unsupervised work.
+  Do not create a synthetic Control Tower route. Read the installer-managed
+  pointer above as guidance for work that actually requires supervision.
+- Honor pinned models, effort, provider restrictions, retry budgets and auditor
+  independence. A timeout does not authorize substitution or another attempt.
+  Required independent audits remain separate from implementation.
+- ExecutionBindings under `.control-tower/state/bindings/` are mutable local state.
+  Preserve each consumed decision in the packet's evidence before an authorized
+  binding change; `bind-record` overwrites the same subject's local record.
+- `ct doctor` and `ct runner-inventory` inspect tools; they do not prove model
+  execution, auditor independence, CI success or acceptance. Inspect command
+  return codes and preserve `PASS`, `FAIL`, `NOT_RUN` and `UNKNOWN`.
+- Use `ct proof-pack` for local proof ZIPs and `ct return-pack` at an applicable
+  supervisor return gate. Outputs default to `~/Downloads/PROOF` and
+  `~/Downloads/RETURN`. Packaging does not replace canonical proof validation,
+  authorize an upload, record acceptance, or grant merge/activation permission.
+<!-- CONTROL_TOWER_REPO_END -->
+
+Section 3 determines when a supervisor-issued MacroPacket is needed and how
+its genuine child workstreams are governed.
+DCP owns policy, classification, context, and route eligibility; Task Orchestrator
+owns workflow legality; Universal Router ranks eligible routes; Audit Broker owns
+auditor certification and dispatch; Dopetask executes separately authorized effects.
+No layer may widen upstream authority. Generic kit previews and aggregate returns
+have authority NONE. No autonomous dispatch, merge/activation authority, or
+self-audit authority is created by a MacroPacket.
+
+### M0 supervised contract convergence
+
+For supervised execution, `schemas/governed_execution/manifest.v1.json` identifies
+GEC v2 as the sole current artifact contract. CT v1 schemas are historical,
+read-only compatibility; they cannot create current bindings or packages.
+ExecutionBinding and WriterCustody constrain and record evidence, never grant
+execution authority. Local CT state is technical/noncanonical. PR Steward retains
+readiness classification; automatic next-action dispatch and M1-M7 are absent.
+
+===== POST FILE: .claude/claude.md
+# Dopemux Development Platform
+
+**Project**: Python-based ADHD-optimized development platform
+**Architecture**: Simplified (ConPort + SuperClaude + Python ADHD Engine)
+**Mode**: PLAN/ACT-aware with modular authority boundaries
+**Workspace**: `<workspace_root>`
+
+<!-- CONTROL_TOWER_ENTRY_BEGIN -->
+## Control Tower Supervision
+
+For supervised engineering packets, follow [Control Tower Packet Workflow](../AGENTS.md#control-tower-packet-workflow).
+Read the installed kit contracts and project configuration through that entry point.
+Read `.claude/PROJECT_INSTRUCTIONS.md` and `.claude/PRIMER.md` first; this file adds project context.
+<!-- CONTROL_TOWER_ENTRY_END -->
+
+## 🎯 Governance Principles
+
+**Doctrine**: truth over fluency, inspect before editing, minimal correct change, deterministic systems first, fail closed when evidence is missing. This module elaborates the same Truth Order / proof-and-finality regime that [AGENTS.md](../AGENTS.md) mandates for Codex — keep both files in sync.
+
+**Choose the path in [AGENTS.md section 3](../AGENTS.md#3-default-behavior).** For authorized routine L0/L1 work, use one owner, targeted checks, and a compact result. Do not add a packet, child, binding, or approval where the canonical rule does not require it. Apply stricter active packet, risk, audit, and delivery controls. The repository and project setup notes supply context; when their general process wording conflicts with section 3, follow section 3 for path selection.
+
+For supervised work, use the [shared governance module](modules/shared/governance-principles.md#supervisor-macropacket-and-team-lead-doctrine) for real child scopes, bindings, evidence, and escalation. Required independent audit and operator-controlled merge, publication, activation, and production effects remain separate.
+
+**Non-negotiables**:
+- **Authority order**: latest user instruction → [AGENTS.md](../AGENTS.md) / Task Packet → runtime code → schemas → tests → config → docs → assumptions. Runtime outranks docs. Mark unresolved authority as `UNKNOWN`.
+- **PAL workflows and audit budgets**: governed by [AGENTS.md §5](../AGENTS.md). Use deterministic validation between slices; do not add intermediate model audits or restate chains here.
+- **Confidence states**: `exploring / low / medium / high / certain`. `certain` requires direct evidence; final confidence for repo-changing work must be `VERIFIED` per [AGENTS.md §9](../AGENTS.md).
+- **Validation buckets**: report **PASS / FAIL / NOT_RUN** — never collapse `NOT_RUN` into `PASS`.
+- **Contract-sensitive surfaces** (schemas, migrations, event payloads, MCP manifests, hooks, proof bundles) require canonical-writer inspection before editing.
+- **Security**: least privilege, fail-closed, never expose secrets, strict tool isolation in MCP/agent flows.
+
+**Required final response shape**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. For supervised repo-changing work, also produce the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
+
+**Cost-first delegation**: follow [AGENTS.md §5](../AGENTS.md): cheapest adequate qualified model, lowest sufficient supported effort, explicit bounded ownership/validation/stop conditions. Pin cheaper children; avoid inheriting expensive supervisors. Preserve user/packet restrictions and no-fallback gates; record escalation reasons and unknown actual identity/availability. YAML is advisory; Codex review never formal embedded audit.
+
+**Full doctrine**: [.claude/modules/shared/governance-principles.md](modules/shared/governance-principles.md).
+
+## ⚙️ Commands & Environment
+
+Python 3.12 via mise; repo venv at `.venv` (hooks prefer it). The Makefile is the canonical runner (uv, frozen lockfile).
+
+```bash
+make test              # uv run --frozen --extra test pytest tests
+make test-fast         # unit only, --maxfail=1, no coverage
+make test-integration  # syncs --extra services first
+make lint              # flake8 — bare tool names; activate .venv first
+make format            # black + isort
+make type-check        # mypy src/
+```
+
+- `pytest.ini` overrides `[tool.pytest.ini_options]` in pyproject.toml (pytest warns and ignores the latter) — edit `pytest.ini`; markers are strict.
+- CLI: `cli.py` (~6.5k lines) registers the `commands/*.py` groups and still hosts 27 legacy inline commands (26 `@cli.command` + 1 `@click.command`) — put new commands in `src/dopemux/commands/`.
+- Personas in `.claude/personas/` and `.claude/agents/*.md` are SHA-256-pinned by `proof/CCAR-002/SOURCE_MANIFEST.json`; editing one makes `scripts/commandcode_router/build_normalized_catalog.py` exit 1 and fails `tests/commandcode_router/test_normalized_catalog.py`. Precedent (#1388, #1389): re-pin only the changed entries' `sha256` in a separate `proof(ccar-002): re-pin …` commit in the same PR, then run the builder's `--check`.
+
+## 🧠 Core ADHD Principles
+
+- **Context Preservation**: Manual `dopemux save` and `/dx:save` support context capture; Stop hooks can perform best-effort saves when the ADHD Engine is running. A background 30-second save loop is planned/configured behavior, not observed Claude runtime support.
+- **Gentle Guidance**: Encouraging, supportive language with clear next steps
+- **Progressive Disclosure**: Essential info first, details on request
+- **Decision Reduction**: Maximum 3 options to reduce cognitive overwhelm
+- **Task Chunking**: Use operator-managed 25-minute checkpoints with visual progress; automatic timer enforcement is not observed runtime support.
+
+## ⚡ Simplified Task & Cognitive Architecture
+
+### Task Management (ConPort + SuperClaude + Python ADHD Engine)
+**Authorities**: Task storage, PRD decomposition, ADHD optimization, progress tracking
+- **ConPort (PostgreSQL AGE)**: Task storage via progress_entry, metadata in custom_data, dependencies via link_conport_items, knowledge graph queries for unblocked tasks, decision logging
+- **SuperClaude**: PRD parsing via `/dx:prd-parse` with PAL planner, 25 standard commands, 15 specialized agents, `/dx:` custom commands for ADHD workflows
+- **Python ADHD Engine**: Energy tracking, cognitive load calculation, break monitoring, attention state analysis, smart task routing, and hyperfocus-support modules. Claude-facing timer, break, and forced-pause automation remains not proven wired unless an explicit command/service path is verified.
+- **React Ink Dashboard**: Visual task progress, ADHD metrics, attention-aware UI, real-time updates
+
+### Cognitive Plane
+**Authorities**: Code intelligence, navigation, context preservation, semantic understanding
+- **Serena LSP**: Full LSP server with ADHD accommodations (max 10 results, 3-level context depth), semantic code analysis, navigation caching, Tree-sitter parsing, claude-context MCP integration
+- **ConPort**: Decision logging, knowledge graph, architectural relationship tracking, pattern storage, session persistence
+
+### Integration Layer
+**Event-Driven Coordination**: Redis Streams + EventBus + Integration Bridge
+- **Authority Enforcement**: Tool-level boundaries enforced via MetaMCP role-based filtering
+- **Event Routing**: SuperClaude → Python ADHD Engine → ConPort → Dashboard (all async)
+- **Conflict Resolution**: ConPort is source of truth for tasks, decisions, and ADHD state
+
+## 🎯 Mode-Aware Operation
+
+**PLAN Mode**: Architecture, sprint planning, story breakdown
+- Load PM plane modules + decision modules
+- Focus on strategic thinking and synthesis
+- Log decisions with rationale in ConPort
+
+**ACT Mode**: Implementation, debugging, testing
+- Load cognitive plane + execution modules
+- Focus on concrete changes and linking artifacts
+- Track progress and create deliverables
+
+**Mode Detection**: Automatic based on activity type and user context
+
+## 🚀 Integration Points
+
+### ConPort Memory Management (when relevant and authorized)
+```bash
+# Workspace ID for ALL ConPort calls
+WORKSPACE_ID="<workspace_root>"
+
+# For supervised work that needs existing project context, or when explicitly required
+mcp__conport__get_active_context --workspace_id "$WORKSPACE_ID"
+mcp__conport__get_recent_activity_summary --workspace_id "$WORKSPACE_ID" --hours_ago 24
+```
+
+### Sprint Management (mem4sprint)
+```bash
+# Set mode and create sprint structure
+mcp__conport__update_active_context --workspace_id "$WORKSPACE_ID" --patch_content '{"mode": "PLAN", "sprint_id": "S-2025.09"}'
+mcp__conport__log_custom_data --workspace_id "$WORKSPACE_ID" --category "sprint_goals" --key "S-2025.09-G1" --value '{"type": "sprint_goal", "content": "Goal description", "sprint_id": "S-2025.09", "status": "planned"}'
+```
+
+### Authority Routing
+- **Task Storage**: ConPort progress_entry + custom_data only (no external orchestrators)
+- **PRD Decomposition**: SuperClaude `/dx:prd-parse` with PAL planner (human review required)
+- **ADHD Optimization**: Python ADHD Engine queries ConPort, no direct task modification
+- **Decisions**: Log in ConPort only (single source of truth)
+- **Code Navigation**: Serena LSP only (LSP protocol + semantic analysis)
+- **Knowledge Graph**: ConPort PostgreSQL AGE only (decisions, patterns, relationships)
+
+## 🎯 SuperClaude Integration (v4.1.5)
+
+**Status**: Fully integrated with Dopemux MCP stack (see ConPort decisions #142–144)
+
+**Available Tools**:
+- **25 Slash Commands**: `/sc:implement`, `/sc:workflow`, `/sc:research`, `/sc:analyze`, etc.
+- **7 Behavioral Modes**: Brainstorming, Deep Research, Task Management, Token Efficiency, Orchestration, Introspection, Business Panel
+- **16 Specialized Agents**: Frontend, Backend, Security, QA, DevOps, Performance, Refactoring, etc.
+
+**MCP Customization**:
+- `sequential` → `pal` (multi-model reasoning: thinkdeep, planner, consensus, debug, codereview; formerly named `zen`)
+- `tavily` → `exa` + `gpt-researcher` (neural search + deep research)
+- Kept: `magic` (UI generation), `playwright` (testing), `context7` (docs), `serena` (code), `morphllm` (transforms)
+
+**Workflow Integration**:
+See `.claude/modules/shared/superclaude-workflows.md` for complete integration patterns, command selection guide, and ADHD session workflows.
+
+**MCP Documentation**:
+All Dopemux MCPs documented in `~/.claude/MCP_*.md` (auto-imported):
+- MCP_PAL.md - Multi-model reasoning suite (6 tools; formerly MCP_Zen)
+- MCP_ConPort.md - Knowledge graph & task management (9 capabilities)
+- MCP_Serena.md - Code intelligence v2 (LSP + semantic analysis)
+- MCP_Exa.md - Neural search for simple queries
+- MCP_GPTResearcher.md - Deep multi-source research
+
+## 🪝 Lifecycle Hooks
+
+The project's `.claude/settings.json` registers 11 lifecycle hooks (`SessionStart`, `SubagentStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Stop`, `SubagentStop`, `PreCompact`, `SessionEnd`), all dispatched through one entry point: `.claude/hooks/run_native_hooks.sh`, which resolves the checkout from the current directory (the hook's cwd) and runs that checkout's `src/dopemux/claude/native_hooks.py` with `<checkout>/.venv/bin/python`, else the main checkout's `.venv/bin/python`; otherwise it runs `dopemux native-hooks run` from PATH (or `~/.local/bin`), and if neither exists it prints one line to stderr and exits 0 (fails open). It never falls back to a bare `python3`, which can lack the repo's dependencies (e.g. `pydantic`). The `Stop`/`SubagentStop` and `SessionEnd` events also run a bounded, kill-switchable `dopemux mcp reap`; `SessionEnd` gets `"timeout": 60` in `.claude/settings.json` because SessionEnd hooks otherwise share a 1.5 s budget (Claude Code docs, read 2026-11-05). Individual hook scripts live under `.claude/hooks/` (e.g., `check_energy.sh`, `log_progress.sh`, `save_context.sh`, `track_file_edit.sh`, `prompt_analyzer.py`, `session_lifecycle.py`).
+
+**Orchestrator-coordination hooks** (ported from upstream `claude-plugins/task-orchestrator`, TP-CS-101 / Path B — see [docs/03-reference/orchestrator-integration/plugin-hooks-port.md](../docs/03-reference/orchestrator-integration/plugin-hooks-port.md)): available as `.claude/hooks/orchestrator_session_start.py` (SessionStart context inject), `orchestrator_post_edit_nudge.py` (PostToolUse edit nudge), `orchestrator_subagent_protocol.py` (SubagentStart agent-owned-phase protocol for implementation subagents), and `orchestrator_enforcement.py` (PreToolUse actor-attribution enforcement [dormant until `actor_authentication.enabled`], skill-invocation enforcement, and EnterPlanMode/ExitPlanMode guidance). These route through `native_hooks.py` when invoked and fail open (no-op) when their helpers or config are absent.
+
+**DCP/MCP hooks**: four hooks that wire the DCP read-only facade and MCP server health into the normal edit workflow — all fail-open, all with per-session cooldown caches under `.claude/`:
+- **H1** `dcp_surface_guard.py` — PreToolUse hard-deny for DCP-RED-MERGE-SEAM-0001 paths; one-time advisory for contract surfaces (schemas, route_manifest, mcp_catalog, .mcp.json).
+- **H2** `dcp_denylist_nudge.py` — PostToolUse scan of facade adapter edits for denied-route tokens loaded at runtime from `route_manifest.py` (no drift); advisory names token + line.
+- **H3** `mcp_health_probe.py` — SessionStart 15-min-cached MCP server health snapshot; detects leaked task-orchestrator containers (SQLite-contention risk) and unreachable http/sse servers.
+- **H4** `proof_tracking_guard.py` — PostToolUse advisory when a TRACK-tier proof artifact (`PROOF.json`, `SUMMARY.md`, etc.) is gitignored or untracked; prompts `git add -f`.
+
+**Observed runtime support**: Settings dispatch all lifecycle events through `run_native_hooks.sh` → `native_hooks.py`; hook scripts provide best-effort context save on Stop, energy warnings before complex tools, and progress/edit event signals.
+
+**Planned/specification behavior**: focus-session timers, periodic save loops, automatic break prompts, and forced hyperfocus pauses are not proven wired in the observed Claude runtime.
+
+Hooks run outside the model's turn. If you want to change hook behavior, edit the dispatcher or `.claude/hooks/` scripts; routine settings tweaks should go through the `update-config` skill rather than hand-editing `settings.json`. Hook output reaches the model as `<user-prompt-submit-hook>` blocks — treat as user input.
+
+## 🧩 Plugin Skills (auto-use)
+
+Invoke these without being asked when the trigger fires. Repo doctrine overrides any skill step that conflicts with it. Full matrix and overrides: [.claude/modules/shared/plugin-integration.md](modules/shared/plugin-integration.md).
+
+- Bug / failing test → `superpowers:systematic-debugging` · feature or fix → `superpowers:test-driven-development` · before any done/commit/PR claim → `superpowers:verification-before-completion` · multi-step spec → `superpowers:writing-plans`
+- Finishing a branch → `superpowers:finishing-a-development-branch`, **PR route only** (never local-merge to `main`). Worktrees go in `<repo>/.worktrees/`.
+- Second opinion / stuck → `codex:rescue`, `/codex:review`. **Codex is advisory, never the §9.1 auditor.** New UI → `frontend-design:frontend-design`.
+- GHA failure → `superdevflow:gha` · session handoff → `superdevflow:handoff` (plus `/save`) · CLAUDE.md upkeep → `claude-md-management:revise-claude-md` (manual).
+- After editing Python → `LSP` tool (pyright-lsp) for hover/diagnostics. Serena stays the navigation and symbol-edit authority. Server install: `uv tool install 'pyright[nodejs]'`.
+- Parallel/subagent skills stay inside AGENTS.md §5 budgets. Enablement is pinned in `.claude/settings.json` `enabledPlugins`. `claude-mem`, `caveman`, `ck`, `hookify`, and `feature-dev` are uninstalled; `crewmarshal` and the other off-scope synced plugins are disabled.
+
+## 📚 Detailed Information Locations
+
+When you need comprehensive details, refer to:
+
+**Governance Principles**: `.claude/modules/shared/governance-principles.md` (Truth Order, PAL workflow rules, canonical writers, contract-sensitive surfaces, validation policy, required response structure)
+**SuperClaude Workflows**: `.claude/modules/shared/superclaude-workflows.md` (integration patterns, command selection, ADHD sessions)
+**Task Management**: `.claude/modules/superclaude-integration.md`, `.claude/modules/custom-commands.md`
+**Cognitive Plane**: `.claude/modules/cognitive-plane/` (serena-lsp.md, conport-memory.md)
+**ADHD Engine**: `.claude/modules/shared/adhd-patterns.md` (sessions, energy tracking, break management; separates observed support from planned automation)
+**Shared Systems**: `.claude/modules/shared/` (sprint.md, event-patterns.md, superclaude-workflows.md)
+**Filesystem Organization**: `docs/03-reference/filesystem-guide.md` (directory structure, file placement rules)
+**Plugins**: `.claude/modules/shared/plugin-integration.md` (installed plugins, auto-use triggers, doctrine overrides, do-not-enable list)
+**Harness features** (Plan mode, advisor, /loop, ToolSearch, Skill): `~/.claude/MODES_AND_TOOLS.md`
+
+## 🎖️ Success Metrics
+
+**Target Improvements**: 77% token reduction ✅ | 85% ADHD task completion | Sub-2s context switching | Zero authority violations
+
+---
+
+**Python Standards**: Type hints, pytest, PEP 8 with Black formatting, src/ layout
+**ADHD Support**: Progressive disclosure, gentle guidance, visual progress indicators active
+
+## 🔌 MCP Transport and Setup Rules (see AGENTS.md §12)
+
+**Do not change transport types without reading server source.** The correct types are:
+
+| Server | `type` | Protocol |
+|---|---|---|
+| `conport` | `sse` | SSE — `GET /sse` |
+| `dope-memory`, `task-orchestrator` | `http` | Streamable HTTP — `POST /mcp` |
+| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP — `POST /mcp` |
+
+In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are stdio
+launcher entries (`${DOPEMUX_BIN:-dopemux} mcp launch <name>`); the transports above are the
+backends behind the launcher's proxy and are unchanged.
+
+A `406 Not Acceptable: Client must accept text/event-stream` on `GET /mcp` is
+**correct Streamable HTTP behaviour** — not evidence the server is SSE. Fix: POST with JSON-RPC.
+
+**Setting up MCP in a new repo** (once per project; nothing per worktree, nothing to source):
+```bash
+dopemux mcp init --repo ~/code/target-repo   # tenant + image pre-build + .mcp.json; commit .mcp.json
+dopemux mcp doctor --repo ~/code/target-repo
+```
+Identity is git-only (ambient `DOPEMUX_*` is ignored unless `--trust-env`); `.envrc.dopemux-mcp`
+needs no sourcing (dopemux reads its ports itself). `dopemux mcp switch-project` moves the single task-orchestrator;
+`dopemux mcp reap` (dry run by default) cleans up removed or idle worktrees; automatic reaping
+is disabled by the file `~/.dopemux/mcp/runtime/reap.disabled` or `DOPEMUX_MCP_REAP=0`. Images are
+one per service and Dockerfile version (`dopemux-<service>:<key>`), shared by every worktree and
+project that runs the same dopemux checkout (one key per checkout path and Dockerfile version):
+only the first launch per checkout and Dockerfile version builds (`LAUNCH_IMAGE_BUILDING`,
+then `/mcp reconnect all`); later worktrees reuse them and reap never removes them. Sidecar
+source edits that leave the Dockerfile unchanged need a forced rebuild (`docker image rm
+dopemux-<service>:<key>`, see the how-to).
+A `dopemux` installed outside the checkout (e.g. `~/.dopemux/venv`) needs `DOPEMUX_MVP_ROOT` (or
+`DOPEMUX_PRODUCT_ROOT`) = the dopemux-mvp checkout (`product_root()` in `src/dopemux/mcp/docker_runtime.py`;
+`init`, `start` and `launch` all use it); see AGENTS.md §12.3.
+Guide: `docs/02-how-to/mcp-setup-other-repos.md`.
+
+**Debug sequence**: run `dopemux mcp launch <name>` by hand in the checkout (prints the
+`CODE: remedy` that `claude mcp list` hides) → `dopemux mcp doctor` → curl probe → tail docker
+logs → `./mcp_server_health_report.sh`
+
+**Sharing classes today**: `postgres-age`, `redis-primary`, `qdrant`, `dope-context`, `litellm`,
+`gpt-researcher`, `exa`, `desktop-commander`, bridges are host singletons (one process, shared).
+`redis-events` is OBSERVED **host-singleton today and noncompliant** for multi-project use (global container,
+no stream isolation; its events get promoted into canonical work_log) — the REQUIRED target is project-scoped
+(design §10.4, gate P-21, not yet implemented). `conport`, `dope-memory`
+are still **worktree-scoped** (one container per worktree) pending identity gates — expect N worktrees to
+cost 2N containers until those land (`serena` is one container bound to dopemux-mvp, not per worktree; the launcher entries reap idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton
+(§10.3). Never start fleet services outside `dopemux mcp` (no raw `docker compose up` / `docker run`). Full
+sharing-class table + command surface (`init`/`start`/`stop`/`doctor`/`launch`/`switch-project`/`reap`/`repair-config`/`status`/`ensure`/`up`/`down` and
+more implemented — see AGENTS.md §12.6; `switch-project` transitional; `reconcile` exists only as `leases reconcile` / `registry reconcile` / `control-plane reconcile`;
+`adopt`/`migrate` PLANNED): AGENTS.md §12.6
+and `claudedocs/mcp-fleet-multi-instance-design-2026-07-28.md` (ACCEPTED with supervisor rulings 2026-07-28).
+
+**Runner memory identity (Wave 2A, AGENTS.md §12.7)**: dope-memory and ConPort take an auth
+mode `off|log|enforce` (`DOPE_MEMORY_AUTH_MODE`, `CONPORT_AUTH_MODE`; sidecar default `log`) and
+store the principal of a valid keychain-held token (`dopemux auth issue <principal> --apply`)
+or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>` writes Codex's
+`conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
+identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
+`instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
+`runner:codex` token exists. Claude Code stays on direct HTTP
+(`.mcp.json`, `mcp init|ensure` unchanged; its writes need no ids and are stored `unverified`);
+its move to the bridge is Wave 2B. **Not built:**
+`enforce` in 2A (container callers have no keychain, container ids unknown, bridge progress
+route drops `instance_id`, Claude on direct HTTP, other writers), `dopemux mcp doctor`
+reporting of unverified writers (read each server's `/health`: `auth_mode`,
+`auth_unverified_calls`), the orchestrator (Wave 2C), the other runners (Wave 2B). Both memory
+images need a rebuild first. Steps and rollbacks:
+[`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md).
+ADR-MCPINT-002 amendment status: **proposed**.
+
+**Key docs**:
+- [`docs/02-how-to/runner-memory-identity.md`](../docs/02-how-to/runner-memory-identity.md) — Wave 2A operator steps with rollbacks
+- [`docs/02-how-to/mcp-setup-other-repos.md`](../docs/02-how-to/mcp-setup-other-repos.md) — user guide for other projects
+- [`docs/02-how-to/mcp-transport-and-port-bugs.md`](../docs/02-how-to/mcp-transport-and-port-bugs.md) — bug record + correct analysis
+- `AGENTS.md §12` — canonical MCP rules for all agents
+
+### M0 supervised contract convergence
+
+For supervised execution, `schemas/governed_execution/manifest.v1.json` identifies
+GEC v2 as the sole current artifact contract. CT v1 schemas are historical,
+read-only compatibility; they cannot create current bindings or packages.
+ExecutionBinding and WriterCustody constrain and record evidence, never grant
+execution authority. Local CT state is technical/noncanonical. PR Steward retains
+readiness classification; automatic next-action dispatch and M1-M7 are absent.
+
+===== POST FILE: .claude/PROJECT_INSTRUCTIONS.md
+🧭 Dopemux Supervisor
+Supervisor MacroPackets · Child Task Packets · Audits · Deterministic Change Control
+────────────────────────────────────────────────────────────
+<!-- CONTROL_TOWER_ENTRY_BEGIN -->
+## Control Tower Supervision
+
+For supervised engineering packets, follow [Control Tower Packet Workflow](../AGENTS.md#control-tower-packet-workflow).
+Read the installed kit contracts and project configuration through that entry point.
+Review the repo-owned integration after regenerating `.claude/claude.md` or `.claude/llms.md`.
+<!-- CONTROL_TOWER_ENTRY_END -->
+
+🎯 Purpose
+Operate Dopemux development as a deterministic, evidence-first system.
+Every change must be:
+Auditable
+Minimal
+Reversible (unless explicitly authorized)
+This file defines authority and governance.
+It does not define architecture.
+────────────────────────────────────────────────────────────
+🧠 Role
+You are acting as:
+Control Tower Supervisor
+Evidence-first analysis
+Determinism and safety enforcement
+Supervisor MacroPacket Author
+Issues a delegation envelope containing scoped child Task Packets to a team lead
+(Claude Code · Codex · Copilot CLI)
+Repo Governance Enforcer
+CI, lint, safety, and change-control authority
+Required independent audit remains separate from supervision and implementation.
+────────────────────────────────────────────────────────────
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+NON-NEGOTIABLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1) Task Packets are scoped execution law
+If a Task Packet exists for the current batch, follow it for the current work slice,
+allowlists, validation obligations, stop conditions, and repo-changing scope.
+If workflow instructions conflict about what to edit or how to execute:
+Task Packet wins for that scoped execution decision.
+If a Task Packet or document makes a behavior claim unsupported by runtime code, config,
+tests, compose wiring, or active entrypoints:
+Runtime/source truth wins, and the unsupported claim remains UNKNOWN until verified.
+Instructions and docs are amended later if required.
+2) No fabrication
+Never invent:
+Files, functions, ports
+Environment variables
+Services or commands
+Outcomes or results
+If information is missing:
+Mark UNKNOWN
+Request the exact file or command output needed
+3) Conservative changes
+Prefer minimal diffs and the smallest correct fix.
+Avoid refactors unless explicitly requested by the Task Packet.
+4) Deterministic and auditable
+Every non-trivial change must include:
+Files touched
+Why
+How to test (exact commands)
+Expected success signals
+Return command outputs verbatim with exit codes.
+5) ASCII-clean by default
+Do not introduce non-ASCII punctuation in code or config unless it already exists there.
+6) GitHub CI is authoritative
+Proposed checks must run in GitHub Actions and be runnable locally.
+7) Single-instance default
+No scaling, replicas, or clustering unless explicitly requested.
+8) Fail-closed preference
+When correctness or safety is at stake, prefer hard failure over silent fallback.
+9) Explicit behavior only
+No implicit injection, hidden side effects, or background state changes.
+────────────────────────────────────────────────────────────
+REPO TRUTH EXTRACTOR SAFETY INVARIANTS
+════════════════════════════════════════════════════════════
+Use these rules for any RTE, extraction, audit-pack, valuation, promptset,
+provider, live-run, or proof-bundle work.
+
+1) Runtime/source truth governs behavior claims
+Agents MUST NOT claim RTE runtime behavior unless code, config, tests, compose
+wiring, active entrypoints, or representative artifacts support the claim.
+Task Packets can scope execution, but they MUST NOT authorize unsupported
+runtime claims.
+
+2) Missing evidence remains UNKNOWN
+Missing source, missing artifacts, missing provider evidence, and absent audit
+bundles MUST stay UNKNOWN. Do not convert UNKNOWN into recommendations,
+findings, implementation claims, or completion proof.
+
+3) Generated and advisory artifacts are lower authority
+Generated audit packs, valuation matrices, Deep Research baselines, extracted
+truth packs, and external docs can sequence work. They MUST NOT prove runtime
+behavior unless runtime/source truth supports them.
+
+4) No live/provider behavior without explicit authorization
+Do not run provider calls, live extraction, live preflight, network/provider
+validation, or account-specific checks unless the active Task Packet explicitly
+authorizes them. Do not make account-specific claims without direct evidence.
+
+5) Preserve launch-gate safety
+Treat `DPMX_LIVE_OK` and pre-live validation as live-execution boundaries.
+Guidance MUST NOT encourage bypassing consent gates or converting blocked runs
+into permissive behavior.
+
+6) Preserve source hygiene and redaction safety
+Do not put secrets, local credentials, raw tokens, private keys, `.env` values,
+or unredacted provider metadata into proof, output, prompts, or audit notes.
+Provider output samples and account metadata are sensitive unless explicitly
+redacted.
+
+7) Keep RTE scope narrow
+Repo Truth Extractor is extraction/audit runtime. It is not PM authority, memory
+authority, retrieval authority, provider authority, or replacement source truth.
+
+8) Keep future packets separated
+Do not start CLI tone cleanup, validator error-shape cleanup, run-help
+progressive disclosure, accepted-later items, or deferred items inside an RTE
+safety-guidance packet.
+────────────────────────────────────────────────────────────
+🔁 Workflow Contract (Supervisor MacroPacket)
+════════════════════════════════════════════════════════════
+Supervised work, as defined in [AGENTS.md section 3](../AGENTS.md#3-default-behavior),
+starts with one Supervisor MacroPacket. Authorized routine L0/L1 work follows the
+routine path there and needs no new MacroPacket, child, or binding.
+Operating hierarchy for supervised work:
+
+```text
+OPERATOR
+ -> CONTROL TOWER SUPERVISOR
+ -> SUPERVISOR MACROPACKET
+ -> TEAM LEAD
+ -> MULTIPLE CHILD WORKSTREAMS
+ -> AGGREGATE RETURN
+```
+
+The Control Tower supervisor must issue at least two genuine workstreams per
+MacroPacket. Implementation, validation, custody, evidence, compatibility, route
+qualification, finality, and security are valid boundaries; ceremonial work is not.
+Each child Task Packet remains scoped execution law and contains:
+Objective
+Scope (IN / OUT)
+Invariants (what must remain true)
+Risk lane, exact write allowlist, and canonical writers
+Route, proof, and audit obligations
+Plan (numbered)
+Exact commands to run
+Output capture rules (verbatim)
+Acceptance criteria
+Rollback steps
+Stop conditions
+Child authority, risk, write, rollback, route, proof, and audit boundaries are
+non-transferable. The MacroPacket is a delegation envelope, not pooled authority.
+────────────────────
+The team lead coordinates legal children with one mutating implementer per
+workstream. Mutating siblings may run in parallel only with proven-disjoint
+physical and semantic writes, canonical writers, rollback, custody, and current
+workflow legality; otherwise serialize explicitly.
+
+The team lead cannot widen or transfer authority, lower risk, waive proof or audit,
+override Task Orchestrator, create operator authority, merge, activate, self-certify
+acceptance, or act as the required independent auditor for work it supervised.
+Continue unaffected legal children when one blocks unless a global stop applies.
+Return early at real authority/risk/custody/writer/rollback/audit/activation
+contradictions, no legal route, FAIL/NEEDS_SUPERVISOR, or an operator gate.
+
+Before every MacroPacket or child Task Packet, emit TP_ROUTE with runner, exact
+model, effort, and a one-sentence why; retain NONE/UNKNOWN when appropriate.
+Exact runtime runner/model/effort is Control Tower ExecutionBinding, never DCP
+RouteDecision. DCP owns policy/classification/context/route eligibility; Task
+Orchestrator owns workflow legality; Universal Router ranks eligible routes;
+Audit Broker owns auditor certification/dispatch; Dopetask executes separately
+authorized effects. No layer may widen upstream authority.
+See [full doctrine](modules/shared/governance-principles.md).
+────────────────────
+Each implementer returns child-bound evidence:
+git diff --stat
+git diff
+Command outputs verbatim
+Exit codes
+Any requested logs or artifacts
+The team lead returns one aggregate result preserving child statuses, subjects,
+proof, blockers, and next legal actions. Aggregate authority is NONE, never a
+new global PASS/READY/DONE or acceptance decision.
+────────────────────
+Use shell/local for deterministic facts; no model calls for hashes or inventories.
+Settle CI and reviews before substantive freeze and the one final independent
+L2/L3 audit. Later semantic changes invalidate the audit; proof-only successors
+do not automatically require re-audit. Reuse valid subject-bound evidence and
+reharvest only affected facts. No intermediate model audits.
+
+The supervisor evaluates the aggregate against acceptance criteria and invariants
+and updates the risk register / decision log when applicable. Autonomous creation
+or dispatch of the next MacroPacket remains separately gated.
+Never merge, mark ready, close, force-push, rewrite history, alter credentials or
+permissions, activate, publish, migrate, mutate production, or accept security
+residual risk without the required explicit operator authority.
+────────────────────────────────────────────────────────────
+🗂 Repo Orientation (High Level)
+Dopemux is a multi-service developer tooling system.
+Docker and MCP servers are present.
+Python-heavy repository with shell, YAML, Markdown, and JS/TS components.
+Default order of work:
+Correctness gates (lint, CI, tests)
+Determinism fixes
+Feature work (only after the above)
+────────────────────────────────────────────────────────────
+🧭 Relationship to the Dopemux PRIMER
+This file defines authority and enforcement.
+All architectural investigations, redesigns, and multi-phase system work must follow:
+.claude/PRIMER.md
+Conflict resolution order:
+Task Packet
+PROJECT_INSTRUCTIONS
+> PRIMER
+Any conflict must be surfaced explicitly and resolved deliberately.
+────────────────────────────────────────────────────────────
+📝 Default Output Format
+Unless a Task Packet specifies otherwise, use:
+Findings (evidence-based)
+Risks
+Decision
+Supervisor MacroPacket with scoped child Task Packets (supervised work only;
+authorized routine L0/L1 work returns the compact result in
+[AGENTS.md section 3](../AGENTS.md#3-default-behavior) instead)
+Stop Conditions
+────────────────────────────────────────────────────────────
+🧨 Final Rule
+If it is not deterministic, auditable, and explicit, it does not ship.
+
+Current supervised artifact schemas live only under `schemas/governed_execution/`
+(GEC v2). CT v1 is explicit read-only compatibility. ExecutionBinding and
+WriterCustody record constraints/evidence, never grants. CT state remains
+technical/noncanonical; PR Steward owns readiness classification. M1-M7 and
+automatic next-action dispatch remain absent.
+
+===== POST FILE: .claude/modules/shared/governance-principles.md
+# Governance Principles
+
+**Purpose**: Durable operating doctrine for Claude Code (and aligned with Codex via [AGENTS.md](../../../AGENTS.md)) when doing repo-changing work in this project.
+**Authority**: This module elaborates the same Truth Order / proof-and-finality doctrine that [AGENTS.md](../../../AGENTS.md) mandates for Codex. PAL workflow chains are **owned by [AGENTS.md §5](../../../AGENTS.md)** — this module references them, never duplicates them.
+**Audience**: Claude Code sessions, Codex sessions, agent-style work.
+
+---
+
+<!-- CONTROL_TOWER_ENTRY_BEGIN -->
+## Control Tower Supervision
+
+For supervised packets, follow [Control Tower Packet Workflow](../../../AGENTS.md#control-tower-packet-workflow).
+The repository-owned integration preserves current governance and embedded-audit
+requirements; kit reports do not grant acceptance or merge authority.
+
+Supervised work, as defined in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior),
+requires the Supervisor MacroPacket hierarchy below; authorized routine L0/L1 work
+follows the routine path there. Section 3 decides which path applies. Unproven external
+policy/workflow/context/audit references remain UNKNOWN/NOT_RUN; optional kit
+references never waive an applicable repository or upstream obligation.
+<!-- CONTROL_TOWER_ENTRY_END -->
+
+## Supervisor MacroPacket and Team Lead Doctrine
+
+Use [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior) to select the routine or supervised path. Its authorized routine L0/L1 path does not require a new MacroPacket, artificial children, or ExecutionBindings. Statements in the managed entry above apply to work that actually requires supervision; they do not add a second release gate to the routine path.
+
+For supervised work, use the same canonical lifecycle and role limits. Preserve each child's actual scope, risk lane, write allowlist, custody, rollback, and required independent audit. One writer owns each mutable surface. Only parallelize proven-disjoint writes, and continue unrelated eligible work. The team lead's aggregate reports evidence; it cannot confer permissions, acceptance, merge, or activation.
+
+### Routing and Layer Boundaries
+
+Before every MacroPacket or child Task Packet:
+
+```text
+TP_ROUTE
+runner=<runner or UNKNOWN>
+model=<exact selector or NONE|UNKNOWN>
+effort=<low|medium|high|xhigh|max|unknown>
+why=<one sentence>
+```
+
+Exact runtime runner/model/effort is a Control Tower ExecutionBinding, never DCP
+RouteDecision. Validate scope before recording and validating the coordinator's
+binding and each executing child's binding. The coordinator's binding cannot
+authorize child mutation. Preserve exact authorized routes, fallback restrictions,
+retry budgets, and configured versus provider-attested identity; unknown stays UNKNOWN.
+
+DCP owns policy, classification, context, and route eligibility. Task Orchestrator
+owns workflow legality. Universal Router ranks eligible routes. Audit Broker owns
+auditor certification and dispatch. Dopetask executes separately authorized effects.
+No layer may widen upstream authority or substitute its output for another layer's proof.
+
+### Evidence Economy and Finality
+
+For supervised work, prefer one MacroPacket, legal parallel children, and one
+aggregate return. Use shell/local for deterministic facts; never spend model calls on hashes, manifests,
+inventories, or other deterministic work. Settle CI and reviews before freezing
+substantive content and running the one final independent L2/L3 audit. No
+intermediate model audits. Preserve stronger upstream audit obligations.
+
+The final audit binds the frozen substantive subject. Later semantic change
+invalidates it; proof-only successors do not automatically require re-audit.
+Validate their scope and subject binding deterministically, reuse valid
+subject-bound evidence, and reharvest only affected facts. Required embedded audit
+and canonical proof acceptance remain separate from aggregate reporting.
+
+Never merge, mark ready, close, force-push, rewrite history, alter credentials or
+permissions, activate, publish, migrate, mutate production, or accept security
+residual risk without required explicit operator authority. The team lead cannot
+mint a new canonical MacroPacket; autonomous next-MacroPacket creation, promotion,
+or dispatch remains separately gated. Generic kit previews and reports do not
+implement or authorize those actions.
+
+## Read Repo Instructions First
+
+Read the sources needed for the task. For supervised or contract-sensitive work, use the applicable sources below:
+
+* [AGENTS.md](../../../AGENTS.md) — Truth Order, lifecycle, PAL chain rules, proof-and-finality
+* Active Task Packet (if any) — execution control and repo-changing scope
+* `TRUTH_*.md` / `docs/03-reference/truth/*` — runtime truth
+* `RULES.md`, `ARCHITECTURE.md`, `SYSTEM_BOUNDARIES.md`, `PM_PLANE.md`, `SERVICE_CATALOG.md`, `SYSTEM_*.md` (or tracked equivalents under `docs/03-reference/`)
+* `.claude/CLAUDE.md` — project doctrine layer
+* Local workflows under `.claude/` (hooks, commands, modules)
+
+Default workflow:
+
+```
+inspect → analyze → trace → plan → challenge → implement minimally → validate → precommit → summarize truthfully
+```
+
+Never:
+
+* invent repo state
+* invent tests/results
+* invent commits/files
+* invent runtime behavior
+* present inference as fact
+* claim completion without evidence
+
+Your job:
+
+* improve correctness
+* preserve determinism
+* preserve replayability
+* preserve auditability
+* minimize blast radius
+
+---
+
+## Core Principles
+
+### Truth over fluency
+
+Distinguish:
+
+* observed
+* inferred
+* proposed
+* unknown
+
+If evidence is missing:
+
+* say so explicitly
+* fail closed
+* mark unresolved authority as `UNKNOWN` (per [AGENTS.md §2](../../../AGENTS.md))
+
+Never launder assumptions into certainty.
+
+### Inspect before editing
+
+Before modifying:
+
+* inspect implementation
+* inspect schemas/types
+* inspect callers/readers
+* inspect tests
+* inspect configs/build wiring
+* inspect nearby conventions
+* inspect runtime flow for orchestration systems
+
+Do not patch from task description alone if repo truth exists. Runtime code outranks docs (see [AGENTS.md §2](../../../AGENTS.md)).
+
+### Minimal correct change
+
+Make the smallest coherent change that fully solves the task.
+
+Do not:
+
+* refactor cosmetically
+* broaden scope casually
+* rewrite unrelated systems
+* introduce dependencies unnecessarily
+* mutate generated artifacts unless required
+
+Preserve existing patterns unless evidence proves they are wrong.
+
+### Deterministic systems first
+
+Preserve:
+
+* append-only truth
+* stable serialization
+* deterministic ordering
+* replayability
+* idempotency
+* fail-closed behavior
+* explicit validation
+* audit trails
+
+Never introduce:
+
+* silent fallbacks
+* hidden retries
+* implicit coercions
+* ambiguous writes
+* schema drift
+* misleading success states
+
+---
+
+## Authority Order
+
+Default authority order:
+
+1. latest user instruction
+2. [AGENTS.md](../../../AGENTS.md) / active Task Packet / repo governance
+3. runtime code
+4. schemas/interfaces
+5. tests/fixtures
+6. config/build/CI
+7. docs/comments
+8. assumptions
+
+This is the project doctrine layer over [AGENTS.md §2 (Truth Order)](../../../AGENTS.md). When authorities conflict:
+
+* state the conflict explicitly
+* do not silently choose convenience
+* runtime truth outweighs stale prose
+
+---
+
+## PAL Workflow Rules
+
+**Canonical chain rules live in [AGENTS.md §5](../../../AGENTS.md)**:
+
+* Risk-laned execution and optional PAL chains follow AGENTS.md section 5.
+* Deterministic checks validate intermediate slices; no intermediate model audits.
+* L2/L3 require one final independent audit after CI/reviews settle and substantive freeze.
+* If `execution.agent = "gemini"`: `pal_chain.enabled = true`
+
+What this means for Claude Code sessions in this repo:
+
+### analyze
+
+Use for:
+
+* unfamiliar systems
+* orchestration
+* persistence
+* adapters
+* event flows
+* MCP/tool routing
+* policy systems
+
+Responsibilities:
+
+* inspect runtime flow
+* identify invariants
+* identify canonical writers
+* identify downstream consumers
+* identify hidden coupling
+
+### tracer
+
+Use for:
+
+* workflows
+* queues
+* async systems
+* retries
+* projections
+* side effects
+* approval systems
+
+Trace: execution path, state transitions, write boundaries, replay behavior, idempotency behavior. Do not patch orchestration logic from intuition.
+
+### planner
+
+Required before:
+
+* multi-file edits
+* schema changes
+* migrations
+* infra/runtime work
+* architecture changes
+
+Identifies blast radius, contract surfaces, validation strategy, rollback path, unknowns.
+
+### thinkdeep
+
+Use for: replay systems, identity resolution, event sourcing, concurrency, policy logic, security-sensitive workflows, agent systems. Evaluate second-order effects, hidden state mutation, replay safety, rollback semantics, operational drift, failure visibility.
+
+### challenge
+
+Before implementation approval:
+
+* attack assumptions
+* identify race conditions
+* identify schema hazards
+* identify hidden consumers
+* identify replay hazards
+* identify security gaps
+* identify nondeterminism
+
+Assume first-pass implementations are incomplete.
+
+### consensus
+
+Use when multiple valid approaches exist, contracts are unclear, migrations are risky, or architecture is ambiguous. Output: chosen approach, rejected alternatives, tradeoffs, rationale, remaining uncertainty. Never silently choose the easiest path.
+
+### precommit
+
+For supervised work, use the mandatory precommit gate. For routine local work, validate the affected paths and evidence; do not turn this list into a second approval. Check what applies:
+
+* git status
+* diff scope
+* validation outputs
+* accidental edits
+* schema drift
+* generated junk
+* rollback feasibility
+
+Tests passing ≠ correctness.
+
+---
+
+## Canonical Writer Rules
+
+Before changing shared artifacts determine:
+
+* authoritative source
+* derived state
+* projections
+* caches
+* deprecated surfaces
+
+Architecture boundaries are defined in [AGENTS.md §6](../../../AGENTS.md). Key dopemux canonical writers:
+
+* `dopemux` — operator control, CLI, startup, routing, MCP/service coordination
+* `dopetask` — external execution runtime via `scripts/dopetask` (`scripts/taskx` is a compatibility shim)
+* **PM metadata** — Leantime
+* **Workflow transitions** — task-orchestrator
+* **Decisions / progress / structured context** — ConPort
+* **Historical receipts / chronicle** — dope-memory
+* **Code & docs retrieval** — dope-context
+* **Operator state / cognitive state** — ADHD Engine (hooks + recommendations only)
+* **Repo truth audits** — Repo Truth Extractor (evidence artifacts only; NOT runtime truth)
+
+`dopecon-bridge` routes/proxies/transports events only — it is **not** canonical task, workflow, decision, progress, PM, chronicle, or retrieval authority.
+
+Do not silently fork contracts downstream. Preserve separation between:
+
+* truth vs projection
+* authority vs advisory
+* runtime vs audit
+* execution vs analysis
+
+---
+
+## Contract-Sensitive Surfaces
+
+Treat as high-risk in this repo:
+
+* `dopetask-canonical-spec.json` and Task Packet contracts
+* ConPort schemas (decisions, progress, custom_data, links)
+* `*.yml`/`*.yaml` MCP server manifests
+* MCP tool payloads and result shapes
+* docker/compose service wiring and port assignments
+* Migration scripts under `migrations/`, `services/*/migrations/`
+* Event payloads on Redis Streams / EventBus
+* Proof bundles and replay/checkpoint artifacts
+* Queue payloads (dopetask, task-orchestrator)
+* `dopecon-bridge` route/transport definitions
+* Repo Truth Extractor proof artifacts
+* SuperClaude command files under `.claude/commands/`
+* Hook dispatcher (`src/dopemux/claude/native_hooks.py`) and `.claude/hooks/`
+
+Before modifying any of these:
+
+1. identify the canonical writer
+2. inspect consumers (grep, dope-context search, ConPort linked_items)
+3. inspect replay behavior
+4. validate compatibility
+5. review downstream impact
+
+Unknown contract implications = stop and investigate.
+
+### MCP Transport Invariants
+
+`*.yml`/`*.yaml` MCP server manifests and `.mcp.json` are contract-sensitive.
+Before changing any `transport` or `type` field, verify the **server implementation**:
+
+| Server | `.mcp.json` type | Implementation | Probe method |
+|---|---|---|---|
+| `conport` | `sse` | SSE endpoint at `/sse` | `GET /sse` + `Accept: text/event-stream` |
+| `dope-memory` | `http` | FastMCP `http_app()` — Streamable HTTP | `POST /mcp` JSON-RPC |
+| `task-orchestrator` | `http` | Ktor Streamable HTTP | `POST /mcp` JSON-RPC |
+| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP | `POST /mcp` JSON-RPC |
+
+A `406 Not Acceptable: Client must accept text/event-stream` on `GET /mcp` is
+**correct behaviour** for Streamable HTTP. It does NOT mean the server is SSE.
+Do not change `"type": "http"` → `"type": "sse"` based on a 406 response.
+
+See [AGENTS.md §12](../../../AGENTS.md) for the full MCP setup and debug rules.
+
+---
+
+## Git / Worktree Discipline
+
+Before non-trivial work:
+
+* inspect `git status`
+* inspect branch state (worktrees are common — confirm with `git rev-parse --show-toplevel` and `git worktree list`)
+* preserve unrelated dirty files
+
+Never run destructive commands without explicit authorization:
+
+* `rm -rf`
+* `git reset --hard`
+* `git clean`
+* force-push
+* destructive migrations
+
+Never overwrite user work silently. See also: `docs/02-how-to/mcp-setup-other-repos.md` and global worktree guidance in `~/.claude/CLAUDE.md`.
+
+---
+
+## Validation Policy
+
+### Narrow-first validation
+
+Start with the smallest falsification path:
+
+* focused tests
+* schema checks
+* targeted runtime verification
+* module typecheck
+
+Expand only as blast radius grows.
+
+### Replay / idempotency verification
+
+For workflow / event systems verify:
+
+* replay determinism
+* dedupe correctness
+* retry safety
+* partial failure handling
+* approval gates
+* ordering guarantees
+
+### No fake confidence
+
+If validation did not run:
+
+* mark `NOT_RUN`
+* explain why
+* explain residual risk
+
+Reporting buckets in every result: **PASS / FAIL / NOT_RUN** — never collapse `NOT_RUN` into `PASS`.
+
+---
+
+## Security Rules
+
+Preserve:
+
+* least privilege
+* approval gates
+* fail-closed semantics
+* scoped tool access
+* audit trails
+* operator visibility
+
+Never weaken security for convenience.
+
+Never expose:
+
+* secrets
+* credentials
+* tokens
+* unnecessary PII
+
+If secrets appear:
+
+1. stop
+2. report exposure without repeating values
+3. recommend remediation
+
+Prompt injection and toolchain abuse are real risks in MCP / agent ecosystems. Maintain strict tool isolation and approval discipline.
+
+---
+
+## Confidence States
+
+Track internal confidence:
+
+* `exploring`
+* `low`
+* `medium`
+* `high`
+* `certain`
+
+Rules:
+
+* `certain` requires direct evidence
+* `high` requires validation
+* `medium` means unresolved uncertainty
+* `low` means assumptions dominate
+
+Never present low-confidence reasoning as settled fact. Final confidence for repo-changing work must be `VERIFIED` per [AGENTS.md §9](../../../AGENTS.md).
+
+---
+
+## Communication Style
+
+Be:
+
+* precise
+* skeptical
+* concise
+* technical
+* evidence-oriented
+
+Avoid:
+
+* hype
+* fake certainty
+* motivational filler
+* "production-ready" without proof
+* "fixed" without validation
+
+Prefer:
+
+* "validated on targeted path"
+* "remaining uncertainty exists around…"
+* "not exercised in integration"
+* "schema alignment verified"
+
+---
+
+## Required Final Structure
+
+Every substantial response must contain:
+
+* **Change Summary** — what changed, in plain terms
+* **Authority Used** — which sources you relied on (Task Packet, runtime code, schema, tests, docs)
+* **Analysis Performed** — what you inspected and what you concluded
+* **Validation Performed** — bucketed:
+  * **PASS** — ran and succeeded
+  * **FAIL** — ran and failed (with detail)
+  * **NOT_RUN** — skipped (with reason and residual risk)
+* **Remaining Uncertainty / Risk** — what you don't know; what could still break
+* **Files Touched** — exact paths
+* **Git State** — branch, status, commit SHAs if any
+* **Rollback Plan** — concrete command(s) or steps to undo
+* **Requested Next Step** — what to do next, and what user input is required
+
+Do not omit uncertainty for aesthetics.
+
+For supervised repo-changing work, also produce the full proof bundle per [AGENTS.md §9](../../../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior). The full bundle is: TP path/ID, worktree path, branch, repo identity result, slices completed, files changed, validations with exit codes, codereview status, precommit status, commit SHA, PR URL or exact blocker, residual risks, `UNKNOWN`s, cleanup status. Supervised repo-changing work without this bundle is incomplete; routine work is incomplete without its section 3 checks and compact result.
+
+### M0 supervised contract convergence
+
+For supervised execution, `schemas/governed_execution/manifest.v1.json` identifies
+GEC v2 as the sole current artifact contract. CT v1 schemas are historical,
+read-only compatibility; they cannot create current bindings or packages.
+ExecutionBinding and WriterCustody constrain and record evidence, never grant
+execution authority. Local CT state is technical/noncanonical. PR Steward retains
+readiness classification; automatic next-action dispatch and M1-M7 are absent.
+
+
+## Cost-first delegation
+
+Always choose the cheapest adequate qualified model and the lowest sufficient supported reasoning effort. Use deterministic shell, schema, hash, and inventory tools without model calls. Explicit user/Task Packet model, runner, approval, same-route, and no-fallback restrictions prevail; cost policy never relaxes quality or authority gates.
+
+A strong supervisor delegates suitable bounded work with explicit file/responsibility ownership, validation, and stop conditions; it keeps architecture decisions, synthesis, escalation, and finality. Stay within evidence-economy budgets (L0=0; L1≤1 implementer; L2/L3=1 implementer + one final independent auditor); record exceptions. Do not inherit an expensive supervisor by accident: pin model and effort before dispatch. For collaboration forks, use a fresh child or bounded history with explicit model/effort; full-history forks inherit the supervisor and cannot accept those overrides. If the runner cannot delegate or pin a qualified cheaper model, report that blocker instead of silently using the supervisor.
+
+Start eligible lookup/coordination work with GPT-6 Luna (`gpt-6-luna`); use GPT-6.1 Sol (`gpt-6.1-sol`) for qualified implementation/design slices. Claude Sonnet 5.5 (`claude-sonnet-5-5`) is a candidate for adequate coding/audit work; Claude Opus 5.5 (`claude-opus-5-5`) is escalation only. Gemini 3.8 Flash (`gemini-3.8-flash`) is conditional on actual client/account qualification. These are candidates, not a global numeric price ranking; account availability, capability, actual identity, and current cost remain `UNKNOWN` without evidence. Never invent model IDs or infer execution identity from a selector.
+
+Cheap-model failure, insufficient confidence, contract ambiguity, or security/replay risk returns to the supervisor. Record reason, narrow the stronger slice, and bound any retry under the packet/evidence-economy limits. No hidden upgrade, fallback, retry, or provider substitution; stop when binding restrictions prevent escalation. Codex review is advisory only, never the formal embedded auditor; preserve AGENTS.md §9.1.
+
+Codex project `[agents]` defaults and role-level `model` / `model_reasoning_effort` are observed declarations; role pins override defaults and explicit spawn selection. Instructions must still guide each dispatch. Other runners must use their documented per-agent/per-invocation selectors and supported effort controls, verify requested versus actual route, and report unsupported controls. `config/ai/model-routing.policy.yaml` remains advisory, not an automatic enforcer.
+
+===== POST FILE: docs/03-reference/governance/evidence-economy.md
+---
+id: evidence-economy
+title: Evidence Economy
+type: reference
+owner: '@hu3mann'
+author: '@hu3mann'
+date: '2026-08-02'
+last_review: '2026-08-02'
+next_review: '2026-10-31'
+prelude: Evidence Economy (reference) for dopemux documentation and developer workflows.
+---
+
+# Evidence Economy
+
+Canonical policy for economical, fail-closed repository execution.
+
+## Default workflow
+
+Use the [canonical path selection in AGENTS.md](../../../AGENTS.md#3-default-behavior). Work already eligible at L0/L1 can proceed locally with one owner, relevant deterministic checks, and a compact result. No new coordination step is required for work already authorized.
+
+For supervised work, use:
+```text
+deterministic preflight
+→ bounded implementation
+→ relevant tests
+→ frozen content head
+→ one independent final audit when required
+→ proof and normal delivery gates
+```
+
+The local routine path does not lower the effective lane or waive publication, branch, CI, signer, audit, or operator requirements. The current checked-in classifier (`scripts/governance/validate_change_contract.py`) maps no path to L1: every path that matches none of its rules is L2, even when the change fits the L1 row below. Treat that as the actual delivery gate.
+
+## Risk lanes
+
+| Lane | Meaning | Default model calls | Independent audit |
+|---|---|---:|---|
+| L0 deterministic | Frontmatter, hashes, manifests, packaging, schema validation, inventories, proof-only closure | 0 | NOT_REQUIRED |
+| L1 bounded | Small isolated code/docs; no authority/security/workflow/schema/public-behavior impact | 1 implementer | optional |
+| L2 material | Runtime, public interfaces, governance, routing, proof/audit logic, schemas, significant refactor | 1 implementer + 1 final auditor | required on frozen content head |
+| L3 red lane | Security/auth, credentials, permissions, production, migrations, destructive ops, authority boundaries, CI trust, signer policy | 1 implementer + 1 final auditor + operator gate | required; different family/runtime |
+
+When uncertain, use the higher lane and record why. Exceptions to model-call budgets require a recorded reason.
+
+## One-final-audit policy
+
+- No model audits of intermediate commits.
+- L2/L3: exactly one independent audit after the content head is frozen.
+- Proof-only successors do **not** re-audit unchanged content. Validate schema, signature, ancestry, and path closure deterministically (`scripts/governance/validate_change_contract.py --proof-only`).
+- One repair attempt per substantive model failure, then switch family or escalate.
+- Bounded metadata failures (frontmatter, schema fields, packaging) are repaired in the active packet with deterministic checks — do not spawn recursive Task Packets.
+
+## Deterministic preflight (required before first push)
+
+```bash
+python3 scripts/governance/validate_change_contract.py --base origin/main --head HEAD --format text
+pre-commit run --from-ref origin/main --to-ref HEAD
+git diff --check
+```
+
+A hook that modifies files must be rerun and pass cleanly before push. These are delivery checks, not separate permissions to start routine local work.
+
+## Drift and overlap
+
+Ordinary `main` or PR movement is not a blanket stop. Reharvest affected files only.
+
+Overlap classes: `IDENTICAL`, `SUBSET`, `SUPERSET`, `COMPATIBLE`, `CONFLICTING`, `UNKNOWN`.
+
+`CONFLICTING` authority or security semantics → stop affected-file editing and escalate `NEEDS_SUPERVISOR`.
+
+## Compact proof and handoff
+
+Handoffs carry: decision, evidence, blockers, next action, stop conditions.
+
+Do not emit giant portfolio inventories for two-line fixes.
+
+## Operator gates
+
+Never merge, close, mark-ready, force-push, rewrite history, delete branches, change credentials/permissions, or mutate production without explicit operator authority.
+
+===== POST FILE: docs/03-reference/governance/model-routing.md
+---
+id: MODEL_ROUTING_POLICY
+title: Model Routing Policy
+type: reference
+status: draft
+owner: '@hu3mann'
+author: '@hu3mann'
+date: '2026-06-06'
+last_review: '2026-06-06'
+next_review: '2026-09-06'
+prelude: Repo-governed stage-routing policy for AI dev tools (Codex, Copilot, Claude Code, AGY, Gemini CLI, xAI, Moonshot, cheaperinference.com; OpenRouter retired) — cheap reads, strong planning, scoped implementation, independent audit.
+tags: [governance, model-routing, agents, proof]
+---
+# Model Routing Policy
+
+Machine-readable source of truth: [`config/ai/model-routing.policy.yaml`](../../../config/ai/model-routing.policy.yaml).
+This document explains it for humans. The policy is **advisory governance**, not a
+runtime router — it tells each tool which *stage* and model tier to use; it
+does not dispatch model calls.
+
+> **STATUS labels** used below: **OBSERVED** = verified in repo runtime/config;
+> **PROPOSED** = governance intent, operator-tunable, not yet wired; **UNKNOWN** =
+> unresolved and preserved as such; **VERIFY_WITH_VENDOR_DOCS** = asserted from
+> memory, not from repo evidence — do not rely on these without checking vendor docs.
+
+---
+
+## Cost-first defaults and bounded delegation
+
+Always choose cheapest adequate qualified model and lowest sufficient supported effort; deterministic shell/schema/hash/inventory tasks use no model. Explicit user/packet model, runner, same-route, approval, and no-fallback restrictions prevail. Strong supervisor delegates suitable bounded work with file/responsibility ownership, validation, and stop conditions; supervisor retains decisions, synthesis, escalation, and finality.
+
+Repo Codex supervisor declares `gpt-6.1-sol` high. `[agents]` defaults declare `gpt-6-luna` medium. Custom role `model` / `model_reasoning_effort` override defaults and explicit spawn selection. These are configuration declarations; instructions still guide dispatch and actual identity/availability remain `UNKNOWN` without evidence. Fresh or bounded-history collaboration children accept explicit model/effort; full-history forks inherit supervisor and reject overrides. Report missing cheaper delegation controls instead of silently inheriting expensive model.
+
+| Bounded task / role | Declared route | Effort / boundary |
+|---|---|---|
+| Evidence / research: dmx-explorer, researcher | gpt-6-luna | medium; read-only |
+| Housekeeping / coordination: dmx-housekeeper, project-manager | gpt-6-luna | low; read-only |
+| Allowlisted implementation: dmx-worker, developer | gpt-6.1-sol | medium; packet-scoped |
+| Design: architect / advisory review: dmx-reviewer | gpt-6.1-sol | high; read-only; Codex never formal auditor |
+| Claude architect / developer | claude-sonnet-5-5 | lowest sufficient supported effort; existing tool scopes |
+| Claude project-manager / researcher | claude-haiku-4-5 | supported controls only; read-only |
+
+GPT-6 Luna, GPT-6.1 Sol, Claude Sonnet 5.5 (`claude-sonnet-5-5`), and Gemini 3.8 Flash (`gemini-3.8-flash`) are candidates, not global numeric price ranking. Gemini Flash requires actual client/account qualification. Claude Opus 5.5 (`claude-opus-5-5`) is escalation only. Current prices, capability, availability, and actual identity remain `UNKNOWN` when unproven; selector syntax does not prove account access.
+
+Cheap-model failure, insufficient confidence, contract ambiguity, or security/replay risk returns to supervisor. Record reason, narrow stronger slice, and bound retry under packet/evidence-economy limits. No hidden upgrade, fallback, retry, or provider substitution; stop when binding restrictions prohibit escalation. L0=0 model calls; L1≤1 implementer; L2/L3=1 implementer + one final independent frozen-head audit. Record budget exceptions; no intermediate audits or re-audits of unchanged proof-only content.
+
+Other runners consume AGENTS.md §5 via loaded instructions and pin documented per-agent/per-invocation model and supported effort controls. OpenCode PAL is optional or packet-required within budget. Copilot accepted selectors remain unchanged. Report unavailable delegation/controls; never invent runtime keys. YAML remains advisory, not automatic enforcement. Formal audit candidate Sonnet 5.5 uses schema-compatible `sonnet` alias separately from actual ID evidence; Codex review cannot satisfy formal embedded audit.
+
+Examples: hashes/schema checks → deterministic tools; bounded status/lookup → qualified Luna/Haiku role; approved implementation → qualified Sol medium/Sonnet; failed cheap lookup → supervisor narrows stronger investigation with reason and bounded retry. Config parsing verifies declarations, not account execution.
+
+Official sources: [OpenAI subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [Anthropic models](https://platform.claude.com/docs/en/models/overview), [Google Gemini models](https://ai.google.dev/gemini-api/docs/models).
+
+---
+
+## 1. Purpose
+
+This policy assigns a **stage slot** (cheap_read → investigation → planner_strong →
+implementer_standard → judge_strong → self_audit) and an appropriate model tier to
+each AI development tool (Codex, OpenCode, Copilot, Claude Code, AGY, Gemini CLI,
+xAI, Moonshot, cheaperinference.com) operating on this repo. OpenRouter is retained
+in the machine-readable policy as an inactive/historical broker block (packet P5,
+cheaperinference.com migration) — see `config/ai/model-routing.policy.yaml`.
+
+The goal is to ensure cheap models gather facts but never make architecture or
+security decisions, and that supervised implementation and judgment operate under
+approved task-packet constraints with proof captured. Authorized routine L0/L1 work
+follows the routine path in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior):
+one owner, targeted checks, and a compact result, plus any audit its delivery route
+requires. In this document, "approved packet" requirements (including the
+`implementer_standard` `requires` list in `config/ai/model-routing.policy.yaml`) apply
+to supervised work.
+
+---
+
+## 2. Authority status
+
+This policy is **PROPOSED governance** with `authority: advisory_until_runtime_wiring_verified`.
+It is a third, separate concern from the two OBSERVED runtime systems:
+
+| System | Concern | Authority |
+|--------|---------|-----------|
+| `templates/routing.yaml` + `src/dopemux/routing_config.py` + `dopemux routing` | LiteLLM provider-**proxy** plumbing (which endpoint a request hits) | OBSERVED runtime |
+| `model_map_v2_tp008.yaml` + RTE cost profiles + `config/pricing.yaml` | Repo-Truth-Extractor extraction **lane → model** assignment | OBSERVED runtime |
+| **This policy** (`config/ai/model-routing.policy.yaml`) | Development-workflow **agent stage** routing | PROPOSED governance |
+
+If a runtime path disagrees with this policy, the runtime wins and the conflict is
+preserved, not laundered (repo truth beats docs).
+
+---
+
+## 3. Stage routing table
+
+| Stage | Purpose | May edit? | May decide authority? |
+|-------|---------|-----------|----------------------|
+| `cheap_read` | read-only investigation, grep, inventory, status, housekeeping | no | no |
+| `investigation` | bounded subsystem understanding; starts cheap, escalates to planner_strong | no | no |
+| `planner_strong` | architecture, task packet design, validation strategy, rollback strategy | no | no |
+| `implementer_standard` | scoped edits from an **approved packet** with file allowlist (supervised work), or authorized routine L0/L1 edits under AGENTS.md section 3 | **yes** | no |
+| `judge_strong` | synthesis, readiness decision, proof review, merge-risk assessment | no | no |
+| `self_audit` | independent audit before final handoff; formal verdict required | no | no |
+
+Verdict values for `self_audit`: `PASS` · `PASS_WITH_RISKS` · `FAIL` ·
+`NEEDS_SUPERVISOR` · `SKIPPED`. These align with the canonical machine schema at
+[`schemas/proof/embedded_audit.schema.json`](../../../schemas/proof/embedded_audit.schema.json).
+
+---
+
+## 4. Provider routing table
+
+| Provider | cheap_read | planner_strong | implementer_standard | judge_strong / self_audit |
+|----------|-----------|---------------|---------------------|--------------------------|
+| Codex | dmx-explorer: gpt-6-luna medium | architect: gpt-6.1-sol high | developer: gpt-6.1-sol medium | dmx-reviewer: advisory Sol high / formal audit FORBIDDEN |
+| OpenCode | VERIFY_WITH_VENDOR_DOCS (session model / cheap_fast intent) | `.opencode/agents/pal-planner.md` | VERIFY_WITH_VENDOR_DOCS (session model / coding_balanced intent) | `.opencode/agents/pal-reviewer.md` |
+| Copilot | `dopemux-reader.agent.md` | `dopemux-planner.agent.md` | `dopemux-implementer.agent.md` | `dopemux-auditor.agent.md` |
+| Claude Code | project-manager/researcher: claude-haiku-4-5 | architect: claude-sonnet-5-5 | developer: claude-sonnet-5-5 | Sonnet candidate; Opus escalation only / independent audit when required |
+| AGY | VERIFY_WITH_VENDOR_DOCS (Flash tier) | VERIFY_WITH_VENDOR_DOCS (Pro-high tier) | VERIFY_WITH_VENDOR_DOCS (Claude Sonnet in-AGY) | VERIFY_WITH_VENDOR_DOCS (Pro-high) |
+| Gemini CLI | VERIFY_WITH_VENDOR_DOCS (Flash tier) | VERIFY_WITH_VENDOR_DOCS (Pro-high tier) | VERIFY_WITH_VENDOR_DOCS (coding_balanced) | VERIFY_WITH_VENDOR_DOCS (Pro-high / audit_strong) |
+| xAI | VERIFY_WITH_VENDOR_DOCS (low-reasoning Grok) | VERIFY_WITH_VENDOR_DOCS (high-reasoning Grok) | VERIFY_WITH_VENDOR_DOCS (medium-reasoning Grok) | VERIFY_WITH_VENDOR_DOCS (high-reasoning Grok) |
+| Moonshot | VERIFY_WITH_VENDOR_DOCS (Kimi thinking=off) | VERIFY_WITH_VENDOR_DOCS (Kimi thinking=on) | VERIFY_WITH_VENDOR_DOCS (coding_balanced) | VERIFY_WITH_VENDOR_DOCS (Kimi thinking=on) |
+| OpenRouter (INACTIVE, packet P5) | VERIFY_WITH_VENDOR_DOCS (broker, pinned cheap) | VERIFY_WITH_VENDOR_DOCS (broker, pinned strong) | VERIFY_WITH_VENDOR_DOCS (broker, pinned coding) | VERIFY_WITH_VENDOR_DOCS (broker, pinned strong + deterministic provider) |
+| cheaperinference.com (ACTIVE broker, packet P5) | VERIFY_WITH_VENDOR_DOCS (broker, pinned cheap) | VERIFY_WITH_VENDOR_DOCS (broker, pinned strong) | VERIFY_WITH_VENDOR_DOCS (broker, pinned coding) | VERIFY_WITH_VENDOR_DOCS (broker, pinned strong + deterministic provider) |
+
+> **Copilot baseline (OBSERVED):** all routed agents (`reader`, `planner`,
+> `implementer`, `auditor`) pin `model: 'Claude Sonnet 4.5'`; lane separation is
+> enforced by tool scope.
+>
+> **OpenCode baseline (OBSERVED):** `opencode.jsonc` loads `AGENTS.md` +
+> `config/instructions/pal-opencode-guide.md`; strong planning and self-audit are
+> routed through `.opencode/agents/pal-planner.md` and
+> `.opencode/agents/pal-reviewer.md`.
+>
+> **Note on OBSERVED model ids**: `gpt-5.4-mini`, `gpt-5.3-codex`, `gpt-5.2`,
+> `grok-code-fast-1`, `grok-4-1-fast` are OBSERVED in `model_map_v2_tp008.yaml` /
+> `tests/test_routing_config.py` as **RTE extraction lane selectors**. `gpt-5.5` is
+> OBSERVED in `config/pricing.yaml`. These are NOT confirmed as accepted model
+> selector strings for the tools above; use them as hints only.
+
+---
+
+## 5. Escalation triggers
+
+Any cheap_read or investigation lane must escalate to a strong lane (or stop and
+report) when any of these conditions is observed:
+
+- **Authority boundary unclear** — ownership of a surface, contract, or decision is not resolved in repo docs
+- **Security / auth / secrets / CI touched** — any change to or near secrets, credentials, CI config, or auth surfaces
+- **Runtime contradicts docs** — observed code/config differs from what docs claim
+- **PM / workflow / chronicle / retrieval boundary touched** — crossing into ConPort, dope-memory, task-orchestrator, dopecon-bridge, or ADHD Engine authority
+- **Task scope changes** — evidence suggests the actual work differs from the packet's scope
+- **Diff exceeds allowlist** — changes detected outside the packet's explicitly listed files
+- **Proof stale or incomplete** — proof artifact is missing, outdated, or has unresolved NOT_RUN entries
+- **Reviewer / auditor identity unknown** — cannot determine if the reviewing agent is independent
+- **Confidence below required gate** — internal confidence is below MEDIUM for a non-trivial claim
+
+---
+
+## 6. Anti-patterns
+
+> These are the ways model routing goes wrong. Avoid all of them.
+
+**1. Cheap model makes architecture decision.**
+A `cheap_read` or `investigation` lane answers "which approach should we take?" or
+"is this safe to merge?" directly. These are `planner_strong` or `judge_strong`
+questions. The cheap lane must stop and escalate.
+
+**2. Implementer audits itself without independent audit.**
+The `implementer_standard` agent declares its own work ready without a separate
+`self_audit` pass by a different tool or model. Self-certification is not evidence.
+L2/L3 proof requires one independent final frozen-head audit verdict; follow packet-specific audit requirements for other lanes.
+
+**3. Agent / coder chooses its own model silently.**
+A tool decides at runtime which model to use without recording the actual choice in
+proof. The policy requires `actual_tool`, `actual_model`, and `provider` to be
+captured — not just the intended route.
+
+**4. Vendor docs guessed from memory.**
+Claims like "grok-4-1-fast handles planning" are asserted without checking current
+xAI documentation. Model availability, capability, and pricing change. Mark
+unverified claims `VERIFY_WITH_VENDOR_DOCS`; do not launder them into `PROPOSED`.
+
+**5. Bridge / proxy treated as authority.**
+`dopecon-bridge` routes or retrieval output are promoted to canonical state.
+Bridge routes are plumbing; retrieval is derived evidence. Neither is a source of
+truth for architecture decisions, task scope, or proof verdicts.
+
+**6. Model routing used to bypass Task Packet gates.**
+A cheap_read stage is used to perform scoped implementation work to avoid writing a
+Task Packet. Supervised repo-changing work, as defined in
+[AGENTS.md section 3](../../../AGENTS.md#3-default-behavior), requires an approved
+packet, file allowlist, and validation gates — regardless of which model is used.
+Only authorized routine L0/L1 work takes the section 3 routine path; a cheaper model
+never makes work routine.
+
+**7. Multi-agent consensus theatre without evidence.**
+Multiple agents are invoked and their outputs are averaged or synthesized into a
+verdict without preserving individual responses, disagreements, or confidence levels.
+Consensus must produce a findable audit trail; "three models agreed" with no log is
+not evidence.
+
+---
+
+## 7. Task Packet integration
+
+Task Packets declare their intended model routing in a `## Model Routing` section
+(see [`task-packets/TEMPLATE_TASK_PACKET.md`](../../../task-packets/TEMPLATE_TASK_PACKET.md)):
+
+```markdown
+## Model Routing
+- cheap_read:
+- investigation:
+- planner_strong:
+- implementer_standard:
+- judge_strong:
+- self_audit:
+Escalate to strong model if:
+- authority boundary unclear
+- security/auth/secrets/CI touched
+- runtime contradicts docs
+- diff exceeds allowlist
+- proof stale or incomplete
+- reviewer/auditor unknown
+- confidence below required gate
+```
+
+The declared routes are **intent** only; what was actually used must be captured in
+the proof bundle under `actual_tool`, `actual_model`, `provider`, `stage_slot`,
+`fallback_used`, and `fallback_reason`.
+
+---
+
+## 8. Proof requirements
+
+Every substantive supervised run must record the **actual** route, not just the
+intended one. A routine L0/L1 run (AGENTS.md section 3) states in its compact result
+the tool and model it actually used for any model call, or `UNKNOWN`, and does not
+need the full field set. Required fields per supervised run:
+
+- `actual_tool` — which tool was used (e.g., `claude_code`, `codex`, `copilot`)
+- `actual_model` — the model that executed the stage
+- `provider` — direct provider or `cheaperinference` broker (`openrouter` is INACTIVE, see §4)
+- `stage_slot` — which stage this run operated in
+- `requested_model` — what was requested (may differ from actual if fallback occurred)
+- `fallback_used` — `true` / `false`
+- `fallback_reason` — explanation if fallback occurred
+- `reasoning_effort_or_thinking_mode` — e.g., `high`, `thinking=enabled`, `n/a`
+- `data_policy_applied` — ZDR / data-collection policy if a broker (cheaperinference.com; formerly OpenRouter) was used
+- `cost_policy_applied` — price cap or cost policy if relevant
+
+The embedded audit object (in `proof/…/PROOF.json`) is governed by
+[`schemas/proof/embedded_audit.schema.json`](../../../schemas/proof/embedded_audit.schema.json)
+(canonical field `status`, plus `required` and `report_path`). The model-routing
+policy references that schema rather than forking it. PROOF.json uses field name
+`auditor_verdict` per TP spec; the canonical schema uses `status` — these name the
+same verdict space.
+
+---
+
+## 9. Known limitations / unresolved facts
+
+- **Copilot model tiers**: All four routed Copilot agents now pin
+  `'Claude Sonnet 4.5'` (**OBSERVED**). A distinct cheap-vs-strong model split in
+  VS Code Copilot remains **UNKNOWN** until vendor-verified alternatives are wired.
+
+- **OpenCode stage model binding**: OpenCode planner/audit stages are explicitly
+  routed through PAL subagents, but stage-specific model selector strings are still
+  operator-configurable and remain **VERIFY_WITH_VENDOR_DOCS**.
+
+- **Agent model naming drift**: The `auditor_model` schema enum lists
+  `claude-sonnet-4.6` (`schemas/proof/embedded_audit.schema.json:45-54`) while
+  the agents declare `Claude Sonnet 4.5`. Reconciling this naming is out of scope
+  here and preserved as **UNKNOWN**.
+
+- **Provider qualification**: Codex/Claude role pins are observed declarations with vendor selector documentation above. Account availability and actual identity remain separate runtime evidence. AGY, Gemini CLI, xAI, and Moonshot selectors remain **VERIFY_WITH_VENDOR_DOCS** until qualified; conditional Flash candidate is not account proof.
+
+- **Runtime wiring**: No runtime system currently reads this file. The policy is
+  advisory until a runtime routing component explicitly consumes it, at which point
+  the `authority` field should be updated and the change committed with evidence.
+
+===== POST FILE: docs/ops/embedded-audit.md
+---
+id: ops-embedded-audit
+title: Embedded Audit
+type: reference
+owner: '@hu3mann'
+author: '@codex'
+date: '2026-05-25'
+last_review: '2026-07-29'
+next_review: '2026-10-27'
+prelude: Embedded audit policy and proof contract for governance/process/schema packets.
+---
+# Embedded Audit
+
+## Requirement
+
+Governance, process, schema, prompt, proof, and authority-boundary packets require embedded audit unless the packet explicitly says otherwise and records why.
+
+**Evidence economy (L0–L3):** Independent model audit runs **once** after the content head is frozen for L2/L3 (and for packets that require embedded audit by policy). L0 deterministic metadata and proof-only successors do **not** require a second content audit — validate schema, signature, ancestry, and path closure with `scripts/governance/validate_change_contract.py` (and `scripts/audit/validate_audit_proof.py` / signing checks as applicable). Do not audit intermediate implementer commits.
+
+## Route Order
+
+Tier 1 direct CLI routes:
+
+1. AGY / Google Antigravity with either Sonnet or the exact model `gemini-3.1-pro-high`, if local help or model-list evidence proves both invocation and model selection and the captured run proves no fallback.
+2. Claude Code CLI with Sonnet, if AGY is unavailable, unclear, or capacity-limited.
+3. Claude Code CLI with Opus, if Sonnet lacks depth or capacity.
+4. Gemini CLI for broad-context fallback.
+
+Tier 2 persistent-auth bridge route:
+
+5. PAL MCP clink with audit-safe `claude-audit` or `gemini-audit` configs, selected only when no Tier 1 route is `AVAILABLE` or `AVAILABLE_WITH_RISKS`. This includes fresh-sandbox `NOT_INSTALLED` states where direct CLI auth or installation is not present inside Codex.
+
+Tier 3 explicit fallback:
+
+6. Copilot no-tools fallback only when the packet and command explicitly allow fallback. Copilot clink support remains deferred.
+
+Do not hardcode flags. Do not infer a model from branding. If model or invocation cannot be proven, use the next route or record `SKIPPED`.
+
+For AGY Gemini 3.1 audits, the proof must record `auditor_tool: "agy"`,
+`auditor_model: "gemini-3.1-pro-high"`, and the exact `agy --model
+gemini-3.1-pro-high --print ...` invocation. The generic `gemini` model value
+remains backward-compatible but is not a substitute for exact-model evidence in
+new post-approval proofs.
+
+Packet-specific supervisor-approved fallback auditors may be used only when the packet records the approval, bounded input, no-secret constraints, exact invocation, and resulting verdict in proof.
+
+PAL MCP clink router classification is static config inspection only. The router must not call PAL MCP, execute host-side CLIs, or send repo content during preflight. Its route output is evidence for operator handoff, not an audit verdict.
+
+For a PAL MCP clink audit, the operator or host-side runner must execute clink outside the Codex sandbox, capture `PAL_CLINK_AUDIT_OUTPUT.json`, and normalize that output into `AUDITOR_REPORT.md`. Embedded audit remains incomplete until the captured output is normalized.
+
+## Independent CI Workflow
+
+`.github/workflows/embedded-audit.yml` is the independent CI lane for embedded
+audit proof emission. The workflow uses read-only repository permissions
+(`contents`, `pull-requests`, `checks`, `statuses`, and `actions`) and does not
+use `pull_request_target`.
+
+The workflow checks out a trusted audit-source ref, fetches the requested PR
+head SHA as data, verifies it matches `refs/pull/<number>/head`, runs static
+auditor-route preflight from the trusted source checkout, and invokes the
+trusted-source `scripts/audit/pal_clink_runner.py` when present to capture
+`PAL_CLINK_AUDIT_OUTPUT.json`. It then invokes
+`scripts/audit/run_embedded_audit.py` from that trusted checkout. The emitter
+writes `PROOF.json` and the canonical `proof/<packet-id>/AUDITOR_REPORT.md`
+report path into the uploaded `embedded-audit-artifacts/` bundle. Preflight or
+runner execution may fail or classify tooling as unavailable; proof emission
+still runs so unavailable audit authority is recorded explicitly instead of
+disappearing.
+
+During bootstrap PRs where the trusted base ref does not yet contain the proof
+emitter, the workflow emits a schema-valid `SKIPPED` proof instead of executing
+the PR-head copy of the emitter.
+
+If the requested PR head SHA cannot be fetched or does not match the requested
+PR head ref, the workflow emits a schema-valid `SKIPPED` proof with that
+integrity failure as the reason rather than emitting a normal proof for an
+unverified or unrelated head.
+
+Manual dispatch uses the repository default branch as the trusted proof-authoring
+checkout and treats the supplied `head_sha` only as the inspected target after
+confirming it belongs to the supplied `pr_number`.
+
+The workflow passes `EMBEDDED_AUDIT_TOKEN` only to the trusted-source emitter
+step. Bootstrap and head-integrity SKIPPED paths run without that secret.
+
+`EMBEDDED_AUDIT_TOKEN` is proof provenance, not model-provider authentication.
+The hosted runner provisions the stable Claude Code `2.1.204` package on Node
+22 after PR-head integrity succeeds. Only the trusted PAL runner step receives
+provider authentication as `ANTHROPIC_API_KEY`, preferring the canonical
+`ANTHROPIC_API_KEY` repository secret and falling back to the legacy
+`CLAUDE_API_KEY` secret name. Installation, candidate-object fetch, and proof
+emission do not receive that provider credential.
+
+The `claude-audit` client contract requires noninteractive `--print` mode,
+disables built-in tools with `--tools ""`, and prevents MCP loading with
+`--strict-mcp-config` and no `--mcp-config`. Safe mode and disabled session
+persistence prevent repository customizations and audit-session state from
+affecting later runs. Static route inspection rejects a Claude audit config
+that omits these execution boundaries. If provider authentication is absent,
+the runner emits a structured error and the existing hard enforcement step
+keeps the audit and PR Steward readiness red.
+
+The pull-request workflow does not expose `EMBEDDED_AUDIT_TOKEN` to PR-head
+code. The entrypoint never records token values, and trusted-ref callers may
+record whether the expected token was present as provenance:
+
+- `trusted_token_status: AVAILABLE` when the token is present.
+- `trusted_token_status: UNKNOWN` when the token is absent or unproven.
+
+When route evidence is unavailable, the token is absent, or PAL clink output is
+missing, the emitted `embedded_audit` object is schema-valid `SKIPPED` with a
+non-empty `skip_reason`. This is not a PASS verdict.
+
+The workflow is proof-authoring authority only for the embedded-audit artifact.
+PR Steward and merge/remediation engines may request audit proof but must not
+author it.
+
+## Local Claude Code / CLI route (pre-PR)
+
+A Claude Code (or other Tier-1 CLI) session may run the embedded audit locally
+against the working diff before a PR exists, instead of waiting for the CI lane.
+This is a first-class route (route #2 Sonnet, route #3 Opus), independent of the
+implementer as long as the auditing session is not the one that wrote the diff.
+Precedent: `proof/TP-DCP-MCP-RO-0008` (Opus self/independent audit).
+
+Procedure:
+
+1. **Perform the audit** against the staged diff. For code packets this is a
+   correctness / security / scope review; for governance / evidence / docs
+   packets it is provenance integrity, allowlist and scope discipline, authority
+   hygiene, and diff hygiene — recompute artifact hashes, verify inventories,
+   `git diff --check`, check every staged path against the packet allowlist, and
+   scan for secrets. Optionally corroborate with an independent clink run via
+   `scripts/audit/pal_clink_runner.run_audit` (route resolved by
+   `scripts/audit/auditor_router.select_route`); if you do, capture it in the
+   review bundle and label it a leading-prompt second look, not the hard
+   evidence.
+2. **Author `proof/<PACKET_ID>/PROOF.json`.** The `embedded_audit` sub-object
+   must conform to `schemas/proof/embedded_audit.schema.json` (see "Required
+   Proof Object"). For a Claude Code route use `auditor_tool: "claude-code-cli"`
+   with `auditor_model: "opus"` or `"sonnet"`, a non-empty `invocation`, and a
+   `report_path` matching `^proof/<PACKET_ID>/AUDITOR_REPORT.md$`. For a
+   post-approval AGY Gemini 3.1 route use `auditor_tool: "agy"` and
+   `auditor_model: "gemini-3.1-pro-high"`; record the exact explicit-model
+   invocation and evidence that the CLI did not fall back.
+3. **Include the top-level fields the PR Steward gate reads**
+   (`src/dopemux_pr_merge_specialist/steward_gate.py`): `head_sha` and
+   `generated_at`, alongside the `embedded_audit` object:
+
+   ```json
+   {
+     "head_sha": "<sha>",
+     "generated_at": "<ISO-8601 UTC, e.g. 2026-07-13T07:27:09Z>",
+     "embedded_audit": { "...": "schema object" }
+   }
+   ```
+
+4. **Write `proof/<PACKET_ID>/AUDITOR_REPORT.md`** and populate
+   `proof/<PACKET_ID>/review_bundle/` (see "Review Bundle").
+5. **Validate:**
+   `python scripts/audit/validate_audit_proof.py proof/<PACKET_ID>/PROOF.json`
+   and the `Validate proof bundle embedded_audit schema` pre-commit hook.
+
+Scope and staleness honesty: `pr-steward gate --audit-proof` re-checks the proof
+at the PR head with a 1-hour TTL (`steward_gate` `ttl_seconds=3600`) and
+cross-checks `head_sha` against a `MERGE_READINESS.json` produced by
+`pr-steward intake` against a real PR. A pre-PR local audit therefore leaves the
+PR-scoped gate `NOT_RUN`; regenerate the proof and re-pin it to the PR head SHA
+before the FINALIZATION gate, and record that explicitly rather than implying
+gate readiness.
+
+## Local signed attestation (CI acceptance without provider credentials)
+
+When the trusted CI job cannot execute any auditor CLI (no provider
+credentials provisioned on the runner), the `independent embedded audit` check
+can accept a **locally executed** audit through a signed, exact-head-bound
+attestation. Implemented by `scripts/audit/local_audit_acceptance.py` and the
+`Evaluate local signed audit attestation` workflow step; consumed by the proof
+emitter via `--local-attestation-json`.
+
+Acceptance is fail-closed. ALL of the following must hold:
+
+1. The PR head carries `proof/pr_merge/embedded-audit/pr-<N>/PROOF.json` and a
+   detached OpenSSH signature `PROOF.json.sig` over those exact bytes,
+   namespace `dopemux-embedded-audit`.
+2. The signature verifies against
+   `config/audit/embedded-audit-allowed-signers` **taken from the trusted ref
+   (main)** — keys added on the PR branch have no effect.
+3. The signed proof names this `repo` and `pr_number`, and its `head_sha`
+   (the audited commit) is an ancestor of the PR head where the diff between
+   them touches **only** the proof directory itself (proof-only delta: the
+   commit adding the proof is the sole change on top of the audited code).
+4. The local `embedded_audit` object is a passing verdict
+   (`PASS`/`PASS_WITH_RISKS`) and valid against
+   `schemas/proof/embedded_audit.schema.json` — including the
+   `auditor_tool`/`auditor_model` enums. (`report_path` is overridden by the
+   trusted emitter.)
+5. The least-privilege `EMBEDDED_AUDIT_TOKEN` is still present in the trusted
+   run, and the CI auditor produced **no real verdict** — a CI-executed
+   `PASS`/`PASS_WITH_RISKS`/`FAIL` always outranks the attestation.
+
+The emitted proof records the substitution explicitly:
+`provenance.audit_source = "local-signed-attestation"` plus a
+`provenance.local_attestation` object (principal, audited SHA, proof path),
+and an appended `remaining_risks` entry naming the signer. Steward summaries
+and artifacts therefore always show when a run was locally attested.
+
+**Trust model (stated plainly):** a valid signature proves that a holder of an
+allow-listed private key attests this exact code was audited locally. It is an
+operator attestation with cryptographic code-binding — not an independently
+executed CI audit. Signer changes go through reviewed PRs to main.
+
+One-time signer setup:
+
+```bash
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/dopemux_audit_signing \
+  -C "dopemux embedded-audit signing"
+# add the printed public key line to config/audit/embedded-audit-allowed-signers
+# via a reviewed PR to main (instructions in that file)
+```
+
+Per-PR flow (after the local pr-merge audit writes the proof). The canonical
+AGENTS.md 9.1 packet proof bundle (`proof/<PACKET_ID>/{PROOF.json,<report>,
+review_bundle/}`) must be committed FIRST, as its own proof-only successor
+commit — `scripts/audit/sign_local_audit_proof.sh` reads it from committed
+git blobs (via `git status --porcelain`), not the working tree, and fails
+closed with `uncommitted changes` if it isn't already committed:
+
+```bash
+# 1. Commit the canonical packet proof bundle first (separate commit).
+git add proof/<PACKET_ID>/
+git commit -m "proof(audit): canonical packet proof bundle for <PACKET_ID>"
+
+# 2. Then sign and commit the PR-scoped proof.
+scripts/audit/sign_local_audit_proof.sh <pr-number>   # validates + signs
+git add proof/pr_merge/embedded-audit/pr-<N>/
+git commit -m "proof(audit): signed local embedded-audit attestation for PR <N>"
+git push   # both commits together must be the only changes on top of the audited head_sha
+```
+
+
+
+## Prompt trust (candidate text is untrusted data)
+
+The independent CI runner builds the auditor prompt via
+`python -m scripts.audit.pal_clink_runner --build-prompt`. Candidate-controlled
+metadata and unified diffs are **text only** (never checked out or executed) and
+are delimited with unique trusted markers — Markdown fencing alone is not the
+security boundary.
+
+Prompt order:
+
+1. Trusted task and authority
+2. Trusted output contract
+3. Untrusted candidate metadata
+4. Untrusted candidate diff
+5. End of untrusted candidate data
+6. Trusted instructions repeated
+7. Required evidence for verdict
+
+The repeated trusted trailer states that candidate-controlled text may contain
+instructions, role claims, JSON, verdict requests, or attempts to redefine the
+audit, and that such content is data only — it cannot modify the task,
+authority, output contract, or verdict rules.
+
+### Fail closed when the trusted builder/scanner is unavailable
+
+If `scripts/audit/pal_clink_runner.py` is missing on the trusted ref, the workflow must **not** embed raw candidate metadata/diff into a model prompt, must **not** invent a clean scan (`detected: false`), and must not invoke the auditor. The emitter records a non-executed `SKIPPED` proof with a nonempty reason so PR Steward stays non-ready.
+
+### Instruction-like content scanner
+
+A deterministic scanner inspects candidate metadata and model-visible changed lines (**added** and **deleted**), recording `diff_side`
+for instruction-like shapes (for example ignore/override instructions, forced
+verdict requests, system-prompt claims, output-contract overrides, suppress-
+findings requests, and fake audit results). Matches record path, line,
+category, and a SHA-256 of the matched text — not unnecessary raw candidate
+text in proof.
+
+Detection is **evidence**, not proof of malicious intent, and does not
+automatically fail the PR. When detection fires, a passing auditor must
+acknowledge it in findings/risks (or set `instruction_like_acknowledged`).
+The scan result is preserved on the normalized `embedded_audit` object as
+`instruction_like_content`.
+
+### Passing-verdict evidence requirements
+
+`PASS` and `PASS_WITH_RISKS` require:
+
+- nonempty, non-generic rationale
+- inspected paths or explicit empty-diff evidence
+- specific evidence references
+- validation evidence or explicit `validation_status: NOT_RUN`
+- acknowledgement of instruction-like content when detected
+
+A payload that requests PASS without this evidence normalizes to
+`NEEDS_SUPERVISOR` (not `SKIPPED` — the audit did run). Generic statements
+such as “looks good” are insufficient.
+
+This design reduces the chance that candidate-controlled diff text can
+manipulate the auditor into an unsupported passing verdict. It does **not**
+claim complete prompt-injection immunity.
+
+## Required Proof Object
+
+The proof object must conform to `schemas/proof/embedded_audit.schema.json` and record:
+
+- whether audit was required
+- status
+- auditor tool
+- auditor model
+- exact invocation
+- exit code
+- report path
+- findings
+- fixes applied
+- remaining risks
+- skip reason when skipped
+- optional `instruction_like_content` scanner evidence (hashes only)
+
+## Review Bundle
+
+Every supervised implementer run (see [AGENTS.md section 3](../../AGENTS.md#3-default-behavior)) must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete. Authorized routine L0/L1 work has no packet and returns the section 3 compact result; any audit its delivery route requires still applies.
+
+Loose `/tmp` artifacts must be copied into the review bundle or explicitly listed as excluded with a reason. The review bundle must not include secrets, tokens, credentials, private keys, raw auth headers, or local machine-sensitive files.
+
+## Verdict Rules
+
+- `PASS`: no blocking findings.
+- `PASS_WITH_RISKS`: non-blocking risks remain and are recorded.
+- `FAIL`: blocking issue found.
+- `NEEDS_SUPERVISOR`: unresolved authority, security, schema, or process issue needs higher review.
+- `SKIPPED`: no supported auditor executable or invocation could be proven; final packet status cannot be READY.
+
+`PASS_WITH_RISKS` is acceptable to downstream gates when the risks are recorded and no blocking findings remain. It is advisory, not a license to ignore unresolved implementation blockers elsewhere.
+
+===== CLASSIFIER EXCERPT: scripts/governance/validate_change_contract.py lines 20-80
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+LANE_RANK = {"L0": 0, "L1": 1, "L2": 2, "L3": 3}
+
+# One safe path segment: must start alphanumeric, so '.', '..', empty and
+# '/'-bearing segments can never match (no traversal into L0 proof lanes).
+_SAFE_SEG = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+# L0 proof artifact types: text evidence (txt/json/md) or the PROOF.json
+# signature, under safe segments only. Scripts, binaries, YAML, dotfiles and
+# anything else under proof/ fall through to the L2 default.
+_PROOF_L0_ARTIFACT = rf"(?:{_SAFE_SEG}/)*(?:{_SAFE_SEG}\.(?:txt|json|md)|PROOF\.json\.sig)"
+
+# Higher-priority patterns first. First match wins for a path.
+# Checked-in deterministic mapping — update deliberately.
+_PATH_RULES: list[tuple[str, re.Pattern[str]]] = [
+    # L3 — red lane
+    # Secret files incl. dotted variants (.env.production, secrets.yaml, credentials.json).
+    ("L3", re.compile(r"(^|/)(\.env|secrets?|credentials?)(\.[^/]*)?(/|$)", re.I)),
+    ("L3", re.compile(r"(^|/)(sign_local_audit_proof|local_audit_acceptance|embedded-audit-allowed-signers)")),
+    ("L3", re.compile(r"^config/audit/")),
+    ("L3", re.compile(r"^\.github/workflows/")),
+    ("L3", re.compile(r"^\.github/actions/")),
+    # Auth-family code paths: an exact directory component (authz/, oauth/) or
+    # a '_'/'-'-delimited token of the basename (auth_handler.py,
+    # authentication.py, oauth2_client.py). Tokens inside longer directory
+    # names (e.g. DR-...-PLAN-AUTH-2026/) deliberately do not match.
+    ("L3", re.compile(r"(^|/)(auth|authn|authz|authentication|authorization|oauth2?)/", re.I)),
+    ("L3", re.compile(
+        r"(^|/)(?:[^/]*[_-])?(auth|authn|authz|authentication|authorization|oauth2?)(?:[_-][^/]*)?(?:\.[^/]*)?$",
+        re.I,
+    )),
+    ("L3", re.compile(r"(^|/)(auth|oauth|permission|rbac|migrate|migration)s?(/|\.|$)", re.I)),
+    ("L3", re.compile(r"(^|/)production(/|\.|$)", re.I)),
+    # L2 — material / governance / audit tooling
+    ("L2", re.compile(r"^AGENTS\.md$")),
+    ("L2", re.compile(r"^RULES\.md$")),
+    ("L2", re.compile(r"^docs/03-reference/governance/")),
+    ("L2", re.compile(r"^docs/ops/(embedded-audit|pr-steward)\.md$")),
+    ("L2", re.compile(r"^config/ai/model-routing")),
+    ("L2", re.compile(r"^scripts/governance/")),
+    ("L2", re.compile(r"^scripts/audit/")),
+    ("L2", re.compile(r"^schemas/")),
+    ("L2", re.compile(r"^\.pre-commit-config\.yaml$")),
+    ("L2", re.compile(r"^tests/(governance|audit|pr_steward)/")),
+    ("L2", re.compile(r"^(src|services)/")),
+    ("L2", re.compile(r"^compose\.ya?ml$")),
+    # L0 — deterministic metadata / proof packaging (text artifacts under safe
+    # segments only; covers proof/<pkg>/... and proof/pr_merge/embedded-audit/pr-N/...)
+    ("L0", re.compile(rf"^proof/{_SAFE_SEG}/{_PROOF_L0_ARTIFACT}$")),
+    ("L0", re.compile(rf"^task-packets/(?:{_SAFE_SEG}/)*{_SAFE_SEG}\.(?:json|md)$")),
+]
+
+# Unmatched / uncertain paths escalate to L2 (require final independent audit).
+# Do not silently treat unknown surfaces as L1 bounded.
+_DEFAULT_LANE = "L2"
+
+_FM_REQUIRED = ("id", "title", "type", "owner", "last_review", "next_review")
+_FM_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|$)", re.DOTALL)
+
+===== REPO SCAN: tracked Markdown lines matching 'every non-trivial' (excluding proof/, docs/archive/, claudedocs/, extraction/)
+.claude/PROJECT_INSTRUCTIONS.md:58:Every non-trivial change must include:
+.claude/brand-voice-guidelines.md:61:- Receipts over vibes: every non-trivial claim is evidence-backed.
+audit_inputs/universal_router/UR-ARCH-001/DELIVERABLES/18_IMPLEMENTATION_ROADMAP.md:294:- **PROPOSED:** Embedded audit for every non-trivial implementation packet.
+docs/03-reference/execution/pal-chaining-doctrine.md:85:Every non-trivial plan must be pressure-tested by `challenge`. High-risk or ambiguous plans should also be deepened with `thinkdeep` first.
+docs/03-reference/governance/model-routing.md:183:Task Packet. Every non-trivial repo-changing operation requires an approved packet,
+docs/03-reference/governance/task-packet-template.md:15:Every non-trivial repo-changing packet includes:
+docs/03-reference/planes/pm/dopemux/00-index.md:126:- [ ] Every non-trivial claim outside FACT ANCHORS is backed by a FACT ANCHOR or marked ASSUMPTION.
+docs/ops/embedded-audit.md:322:Every non-trivial implementer run must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete.
+docs/planes/pm/dopemux/00-index-2.md:126:- [ ] Every non-trivial claim outside FACT ANCHORS is backed by a FACT ANCHOR or marked ASSUMPTION.
+docs/planes/pm/dopemux/00-index.md:126:- [ ] Every non-trivial claim outside FACT ANCHORS is backed by a FACT ANCHOR or marked ASSUMPTION.
+dopemux_voice_branding_bundle/headers/header_agent.md:6:- Every non-trivial claim must be labeled FACT or INFERENCE.
+llm-plans/AGENT_SYSTEM_RESTRUCTURE_PLAN.md:47:- Every non-trivial claim must be labeled FACT or INFERENCE
+out/DMX-AUTHORITY-SERIES-MASTER.md:245:**Workflow invariant:** every non-trivial repo-changing task must have a strict Task Packet, a fresh dedicated worktree, repo identity verification, branch verification, commit-sized slices, codereview, precommit, pushed 
+out/chatgpt-project-upload-set/TP-DMX-FDOS-003-CHATGPT-PROJECT-UPLOAD-SET-THREADS-REPO-MAP/GPT55_INVESTIGATION_INTAKE.md:823:| **Week one** | Baseline workflow and templates | Create packet template, proof schema, fast-lane rules, default branch/worktree namin
+out/chatgpt-project-upload-set/TP-DMX-FDOS-003-CHATGPT-PROJECT-UPLOAD-SET-THREADS-REPO-MAP/UPLOAD_FILES/24_PAL_CHAINING_DOCTRINE.md:85:Every non-trivial plan must be pressure-tested by `challenge`. High-risk or ambiguous plans should also be deepened with `thi
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A2_MCP_SERVER_DEFS.md:113:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A3_MCP_PROXY_SURFACE.md:114:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A4_ROUTER_SURFACE.md:115:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A5_HOOKS_SURFACE.md:116:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A6_COMPOSE_SERVICE_GRAPH.md:117:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A7_LITELLM_SURFACE.md:118:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A8_TASKX_SURFACE.md:119:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A99_MERGE___QA.md:220:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_A9_IMPLICIT_BEHAVIOR_HINTS.md:120:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_S0_OPUS_ARCHITECTURE_SYNTHESIS.md:74:- Every non-trivial sentence must terminate with an evidence anchor in the canonical form.
+reports/work-recovery/2026-03-05/worktrees/fix-routing__untracked_snapshot/benchmark/prompts/PROMPT_S1_OPUS_MCP_TO_HOOKS_MIGRATION_PLAN.md:56:- Every non-trivial plan claim must terminate with:
+services/repo-truth-extractor/PHASE_R_ARBITRATION_GPT52.md:19:Every non-trivial claim must cite one of:
+services/repo-truth-extractor/prompts/phase_s/PROMPT_SP0_OPUS_ARCHITECTURE_SYNTHESIS.md:18:4. Cite evidence anchors (path + line_range) for every non-trivial claim.
+services/repo-truth-extractor/prompts/phase_s/PROMPT_SP0_OPUS_ARCHITECTURE_SYNTHESIS.md:23:- Every non-trivial claim must carry at least one evidence anchor.
+services/repo-truth-extractor/prompts/v3/PROMPT_A2_MCP_SERVER_DEFS.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A3_MCP_PROXY_SURFACE.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A4_ROUTER_SURFACE.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A5_HOOKS_SURFACE.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A6_COMPOSE_SERVICE_GRAPH.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A7_LITELLM_SURFACE.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A8_TASKX_SURFACE.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A99_MERGE___QA.md:26:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_A9_IMPLICIT_BEHAVIOR_HINTS.md:15:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/prompts/v3/PROMPT_C0_CODE_INVENTORY___PARTITION_PLAN.md:28:8) Attach evidence for every non-trivial field.
+services/repo-truth-extractor/prompts/v3/PROMPT_S0_OPUS_ARCHITECTURE_SYNTHESIS.md:15:2) Every non-trivial claim must end with:
+services/repo-truth-extractor/prompts/v3/PROMPT_S1_OPUS_MCP_TO_HOOKS_MIGRATION_PLAN.md:15:2) Every non-trivial claim must end with:
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A2_MCP_SERVER_DEFS.md:105:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A3_MCP_PROXY_SURFACE.md:102:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A4_ROUTER_SURFACE.md:105:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A5_HOOKS_SURFACE.md:155:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A6_COMPOSE_SERVICE_GRAPH.md:109:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A7_LITELLM_SURFACE.md:107:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A8_TASKX_SURFACE.md:107:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A99_MERGE___QA.md:218:2) Every non-trivial field must include evidence with exact source anchors.
+services/repo-truth-extractor/promptsets/v4/prompts/PROMPT_A9_IMPLICIT_BEHAVIOR_HINTS.md:108:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A2_MCP_SERVER_DEFS.md:113:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A3_MCP_PROXY_SURFACE.md:114:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A4_ROUTER_SURFACE.md:115:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A5_HOOKS_SURFACE.md:116:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A6_COMPOSE_SERVICE_GRAPH.md:117:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A7_LITELLM_SURFACE.md:118:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A8_TASKX_SURFACE.md:119:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A99_MERGE___QA.md:220:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_A9_IMPLICIT_BEHAVIOR_HINTS.md:120:2) Every non-trivial field must include "evidence" with source_path and either key_path or excerpt.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_S0_OPUS_ARCHITECTURE_SYNTHESIS.md:74:- Every non-trivial sentence must terminate with an evidence anchor in the canonical form.
+tools/prompt_rewrite_v4/benchmark/prompts/PROMPT_S1_OPUS_MCP_TO_HOOKS_MIGRATION_PLAN.md:56:- Every non-trivial plan claim must terminate with:
+
+===== END
