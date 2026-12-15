@@ -41,3 +41,12 @@ Child dispatches 15 of 15. Correction rounds 10 of 10 (this extension). Intermed
 ## Rollback
 
 `git revert` the fix commit and the commit that adds this file.
+
+## Addendum (2026-12-14, same round, before push)
+
+The text above is unchanged; this section adds to it.
+
+1. **Write paths checked.** Every writer that uses these renderers was traced: `mcp_commands.write_home_config` (`--runner … --global`, all three runners) and the in-repo `.grok/config.toml` write in `_apply_in_repo_agent_configs`. Both write what the renderer returns, with no later check that would restore a removed entry. New tests drive both writers with a `none` row and assert that the entry is gone from the file on disk.
+2. **Summary names removals.** `mcp_commands._changed_names` listed only added and changed entries, so the dry run did not name an entry it was about to remove. It now lists removed entries too. The CLI prints them under "entries:" and "Would change:".
+3. **Ruling 5 is a team-lead proposal, not an operator ruling.** The operator's word covered "fix both". It did not cover accepting a leftover gap. The leftover goes both ways. A runner set to `none` that has no entry shows `MEMORY_ENTRY_MISSING`. A runner set to `none` whose old entry was never regenerated away shows `BRIDGE_OK`, so the doctor does not flag the leftover access. This is surfaced to the operator to fix in this round or record.
+4. **Lint and type check on the touched files.** flake8 (via `uv run --with flake8`, no repo config, so line length ignored) shows no finding in changed lines. The remaining W291 findings in `mcp_commands.py` are older. mypy on `runner_configs.py` and `runner_doctor.py` reports 3 errors, all in an unchanged loop of `inspect_runner` (the `servers` variable is reused), none in changed lines.

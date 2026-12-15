@@ -2015,7 +2015,9 @@ def _read_json_object(path: Path) -> Optional[Dict[str, Any]]:
 
 
 def _changed_names(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[str, ...]:
-    return tuple(name for name in new if old.get(name) != new[name])
+    """Entries added, changed or removed (a catalog that withdraws a runner's access removes one)."""
+    changed = [name for name in new if old.get(name) != new[name]]
+    return tuple(changed + [name for name in old if name not in new])
 
 
 def _global_launch_root() -> Path:

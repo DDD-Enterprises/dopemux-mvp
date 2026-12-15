@@ -180,3 +180,67 @@ def test_the_whole_doctor_still_reports_every_runner(non_ascii_repo, home, monke
     assert set(RUNNERS) <= set(names)
     grok = next(r for r in report.runners if r.runner == "grok")
     assert "MEMORY_ENTRY_MISSING" in [f.code for f in grok.findings]
+
+
+# ---- P1 end to end: the writers -----------------------------------------------------------
+
+
+LAUNCHER_REL = Path("scripts") / "runner" / "dopemux-run.sh"
+
+
+@pytest.fixture()
+def writer_env(tmp_path, monkeypatch):
+    """(repo, home): a repo with its own launcher, a temporary home; every gate holds."""
+    from dopemux.commands import mcp_commands
+
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / LAUNCHER_REL).parent.mkdir(parents=True)
+    (repo / LAUNCHER_REL).write_text("#!/bin/sh\n", encoding="utf-8")
+    home = tmp_path / "home"
+    home.mkdir()
+    ok = mcp_commands.RunnerMemoryGate((mcp_commands.GateCheck("fake", True, "fake"),))
+    monkeypatch.setattr(mcp_commands, "evaluate_runner_memory_gate", lambda repo_path, runner: ok)
+    monkeypatch.setattr(mcp_commands, "evaluate_codex_memory_gate", lambda repo_path: ok)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(repo))
+    monkeypatch.setenv("DOPEMUX_MVP_ROOT", str(repo))
+    monkeypatch.delenv("DOPEMUX_PRODUCT_ROOT", raising=False)
+    return repo, home
+
+
+def _on_disk(runner: str, path: Path) -> set:
+    if runner == "grok":
+        return set(tomllib.loads(path.read_text(encoding="utf-8")).get("mcp_servers", {}))
+    return set(json.loads(path.read_text(encoding="utf-8"))["mcpServers"])
+
+
+@pytest.mark.parametrize("runner", BRIDGE_RUNNERS)
+def test_the_home_writer_removes_an_entry_the_catalog_no_longer_allows(runner, writer_env, catalog):
+    from dopemux.commands import mcp_commands
+
+    repo, home = writer_env
+    first = mcp_commands.write_home_config(runner, repo, home, True, catalog=catalog)
+    assert _on_disk(runner, first.path) >= set(MEMORY_SERVERS)
+
+    _set(catalog, "conport", runner, "none")
+    preview = mcp_commands.write_home_config(runner, repo, home, False, catalog=catalog)
+    assert "conport" in preview.entries  # the dry run names the removal
+    applied = mcp_commands.write_home_config(runner, repo, home, True, catalog=catalog)
+
+    assert applied.applied is True
+    assert "conport" in applied.entries
+    assert "conport" not in _on_disk(runner, applied.path)
+    assert "dope-memory" in _on_disk(runner, applied.path)
+
+
+def test_the_in_repo_grok_write_removes_an_entry_the_catalog_no_longer_allows(writer_env, catalog, tmp_path):
+    from dopemux.commands import mcp_commands
+
+    repo, _home = writer_env
+    grok = repo / ".grok" / "config.toml"
+    mcp_commands._apply_in_repo_agent_configs(catalog, tmp_path / "out1", ("grok",))
+    assert _on_disk("grok", grok) == set(MEMORY_SERVERS)
+
+    _set(catalog, "conport", "grok", "none")
+    mcp_commands._apply_in_repo_agent_configs(catalog, tmp_path / "out2", ("grok",))
+    assert _on_disk("grok", grok) == {"dope-memory"}
