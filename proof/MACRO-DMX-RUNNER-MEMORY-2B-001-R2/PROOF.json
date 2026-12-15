@@ -1,0 +1,582 @@
+{
+ "packet_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+ "tp_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+ "repo": "DDD-Enterprises/dopemux-mvp",
+ "pr_number": 1533,
+ "branch": "feat/runner-memory-2b-r2",
+ "base": "main",
+ "base_sha": "479233ea1da9626c2b4597f740842df0d8d954a7",
+ "head_sha": "4392d220664956d15aa9c78f3fea3395901bf347",
+ "audited_head_sha": "4392d220664956d15aa9c78f3fea3395901bf347",
+ "kind": "feature",
+ "risk_lane": "L3",
+ "implementer": "Claude Code only: the team lead (claude-opus-5-5, Claude Code session c311455f) and Claude Code subagent workstreams W03-W15; dispatches 15 of 15, correction rounds 11 of 11 (Amendments 37-39 extended them on the operator's word).",
+ "audited_files": [
+  ".claude/claude.md",
+  ".claude/hooks/mcp_health_probe.py",
+  ".claude/settings.json",
+  ".codex/config.toml",
+  ".codex/hooks.json",
+  ".gitignore",
+  ".grok/hooks/dopemux.json",
+  ".mcp.json",
+  "AGENTS.md",
+  "claudedocs/plans/2026-11-05-runner-memory-parity-2b.md",
+  "config/repo_hygiene/root_hygiene_policy.json",
+  "docs/02-how-to/mcp-integration-guide.md",
+  "docs/02-how-to/mcp-setup-other-repos.md",
+  "docs/02-how-to/runner-memory-identity.md",
+  "docs/02-how-to/runner-memory-other-runners.md",
+  "docs/03-reference/runner-hooks.md",
+  "docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md",
+  "docs/90-adr/adr-mcpint-002-amendment-runner-identity.md",
+  "docs/90-adr/adr-mcpint-003-implicit-context-channels.md",
+  "docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md",
+  "mcp-proxy-config.copilot.yaml",
+  "mcp_catalog.yaml",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_01.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_02.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_03.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_04.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_05.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_06.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_07.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_08.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_09.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_10.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_11.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_12.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_13.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_14.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_15.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_16.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_17.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_18.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_19.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_20.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_21.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_22.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_23.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_24.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_25.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_26.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_27.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_28.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_29.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_30.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_31.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_32.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_33.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_34.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_35.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_36.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_37.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_38.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_39.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/PACKAGE_MOVE.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W03_RETURN.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W04_RETURN.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W05B/PRECEDENCE.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W09_RETURN.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W10_RETURN.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/AUTHORIZATION.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W03_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W04_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W09_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W10_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/ISSUANCE.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/MACRO_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/SHA256SUMS.txt",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W03/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W04/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W05/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W05B/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W06/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W07/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W08/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W09/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W10/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W11/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W11F/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W12/TASK_PACKET.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_PROMPT.txt",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/AUTHORIZATION.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0A_DISPOSITION.md",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0A_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0B_EXECUTION_BINDING.json",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/probe_mcp_server.py",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/run_config_probes.sh",
+  "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/test_probe_filter.py",
+  "schemas/mcp/fleet-catalog.schema.json",
+  "scripts/repo_control_plane_extract.py",
+  "scripts/runner/dopemux-run.sh",
+  "src/dopemux/auth/runners.py",
+  "src/dopemux/auth/tokens.py",
+  "src/dopemux/claude/native_hooks.py",
+  "src/dopemux/cli.py",
+  "src/dopemux/commands/mcp_commands.py",
+  "src/dopemux/commands/runner_hooks_commands.py",
+  "src/dopemux/mcp/config_repair.py",
+  "src/dopemux/mcp/default_catalog.yaml",
+  "src/dopemux/mcp/fleet_catalog.py",
+  "src/dopemux/mcp/http_stdio_bridge.py",
+  "src/dopemux/mcp/launcher.py",
+  "src/dopemux/mcp/mcp_json.py",
+  "src/dopemux/mcp/runner_configs.py",
+  "src/dopemux/mcp/runner_doctor.py",
+  "src/dopemux/private_files.py",
+  "src/dopemux/runner_hooks/__init__.py",
+  "src/dopemux/runner_hooks/core.py",
+  "src/dopemux/runner_hooks/events.py",
+  "src/dopemux/runner_hooks/render.py",
+  "src/dopemux/runner_hooks/translators.py",
+  "tests/arch/test_mcp_fleet_catalog_contract.py",
+  "tests/unit/runner_memory_2a_r2_w03/test_auth_commands.py",
+  "tests/unit/runner_memory_2a_r2_w03/test_auth_helper.py",
+  "tests/unit/runner_memory_2a_r2_w04/conftest.py",
+  "tests/unit/runner_memory_2a_r2_w04/test_identity_and_compat.py",
+  "tests/unit/runner_memory_2a_r2_w07/test_generator_gate.py",
+  "tests/unit/runner_memory_2b/__init__.py",
+  "tests/unit/runner_memory_2b/conftest.py",
+  "tests/unit/runner_memory_2b/doctor_fixtures/env.mcp.json",
+  "tests/unit/runner_memory_2b/doctor_fixtures/header.mcp.json",
+  "tests/unit/runner_memory_2b/doctor_fixtures/jsonc.mcp.json",
+  "tests/unit/runner_memory_2b/doctor_fixtures/nested_toml.config.toml",
+  "tests/unit/runner_memory_2b/doctor_fixtures/unparseable.config.toml",
+  "tests/unit/runner_memory_2b/doctor_fixtures/url_userinfo.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.blocked.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/SessionStart.json",
+  "tests/unit/runner_memory_2b/fixtures/claude/Stop.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/PostToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/PostToolUse.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.blocked.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/SessionStart.json",
+  "tests/unit/runner_memory_2b/fixtures/codex/Stop.json",
+  "tests/unit/runner_memory_2b/fixtures/commandcode/SessionStart.json",
+  "tests/unit/runner_memory_2b/fixtures/commandcode_slugs.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.blocked.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.edit.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/SessionStart.json",
+  "tests/unit/runner_memory_2b/fixtures/grok/Stop.json",
+  "tests/unit/runner_memory_2b/golden/claude/PermissionRequest.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUse.edit.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUse.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUse.read_proof.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUse.write_proof.json",
+  "tests/unit/runner_memory_2b/golden/claude/PostToolUseFailure.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreCompact.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.blocked.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit_mcp_json.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit_red_lane.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.read_mcp_json.json",
+  "tests/unit/runner_memory_2b/golden/claude/PreToolUse.read_red_lane.json",
+  "tests/unit/runner_memory_2b/golden/claude/SessionEnd.json",
+  "tests/unit/runner_memory_2b/golden/claude/SessionStart.json",
+  "tests/unit/runner_memory_2b/golden/claude/Stop.json",
+  "tests/unit/runner_memory_2b/golden/claude/SubagentStart.json",
+  "tests/unit/runner_memory_2b/golden/claude/SubagentStop.json",
+  "tests/unit/runner_memory_2b/golden/claude/UserPromptSubmit.json",
+  "tests/unit/runner_memory_2b/golden/claude/workflow.PreToolUse.json",
+  "tests/unit/runner_memory_2b/golden/claude/workflow.PreToolUse_limit_deny.json",
+  "tests/unit/runner_memory_2b/golden/claude/workflow.SessionStart.json",
+  "tests/unit/runner_memory_2b/golden/claude/workflow.Stop_block.json",
+  "tests/unit/runner_memory_2b/golden/codex/PermissionRequest.json",
+  "tests/unit/runner_memory_2b/golden/codex/PostToolUse.apply_patch_proof.json",
+  "tests/unit/runner_memory_2b/golden/codex/PostToolUse.edit.json",
+  "tests/unit/runner_memory_2b/golden/codex/PostToolUse.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreCompact.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_harmless.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_mcp_json.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_move_into_red_lane.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_red_lane.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.blocked.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.edit.json",
+  "tests/unit/runner_memory_2b/golden/codex/PreToolUse.mcp.json",
+  "tests/unit/runner_memory_2b/golden/codex/SessionEnd.json",
+  "tests/unit/runner_memory_2b/golden/codex/SessionStart.json",
+  "tests/unit/runner_memory_2b/golden/codex/Stop.json",
+  "tests/unit/runner_memory_2b/golden/codex/SubagentStart.json",
+  "tests/unit/runner_memory_2b/golden/codex/SubagentStop.json",
+  "tests/unit/runner_memory_2b/golden/codex/UserPromptSubmit.json",
+  "tests/unit/runner_memory_2b/golden/codex/workflow.Stop_block.json",
+  "tests/unit/runner_memory_2b/test_a38_review_fixes.py",
+  "tests/unit/runner_memory_2b/test_a39_review_fixes.py",
+  "tests/unit/runner_memory_2b/test_bridge_principal.py",
+  "tests/unit/runner_memory_2b/test_claude_route.py",
+  "tests/unit/runner_memory_2b/test_copilot_route.py",
+  "tests/unit/runner_memory_2b/test_generate_runner_global.py",
+  "tests/unit/runner_memory_2b/test_hook_output_parity.py",
+  "tests/unit/runner_memory_2b/test_launcher.py",
+  "tests/unit/runner_memory_2b/test_runner_doctor.py",
+  "tests/unit/runner_memory_2b/test_runner_gate.py",
+  "tests/unit/runner_memory_2b/test_runner_hooks.py",
+  "tests/unit/runner_memory_2b/test_runner_renderers.py",
+  "tests/unit/runner_memory_2b/test_runner_table.py",
+  "tests/unit/runner_memory_2b/test_w13_review_fixes.py",
+  "tests/unit/runner_memory_2b/test_w14_review_fixes.py",
+  "tests/unit/runner_memory_2b/test_w15_review_fixes.py",
+  "tests/unit/test_mcp_bridge_runtime.py",
+  "tests/unit/test_mcp_commands_catalog.py",
+  "tests/unit/test_mcp_fleet_catalog.py",
+  "tests/unit/test_mcp_fleet_catalog_profile_quarantine.py",
+  "tests/unit/test_mcp_launcher_render.py"
+ ],
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
+  },
+  "implementer": {
+   "model": "Claude models only: workstreams ran as Claude Code subagents (Sonnet and Opus requests; observed models UNKNOWN) and team-lead edits by claude-opus-5-5 (Co-Authored-By trailers; self-reported, not provider-attested). No xAI model wrote code in this PR.",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "fallback_auditor_approval": {
+  "approved_by": "operator",
+  "route_approval_text": "1,2",
+  "route_approved_at": "2026-12-14T23:25:18Z",
+  "start_approval_text": "yes (start J04)",
+  "start_approved_at": "2026-12-14T22:23:29Z",
+  "reaudit_approval_text": "yes (fix the five docs as round 11, re-run the Grok audit, apply the triage rule)",
+  "reaudit_approved_at": "2026-12-15T03:35:20Z",
+  "acceptance_approval_text": "yes (accept the PASS_WITH_RISKS audit at 4392d2206, open the docs follow-up, build the bundle)",
+  "acceptance_approved_at": "2026-12-15T04:59:52Z",
+  "approval_source": "user messages in Claude Code session c311455f (~/.claude/projects/-Users-hue-code-dopemux-mvp/c311455f-f4c3-4513-b995-82ff91a5ca87.jsonl); recorded in Amendments 37, 39 and 40",
+  "exact_model": "grok-4.7",
+  "recorded_auditor_model": "grok-4.7",
+  "why_not_agy": "Amendment 37: the diff (about 1.2 MB) exceeds AGY's silent per-message cap of about 192 KB, and AGY 1.5.30 with --add-dir runs always-proceed with shell, write and web tools, so it is not contained",
+  "bounded_input": "sealed prompt only (task, output contract, whole PR diff, changed-file list, intent, known limitations, validation summary, end nonce); no checkout, no repository access, no tools",
+  "no_secret_constraints": "prompt built from git objects of a public repo; privacy scan of added lines CLEAN; trusted instruction-like scanner: 0 matches; review_bundle scanned with scripts/audit/build_evidence_bundle.py secret patterns plus email and home-path checks"
+ },
+ "auditor_run": {
+  "grok_cli_version": "grok 1.0.106 (f5c6f2a85b5a) [stable]",
+  "session_id": "01a277fb-8a3c-77f3-a77e-15eab64b7fe5",
+  "launched": "2026-12-15T04:35:02Z",
+  "stream_end": "2026-12-15T04:41:06Z",
+  "attempts": 1,
+  "verdict": "PASS_WITH_RISKS",
+  "validation_status": "NOT_RUN",
+  "reported_cost_usd": 1.805036,
+  "input_tokens": 424025,
+  "model_receipt": "grok-4.7-build",
+  "prompt_sha256": "9996c935442947dcb4e2a4e7e548cb1d2ce2b7ba032b15d926cdcb6d1ccf2eba",
+  "raw_stream_sha256": "58680222f20892921a045bc60fee30357ab9e57cabb25836de8892a644fec901",
+  "subject_sha256": "e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77",
+  "end_nonce_echoed": true,
+  "earlier_attempts": [
+   {
+    "run": 1,
+    "head": "1b7dbff46bbbe7eafb8f6cd083405b0c0d72b5cf",
+    "session_id": "01a277a3-c0e4-7910-a933-5a775abbfab8",
+    "verdict": "PASS_WITH_RISKS",
+    "findings": [
+     "J-1"
+    ],
+    "prompt_sha256": "3f50420348d654fcfcff129408c4ad12e430fb8e4d6a26c8cc8d7eb869aceb92",
+    "raw_stream_sha256": "8d0ac546104916921d45a70a44a2b9346b8a2536426d55f4affcba769d3c256e",
+    "superseded_by": "708d7e809 (docs) and 4392d2206 (preview fix)"
+   }
+  ],
+  "probes": {
+   "tool_probe": {
+    "session_id": "01a276f8-a4a9-7143-9f0e-7d3d288e8d23",
+    "init_tools": [],
+    "tool_uses": 0,
+    "raw_stream_sha256": "4a41f3fbd9394c53b4d7b67f49f5960114424743e1fc3e1875da29413af5864b"
+   },
+   "size_probe": {
+    "session_id": "01a277a2-6c48-7542-a6a3-d091ac79afc1",
+    "init_tools": [],
+    "tool_uses": 0,
+    "input_tokens": 283312,
+    "markers_echoed": "start, middle, end",
+    "raw_stream_sha256": "902d878d391922100c1f2e676b1ffdb58778a58169963df14f79527c0a7159a5",
+    "cost_usd": 1.140676
+   }
+  }
+ },
+ "corroborating_audits": {
+  "agy": {
+   "result": "NOT_RUN (no contained AGY route for this subject size; Amendment 37)"
+  },
+  "codex": {
+   "role": "advisory only",
+   "result": "GitHub review bot completed on 4392d2206: one finding (K-4), recorded and its thread resolved"
+  },
+  "copilot": {
+   "role": "advisory only",
+   "result": "NOT_RUN (not requested on this PR)"
+  }
+ },
+ "evidence": {
+  "label": "AUDITOR_WRITTEN_RAW_RETAINED",
+  "custody": "~/.local/share/dopemux/evidence/pr1533-j04 (grok/ run 2 and probes, grok/run1/, maketest/)"
+ },
+ "validations": [
+  {
+   "name": "local: change-contract validator",
+   "result": "PASS",
+   "detail": "exit=0;   [L2] tests/unit/test_mcp_launcher_render.py"
+  },
+  {
+   "name": "local: git diff --check (base..head)",
+   "result": "PASS",
+   "detail": "exit=0"
+  },
+  {
+   "name": "local: privacy scan of added lines",
+   "result": "PASS"
+  },
+  {
+   "name": "local: full make test vs main baseline",
+   "result": "PASS",
+   "detail": "23 failed, 11213 passed, 32 skipped, 3 errors at the audited head; the only failure not on main 479233ea1 is the Amendment 28 catalog guard (K-3); 0 fixed"
+  },
+  {
+   "name": "local: make lint / make type-check (repo-wide)",
+   "result": "NOT_RUN",
+   "detail": "flake8 and mypy on the files Amendments 38 and 39 changed report nothing in changed lines"
+  },
+  {
+   "name": "recheck",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49464123495/job/152268221652"
+  },
+  {
+   "name": "📊 CI Pipeline Summary",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152266890726"
+  },
+  {
+   "name": "CodeQL",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/152266052142"
+  },
+  {
+   "name": "🗺️ Model Routing Consistency",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265757895"
+  },
+  {
+   "name": "📚 Documentation Check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265755973"
+  },
+  {
+   "name": "🧪 Extractor Smoke",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265755945"
+  },
+  {
+   "name": "🛡️ Clobber Guard",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380319/job/152265755214"
+  },
+  {
+   "name": "checks",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380326/job/152265755077"
+  },
+  {
+   "name": "preflight",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380355/job/152265755065"
+  },
+  {
+   "name": "Analyze (ruby)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380391/job/152265755553"
+  },
+  {
+   "name": "Analyze (python)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380391/job/152265755541"
+  },
+  {
+   "name": "🧪 Auditor Router",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265756192"
+  },
+  {
+   "name": "🔒 Security Review",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265755879"
+  },
+  {
+   "name": "🧪 Unit Tests",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265755899"
+  },
+  {
+   "name": "🔍 Extractor Lint",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265756032"
+  },
+  {
+   "name": "🔍 Audit Proof Validator (--all)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265756184"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380387/job/152265755701"
+  },
+  {
+   "name": "🧪 Extractor Full",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265756181"
+  },
+  {
+   "name": "Analyze (javascript-typescript)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380391/job/152265755225"
+  },
+  {
+   "name": "💅 Code Quality & Linting",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265755573"
+  },
+  {
+   "name": "independent embedded audit",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463378754/job/152265749801"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463374008/job/152265734273"
+  },
+  {
+   "name": "🧪 Installer Smoke",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265757641"
+  },
+  {
+   "name": "📊 Scoped Coverage",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265757833"
+  },
+  {
+   "name": "🔗 Integration Tests",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463380345/job/152265757814"
+  },
+  {
+   "name": "PR Steward / final readiness",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49463427560"
+  }
+ ],
+ "operator_decisions": [
+  "2026-12-14T22:23:29Z: operator approved starting J04 ('yes').",
+  "2026-12-14T23:25:18Z: operator granted correction round 9 (test isolation) and chose contained Grok grok-4.7 as the J04 route ('1,2'; Amendment 37).",
+  "2026-12-14T23:51:54Z: operator approved pushing Amendment 37 and the test fix ('yes').",
+  "2026-12-15T01:54:14Z: operator granted round 10 for the two Codex findings on d2505700d ('ywa', read as 'yea' and confirmed later; Amendment 38).",
+  "2026-12-15T02:28:11Z: operator asked to fix the doctor exposure gap too and approved the push ('fix it, yes'; Amendment 38 addendum 2).",
+  "2026-12-15T03:35:20Z: operator granted round 11 for J04 run 1's docs finding, a re-audit, and the bot-finding triage rule ('yes'; Amendment 39).",
+  "2026-12-15T04:59:52Z: operator accepted J04 run 2 (PASS_WITH_RISKS) at 4392d2206 with the docs follow-up ('yes'; Amendment 40).",
+  "Amendments 34 and 35 remain unratified.",
+  "Independence attestation, signature, push of this bundle and merge: operator."
+ ],
+ "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1533; signing, push of this bundle and merge are operator gates",
+ "generated_at": "2026-12-15T05:04:19Z",
+ "embedded_audit": {
+  "required": true,
+  "status": "PASS_WITH_RISKS",
+  "auditor_tool": "grok-cli",
+  "auditor_model": "grok-4.7",
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 1.0.106 (f5c6f2a85b5a) [stable]; session_id=01a277fb-8a3c-77f3-a77e-15eab64b7fe5; exit=0; 2026-12-15T04:35:02Z..2026-12-15T04:41:06Z; run 2 of 2 on this PR (run 1 on 1b7dbff46, superseded); raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "exit_code": 0,
+  "report_path": "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AUDITOR_REPORT.md",
+  "findings": [
+   {
+    "id": "J04-J-1",
+    "severity": "MEDIUM",
+    "title": "docs/03-reference/runner-hooks.md: stale Claude-route docs",
+    "status": "ACCEPTED_RISK",
+    "body": "W05 through W08 landed. The tracked .mcp.json and .codex/config.toml already start conport and dope-memory through dopemux-run.sh --fail-closed, and the catalogs set claude_memory_route to bridge. Quote: \"the config entries that start the bridge through it are W05 and are not built.\". Accepted by the operator (Amendment 40); follow-up issue #1545."
+   },
+   {
+    "id": "J04-J-2",
+    "severity": "MEDIUM",
+    "title": "docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md: stale Claude-route docs",
+    "status": "ACCEPTED_RISK",
+    "body": "Revision 2 says it wins over the body, and this cell still says the route is direct. Both catalogs set claude_memory_route: bridge, and the tracked .mcp.json is the principal-free bridge form. Quote: \"the catalog key `claude_memory_route` (`direct` or `bridge`) exists and is `direct`\". Accepted by the operator (Amendment 40); follow-up issue #1545."
+   },
+   {
+    "id": "J04-J-3",
+    "severity": "INFO",
+    "title": "docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md: stale Claude-route docs",
+    "status": "ACCEPTED_RISK",
+    "body": "The proposed Wave 2B amendment still describes Claude Code as on direct HTTP. The move is in this diff. The section status is proposed, not accepted, so it does not change the accepted ADR. Quote: \"Claude Code stays on direct HTTP until its separate move\". Accepted by the operator (Amendment 40); follow-up issue #1545."
+   },
+   {
+    "id": "TL-1",
+    "severity": "LOW",
+    "title": "docs/02-how-to/runner-memory-identity.md: init step still says direct HTTP",
+    "status": "ACCEPTED_RISK",
+    "body": "Found by the team lead while checking J-1..J-3: the `dopemux mcp init` step says Claude Code stays on direct HTTP and the tracked .mcp.json is unchanged. Follow-up issue #1545."
+   },
+   {
+    "id": "K-4",
+    "severity": "LOW",
+    "title": "mcp launch refuses conport/dope-memory bridge entries",
+    "status": "ACCEPTED_RISK",
+    "body": "Codex bot on 4392d2206: `dopemux mcp launch conport|dope-memory` refuses with LAUNCH_MCP_JSON_NOT_MANAGED once .mcp.json holds bridge entries, and the repair-config remedy cannot clear it. The bridge itself does not use that check. Fails closed. Recorded under Amendment 39 ruling 4; follow-up issue #1544."
+   }
+  ],
+  "fixes_applied": [
+   "Run 1 (on 1b7dbff46) J-1, stale Claude-route docs in AGENTS.md, .claude/claude.md and two how-tos: fixed in 708d7e809 (Amendment 39); run 2 found four more sentences (accepted, #1545)",
+   "Codex bot on 708d7e809, Grok gate-refusal preview copied the user's other .grok/config.toml tables: fixed in 4392d2206 (Amendment 39 addendum)",
+   "Codex bot on d2505700d, renderers ignored catalog exposure and the doctor aborted on a non-ASCII path: fixed in 223a52a67, bfb66f16d, 1b7dbff46 (Amendment 38)"
+  ],
+  "remaining_risks": [
+   "J04 check 8 FAIL: four stale doc sentences (J-1 runner-hooks.md, J-2 RFC revision 2 row C2, J-3 proposed ADR-MCPINT-002 amendment, TL-1 runner-memory-identity.md init step) still say Claude Code is on direct HTTP or the memory track is unbuilt; follow-up #1545.",
+   "K-4: manual `dopemux mcp launch conport|dope-memory` refuses bridge-shaped entries (fails closed; the bridge is unaffected); follow-up #1544.",
+   "K-1 (#1541, Amendment 33): after a sidecar port move with the old port taken, the bridge fails closed until repair-config and a reconnect.",
+   "K-2 (Amendment 34): in a project without scripts/runner/dopemux-run.sh, generated Codex/Grok entries name the dopemux checkout's launcher by absolute path.",
+   "K-3 (Amendment 28): the live-catalog history test fails by design on this branch.",
+   "No live acceptance has run for any runner (Claude Code on the bridge, Grok, Command Code, Copilot): NOT_RUN. Claude Code needs a runner:claude token after merge or its memory servers refuse at start-up.",
+   "Amendments 34 and 35 are not ratified by the operator.",
+   "Auditor model identity beyond the usage receipt (grok-4.7-build) is UNKNOWN; the verdict self-reports grok-4.5.",
+   "The audit ran without tools and judged the supplied diff and header only; validation_status NOT_RUN inside the audit. Repo-wide make lint and make type-check: NOT_RUN."
+  ],
+  "skip_reason": null,
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  }
+ }
+}

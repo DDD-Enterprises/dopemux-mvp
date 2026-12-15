@@ -1,0 +1,18 @@
+PR #1533 J04 final audit (MACRO-DMX-RUNNER-MEMORY-2B-001-R2), audited head 4392d220664956d15aa9c78f3fea3395901bf347, base 479233ea1da9626c2b4597f740842df0d8d954a7 (the merge-base with main)
+
+Prompt: built by a one-off Python builder over the whole PR diff `git diff 479233ea1..4392d2206` (1224456 bytes,
+sha256 e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77; 228 files, 152 outside proof/), the changed-file list, an intent and known-limitations header, a validation
+summary and a JSON output contract given before and after the diff, ending with a random END_NONCE the auditor must echo.
+Prompt sha256 9996c935442947dcb4e2a4e7e548cb1d2ce2b7ba032b15d926cdcb6d1ccf2eba. AUDIT_PROMPT_WITHOUT_DIFF.txt is that prompt with the diff section replaced by a pointer; the
+diff is rebuilt with the git command above and checked against the sha256. The sealed dir held only the prompt and its inputs.
+
+GOVERNING (run 2): grok 1.0.106 (f5c6f2a85b5a) [stable] -m grok-4.7 --effort high, contained; head=4392d220664956d15aa9c78f3fea3395901bf347
+  grok -m grok-4.7 --effort high --sandbox workspace --cwd <sealed dir> --system-prompt-override "$(cat GROK_SYSTEM_PROMPT.txt)" --disallowed-tools "$(cat GROK_DISALLOWED_TOOLS.txt)" --deny "Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt > audit.jsonl 2> audit.err < /dev/null
+  wrapper exit=0; started 2026-12-15T04:35:02Z, ended 2026-12-15T04:41:06Z; session_id=01a277fb-8a3c-77f3-a77e-15eab64b7fe5; input tokens 424025
+  echoed END_NONCE, subject_sha256 and head all match.
+Tool probe (content-free prompt, same flags): init.tools == [], 0 tool_use (GROK_PROBE_RAW.txt).
+Size probe (content-free filler of the same size, markers at start/middle/end, same flags): all three markers echoed,
+  init.tools == [], 0 tool_use, 283312 input tokens (GROK_SIZE_PROBE_RAW.txt).
+
+Earlier run on an earlier head of this PR (superseded, same flags and containment):
+  run 1 head 1b7dbff46 session 01a277a3-c0e4-7910-a933-5a775abbfab8: PASS_WITH_RISKS (GROK_VERDICT_RUN1.json, GROK_OUTPUT_RAW_RUN1.txt)

@@ -1,0 +1,29 @@
+PR 1533 local validation at 4392d220664956d15aa9c78f3fea3395901bf347 (2026-12-15T05:04:19Z)
+$ <repo .venv python> scripts/governance/validate_change_contract.py --base 479233ea1da9626c2b4597f740842df0d8d954a7 --head 4392d220664956d15aa9c78f3fea3395901bf347
+  [L2] tests/unit/runner_memory_2b/test_w15_review_fixes.py
+  [L2] tests/unit/test_mcp_bridge_runtime.py
+  [L2] tests/unit/test_mcp_commands_catalog.py
+  [L2] tests/unit/test_mcp_fleet_catalog.py
+  [L2] tests/unit/test_mcp_fleet_catalog_profile_quarantine.py
+  [L2] tests/unit/test_mcp_launcher_render.py
+exit=0
+
+$ git diff --check 479233ea1da9626c2b4597f740842df0d8d954a7 4392d220664956d15aa9c78f3fea3395901bf347
+
+exit=0
+
+privacy scan of added lines (home path; email outside RFC 2606/6761 reserved example domains): CLEAN
+reserved-domain placeholders seen (not personal data): ['<REDACTED:email>']
+
+full make test (uv run --frozen --extra test pytest tests -p no:cacheprovider -rfE -q --timeout=300), Claude Code terminal:
+subject_a38 head=4392d220664956d15aa9c78f3fea3395901bf347 start=2026-12-15T04:07:47Z CLAUDECODE=1
+subject_a38 exit=1 end=2026-12-15T04:28:44Z
+23 failed, 11213 passed, 32 skipped, 3 warnings, 3 errors in 1242.95s (0:20:42)
+a38 new=       1 fixed=       0
+baseline (main 479233ea1):
+baseline head=479233ea1da9626c2b4597f740842df0d8d954a7 start=2026-12-14T22:45:49Z
+baseline exit=1 end=2026-12-14T23:06:42Z
+22 failed, 10188 passed, 32 skipped, 3 warnings, 3 errors in 1242.99s (0:20:42)
+failures not on the baseline:
+FAILED tests/mcp/test_fleet_catalog_v2_runtime.py::test_live_catalog_files_are_untouched_by_this_packet
+(K-3, Amendment 28: expected on this branch)
