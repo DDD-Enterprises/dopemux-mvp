@@ -180,18 +180,3 @@ def test_build_desired_services_uses_sidecar_url_for_launcher():
     assert desired["conport"].expected_urls == ["http://localhost:3041/sse"]
     assert desired["conport"].catalog_transport == "sse"
     assert desired["conport"].mcp_json_transport == "stdio"
-
-
-def test_copilot_proxy_config_renders_launcher_as_command_args():
-    import yaml
-
-    catalog = fleet_catalog.load_root_catalog(Path(__file__).resolve().parents[2])
-    servers = yaml.safe_load(fleet_catalog.render_copilot_proxy_config(catalog))[
-        "mcpServers"
-    ]
-
-    assert servers["conport"] == {
-        "type": "stdio",
-        "command": "${DOPEMUX_BIN:-dopemux}",
-        "args": ["mcp", "launch", "conport"],
-    }

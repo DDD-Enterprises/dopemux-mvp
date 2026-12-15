@@ -350,6 +350,7 @@ def plan_repair(
         mcp_json_path=str(mcp_path),
         include_defaults=True,
         render_fn=render_local_fn,
+        repo_root=repo_path,
     )
     plan.planned_changes.extend(mcp_changes)
     plan.preserved_entries.extend(preserved)

@@ -219,3 +219,27 @@ dope-adhd surface — never by resurrecting the scripts.
 - Runtime evidence: `claudedocs/mcp-fleet-runtime-verification-2026-07-16.md` finding N2
   (block-2 blocker), claim 16 (adhd-engine absent — ingress channel's backend must be
   ignited first, DMX-ADHDLOOP-IGNITION-VERIFY-002).
+
+## Proposed amendment: Wave 2B shared hook core
+
+**Status: proposed.** Not accepted. Draft of 2026-12-09, written for Wave 2B
+(`MACRO-DMX-RUNNER-MEMORY-2B-001-R2`, design revision 2). It changes no channel in the
+closed list above.
+
+- **What changed.** Claude Code and Codex hooks, and a tracked Grok hook file
+  (`.grok/hooks/dopemux.json`), now run through one runner-neutral entry point,
+  `dopemux.runner_hooks.core` (`dopemux runner-hooks run`). Each runner has a thin
+  translator, and the core applies the red-lane guard before handing the event to
+  `dopemux.claude.native_hooks`.
+- **Implicit context stays Claude-only.** This ADR's rule that the other agents read
+  explicitly is unchanged. The amendment adds no injection channel for Codex or Grok. Grok
+  has a `SessionStart` entry in its hook file, but whether its output reaches Grok's model
+  is UNKNOWN and nothing here relies on it.
+- **Copilot and Command Code have no hooks in Wave 2B.** W0 did not see Copilot's project
+  hooks fire in a headless session (cause UNKNOWN), and Command Code never ran a tool call.
+  No hook file or block test exists for either. OpenCode and AGY are out of Wave 2B.
+- **Block conventions differ and are not part of this ADR's contract.** Exit 2 with the
+  reason on stderr blocked in Claude Code and Codex; a JSON deny at exit 0 blocked in Grok
+  only (W0 findings, item 1).
+- **Status of the six retired legacy hooks** is unchanged. `dopemux native-hooks register`
+  stays, and it registers nothing when the shared-core hooks are already present.

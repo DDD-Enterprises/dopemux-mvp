@@ -230,8 +230,10 @@ def load_root_catalog(repo_root: Path) -> dict[str, Any]:
 def render_per_worktree_mcp_json(
     server_names: list[str],
     catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    return mcp_commands._build_local_mcp_json(server_names, catalog)
+    return mcp_commands._build_local_mcp_json(server_names, catalog, repo_root=repo_root)
 
 
 def _is_decision_required(spec: dict[str, Any]) -> bool:
@@ -277,7 +279,9 @@ def _agent_exposure(spec: dict[str, Any], agent: str) -> str | None:
     return "none"
 
 
-def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False) -> list[str]:
+def _codex_server_lines(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> list[str]:
     """Codex `[mcp_servers.*]` table lines for every codex-renderable server.
 
     Codex currently supports stdio and streamable HTTP MCP servers. SSE-only
@@ -292,7 +296,9 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
     rule below; every other per-worktree server is still skipped.
 
     `released_only` keeps just the rows released to the in-repo write
-    (`full`, or no `agents:` field); the preview leaves it off.
+    (`full`, or no `agents:` field); the preview leaves it off. `global_root`
+    (the dopemux checkout) renders the memory entries with the absolute launcher
+    form, for a project that has no `scripts/runner/dopemux-run.sh` of its own.
     """
     lines: list[str] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
@@ -307,7 +313,9 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
         if released_only and exposure not in _CODEX_RELEASED_EXPOSURES:
             continue
         if bridged:
-            command, args = mcp_commands._memory_bridge_command(name, mcp_commands.CODEX_MEMORY_PRINCIPAL)
+            command, args = mcp_commands._memory_bridge_command(
+                name, mcp_commands.CODEX_MEMORY_PRINCIPAL, global_root=global_root
+            )
             lines.extend(
                 [
                     "",
@@ -341,7 +349,7 @@ def _codex_server_lines(catalog: dict[str, Any], *, released_only: bool = False)
     return lines
 
 
-def render_codex_config_fragment(catalog: dict[str, Any]) -> str:
+def render_codex_config_fragment(catalog: dict[str, Any], *, global_root: Path | None = None) -> str:
     """Render codex-renderable MCP servers in Codex `config.toml` syntax.
 
     This is the preview/projection output: every codex-renderable row, released
@@ -360,12 +368,14 @@ def render_codex_config_fragment(catalog: dict[str, Any]) -> str:
         "# identity-required writes and a keychain token exists for runner:codex; only released",
         "# rows are written (conport and dope-memory through the stdio route).",
         "# Other rows here are preview only.",
-        *_codex_server_lines(catalog),
+        *_codex_server_lines(catalog, global_root=global_root),
     ]
     return "\n".join(lines) + "\n"
 
 
-def render_codex_managed_region(catalog: dict[str, Any], *, released_only: bool = False) -> str:
+def render_codex_managed_region(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> str:
     """The generator-owned `[mcp_servers.*]` region for in-repo .codex/config.toml.
 
     `released_only=True` is what `generate --apply` writes and what
@@ -376,7 +386,7 @@ def render_codex_managed_region(catalog: dict[str, Any], *, released_only: bool 
         CODEX_MANAGED_BEGIN
         + " — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`."
         + " Do not hand-edit this section.",
-        *_codex_server_lines(catalog, released_only=released_only),
+        *_codex_server_lines(catalog, released_only=released_only, global_root=global_root),
         "",
         CODEX_MANAGED_END,
     ]
@@ -453,6 +463,7 @@ def merge_codex_config_toml(
     catalog: dict[str, Any],
     *,
     released_only: bool = False,
+    global_root: Path | None = None,
 ) -> str:
     """Merge the managed `mcp_servers` region into an existing .codex/config.toml.
 
@@ -469,7 +480,9 @@ def merge_codex_config_toml(
     """
     text = existing_text or ""
     newline = _line_terminator(text)
-    region = render_codex_managed_region(catalog, released_only=released_only).replace("\n", newline)
+    region = render_codex_managed_region(
+        catalog, released_only=released_only, global_root=global_root
+    ).replace("\n", newline)
     span = _locate_marked_region(text, CODEX_MANAGED_BEGIN, CODEX_MANAGED_END)
     if span is not None:
         start, stop = span
@@ -657,72 +670,6 @@ def render_opencode_jsonc(existing_text: str | None, catalog: dict[str, Any]) ->
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------------------
-# Copilot proxy (mcp-proxy-config.copilot.yaml) renderer (MCPINT-FND-CODEGEN-005)
-# ---------------------------------------------------------------------------
-
-
-def render_copilot_proxy_config(catalog: dict[str, Any]) -> str:
-    """Regenerate mcp-proxy-config.copilot.yaml from the catalog.
-
-    Includes only catalog servers whose `agents.copilot` row grants exposure
-    (`full` / `full-sequenced` / `read-plane`), with their contractual catalog
-    transports. Planned-active entries (no truthful endpoint yet) are named in a
-    header comment instead of being invented.
-    """
-    servers: dict[str, Any] = {}
-    deferred: list[str] = []
-    for name, spec in sorted(catalog.get("servers", {}).items()):
-        exposure = _agent_exposure(spec, "copilot")
-        if exposure not in {"full", "full-sequenced", "read-plane"}:
-            continue
-        if not mcp_commands._is_startable_global_entry(spec):
-            if spec.get("lifecycle") == "planned-active":
-                deferred.append(name)
-            continue
-        transport = spec.get("transport", "http")
-        entry: dict[str, Any]
-        if catalog_client_shape(spec) == "launcher":
-            entry = mcp_commands._launcher_entry(name)
-        elif transport == "stdio":
-            command = spec.get("command")
-            if not command:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `command` for the Copilot proxy config."
-                )
-            entry = {
-                "type": "stdio",
-                "command": command,
-                "args": list(spec.get("args") or []),
-            }
-            env_vars = _codex_env_vars(spec)
-            if env_vars:
-                entry["env"] = {key: f"${{{key}}}" for key in env_vars}
-        elif transport in {"http", "sse"}:
-            url = spec.get("url") or spec.get("url_template")
-            if not url:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `url`/`url_template` for the Copilot proxy config."
-                )
-            entry = {"type": transport, "url": url}
-        else:
-            continue
-        servers[name] = entry
-
-    lines = [
-        "# Generated from mcp_catalog.yaml by `dopemux mcp generate`. Do not hand-edit.",
-        "# Copilot proxy MCP servers — catalog entries whose `agents.copilot` row grants",
-        "# exposure (ADR-MCPINT-001 §2 / ADR-MCPINT-002; renderer: MCPINT-FND-CODEGEN-005).",
-    ]
-    if deferred:
-        lines.append(
-            "# Deferred (planned-active, no endpoint yet — deployed by MCPINT-IMP-FACADE-001): "
-            + ", ".join(deferred)
-        )
-    payload = yaml.safe_dump({"mcpServers": servers}, sort_keys=True, default_flow_style=False)
-    return "\n".join(lines) + "\n" + payload
-
-
 def render_health_probe_list(catalog: dict[str, Any]) -> list[dict[str, Any]]:
     probes: list[dict[str, Any]] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
@@ -804,20 +751,27 @@ def render_mcp_doctrine_doc(catalog: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_fleet_output_files(catalog: dict[str, Any]) -> dict[str, str]:
+def generate_fleet_output_files(
+    catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, str]:
     """Agent-matrix fleet projection (ADR-MCPINT-001). Not an implicit profile=all.
 
     Profile-selected generation uses :func:`generate_profile_output_files`.
+    `repo_root` is the checkout the preview is for; the catalog's
+    `claude_memory_route: bridge` renders only where it holds the launcher.
     """
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
     return {
-        "local/.mcp.json": _json_dumps(render_per_worktree_mcp_json(defaults, catalog)),
+        "local/.mcp.json": _json_dumps(
+            render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
+        ),
         "claude/mcpServers.json": _json_dumps(
             {"mcpServers": render_singleton_mcp_servers(catalog)}
         ),
         "codex/config.toml": render_codex_config_fragment(catalog),
         "opencode/opencode.managed.jsonc": render_opencode_managed_preview(catalog),
-        "copilot/mcp-proxy-config.copilot.yaml": render_copilot_proxy_config(catalog),
         "health/mcp-health-probes.json": _json_dumps(render_health_probe_list(catalog)),
         "docs/mcp-fleet.md": render_mcp_doctrine_doc(catalog),
     }
@@ -851,7 +805,8 @@ def generate_profile_output_files(
         and servers_map[name].get("scope") == "per-worktree"
     ]
     # Local .mcp.json: per-worktree members of the profile (may be empty).
-    local_payload = render_per_worktree_mcp_json(per_worktree, catalog)
+    local_payload = render_per_worktree_mcp_json(per_worktree, catalog, repo_root=repo_root)
+    claude_memory_route = mcp_commands._claude_memory_route(catalog)
     # Profile mcpServers: startable selected servers only (skip external/managed false
     # for executable config; still listed in inventory JSON).
     profile_servers: dict[str, Any] = {}
@@ -864,7 +819,9 @@ def generate_profile_output_files(
         if spec.get("lifecycle") in {"decision-required", "planned-active"}:
             continue
         if spec.get("scope") == "per-worktree":
-            profile_servers[name] = mcp_commands._render_local_entry(name, spec)
+            profile_servers[name] = mcp_commands._render_local_entry(
+                name, spec, claude_memory_route=claude_memory_route, repo_root=repo_root
+            )
         else:
             profile_servers[name] = mcp_commands._render_global_entry(name, spec)
 
@@ -960,18 +917,6 @@ def validate_decision_required_generated_config_quarantine(
             opencode_path = "opencode/opencode.managed.jsonc"
             startable_outputs[opencode_path] = _mapping_server_names(
                 opencode_path, opencode_data, "mcp", errors
-            )
-
-    copilot_payload = rendered.get("copilot/mcp-proxy-config.copilot.yaml")
-    if copilot_payload:
-        try:
-            copilot_data = yaml.safe_load(copilot_payload)
-        except yaml.YAMLError:
-            errors.append("copilot/mcp-proxy-config.copilot.yaml is not parseable YAML")
-        else:
-            copilot_path = "copilot/mcp-proxy-config.copilot.yaml"
-            startable_outputs[copilot_path] = _mapping_server_names(
-                copilot_path, copilot_data, "mcpServers", errors
             )
 
     # Profile-plane outputs (ADR-DMX-MCPPROF-001) are startable server maps too.
@@ -1244,7 +1189,7 @@ def validate_legacy_registry_contract(repo_root: Path) -> list[str]:
 def validate_generated_mcp_json_parity(repo_root: Path) -> list[str]:
     catalog = load_root_catalog(repo_root)
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
-    expected = render_per_worktree_mcp_json(defaults, catalog)
+    expected = render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
     actual_path = repo_root / ".mcp.json"
     if not actual_path.exists():
         return [".mcp.json is missing"]
@@ -1283,20 +1228,6 @@ def validate_opencode_jsonc_parity(repo_root: Path) -> list[str]:
     return []
 
 
-def validate_copilot_proxy_config_parity(repo_root: Path) -> list[str]:
-    """Parity gate for the fully-generated mcp-proxy-config.copilot.yaml target."""
-    path = repo_root / "mcp-proxy-config.copilot.yaml"
-    if not path.exists():
-        return ["mcp-proxy-config.copilot.yaml is missing — run `dopemux mcp generate --apply`"]
-    expected = render_copilot_proxy_config(load_root_catalog(repo_root))
-    if path.read_text(encoding="utf-8") != expected:
-        return [
-            "mcp-proxy-config.copilot.yaml does not match the catalog renderer — "
-            "re-run `dopemux mcp generate --apply`"
-        ]
-    return []
-
-
 def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
     """Parity gate for the gated .codex/config.toml target (ADR-MCPINT-002 G1).
 
@@ -1323,7 +1254,16 @@ def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
             ]
         return []
     errors: list[str] = []
-    if region != render_codex_managed_region(load_root_catalog(repo_root), released_only=True):
+    try:
+        expected = render_codex_managed_region(
+            load_root_catalog(repo_root),
+            released_only=True,
+            global_root=mcp_commands.memory_launch_root_for_repo(repo_root),
+        )
+    except MCPFleetCatalogError:
+        # No launcher to name: the region cannot be the generator's output.
+        expected = None
+    if region != expected:
         errors.append(
             ".codex/config.toml dopemux-managed mcp_servers region does not match the "
             "catalog renderer — re-run `dopemux mcp generate --agent-matrix --apply`"
@@ -1333,6 +1273,17 @@ def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
             ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed region"
         )
     return errors
+
+
+def validate_grok_config_toml_parity(repo_root: Path) -> list[str]:
+    """Parity gate for the gated .grok/config.toml target (plan row C25).
+
+    Passes while the file is absent; reports drift once a managed region exists.
+    The renderers live in `dopemux.mcp.runner_configs`, imported here to avoid a cycle.
+    """
+    from dopemux.mcp import runner_configs
+
+    return runner_configs.validate_runner_config_parity(repo_root, load_root_catalog(repo_root))
 
 
 # ---------------------------------------------------------------------------

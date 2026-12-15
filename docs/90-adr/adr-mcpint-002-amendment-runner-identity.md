@@ -7,8 +7,8 @@ author: '@hu3mann'
 date: '2026-11-01'
 last_review: '2026-11-01'
 next_review: '2027-02-01'
-prelude: Proposed amendment to ADR-MCPINT-002. For dope-memory and ConPort, verified per-runner transport identity on HTTP writes with identity-required writes replaces the actor-auth precondition. Codex is admitted while the servers run in log mode, with its writes verified. Enforce follows once the 2A blockers clear. The orchestrator precondition stays and moves to Wave 2C.
-status: proposed
+prelude: Accepted amendment to ADR-MCPINT-002. For dope-memory and ConPort, verified per-runner transport identity on HTTP writes with identity-required writes replaces the actor-auth precondition. Codex is admitted while the servers run in log mode, with its writes verified. Enforce follows once the 2A blockers clear. The orchestrator precondition stays and moves to Wave 2C.
+status: accepted
 graph_metadata:
   node_type: ADR
   impact: high
@@ -23,10 +23,15 @@ graph_metadata:
 
 ## Status
 
-* **Proposed.** Not accepted. The accepted ADR file
-  (`docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md`) is not edited by this
-  document. Design 5.9 requires the operator to accept this amendment before the Codex memory
-  config ships (how-to step 8).
+* **Accepted, 2026-12-08.** The operator's words were "Accept ADR-MCPINT-002", given after
+  the team lead asked for acceptance of this amendment so that how-to step 8 could write the
+  Codex config. The team lead read "ADR-MCPINT-002" as this amendment, the only
+  ADR-MCPINT-002 item awaiting acceptance; if the operator meant something else, set this
+  status back to `proposed`. Acceptance does not edit the accepted ADR file
+  (`docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md`), does not enforce anything,
+  and does not say any step has run: the live Codex acceptance (how-to step 10) is still
+  `NOT_RUN`. Before acceptance the amendment was proposed (design 5.9 required acceptance
+  before the Codex memory config ships).
 * Drafted by `TP-DMX-RUNNERMEM2A-R2-W08-DOCS-ADR-001` (workstream W08 of
   `MACRO-DMX-RUNNER-MEMORY-2A-001-R2`) from the committed W01 to W07 and W10 changes. The
   operator chose this wording on 2026-11-01 ("Allow log mode (Recommended)",

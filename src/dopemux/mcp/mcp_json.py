@@ -243,18 +243,29 @@ def render_catalog_entry(
     catalog: Mapping[str, Any],
     *,
     render_fn: Any = None,
+    repo_root: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Render desired catalog-owned entry.
 
     ``render_fn`` defaults to lazy import of mcp_commands._render_local_entry
     so tests can inject a pure renderer without loading the CLI module.
+    The default renderer gets the catalog's ``claude_memory_route`` and the
+    checkout root, exactly as ``generate`` passes them, so a repair never turns
+    a bridge entry back into a launcher entry.
     """
     spec = (catalog.get("servers") or {})[name]
     if render_fn is not None:
         return dict(render_fn(name, spec))
-    from dopemux.commands.mcp_commands import _render_local_entry
+    from dopemux.commands.mcp_commands import _claude_memory_route, _render_local_entry
 
-    return dict(_render_local_entry(name, spec))
+    return dict(
+        _render_local_entry(
+            name,
+            spec,
+            claude_memory_route=_claude_memory_route(dict(catalog)),
+            repo_root=repo_root,
+        )
+    )
 
 
 def plan_mcp_json_repairs(
@@ -264,6 +275,7 @@ def plan_mcp_json_repairs(
     mcp_json_path: str,
     include_defaults: bool = True,
     render_fn: Any = None,
+    repo_root: Optional[Path] = None,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Plan catalog-owned repairs while preserving unknown entries.
 
@@ -295,7 +307,7 @@ def plan_mcp_json_repairs(
                 targets.append(str(name))
 
     for name in sorted(targets):  # deterministic planned_changes order
-        desired = render_catalog_entry(name, catalog, render_fn=render_fn)
+        desired = render_catalog_entry(name, catalog, render_fn=render_fn, repo_root=repo_root)
         current = existing_servers.get(name)
         if not isinstance(current, dict):
             # Create missing catalog-owned entry

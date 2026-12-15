@@ -1,0 +1,17 @@
+{
+  "event": "SessionStart",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hookEventName": "session_start",
+    "hook_event_name": "SessionStart",
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "source": "new",
+    "timestamp": "<TIMESTAMP>",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

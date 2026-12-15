@@ -5,7 +5,9 @@ Two modes:
 
 * ``--base-url URL`` (original): forward each line to ``URL/mcp`` as plain
   JSON-RPC, unauthenticated.
-* ``--server dope-memory|conport --principal runner:<name>`` (Wave 2A): find the
+* ``--server dope-memory|conport [--principal runner:<name>]`` (Wave 2A, 2B): the
+  principal comes from the runner's environment marker and ``--principal``
+  (``resolve_principal``; any doubtful combination refuses). Find the
   server's port in the nearest ``.envrc.dopemux-mcp``, read the principal's
   bearer token through ``dopemux.auth.get_token``, speak streamable HTTP
   (session id echoed, SSE or JSON responses) and fill ``workspace_id`` /
@@ -31,6 +33,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from dopemux.auth import AuthError, get_token
+from dopemux.auth.runners import markers_present
+from dopemux.mcp import launcher
 from dopemux.mcp.bridge_runtime import BridgeRuntimeError, runtime_session
 from dopemux.mcp.envrc import is_secret_like_key, parse_envrc_text, safe_port_int
 
@@ -539,24 +543,73 @@ def _fail_startup(message: str) -> int:
             return EXIT_STARTUP
 
 
+def resolve_principal(cli_principal: Optional[str], env: Mapping[str, str]) -> str:
+    """The principal this bridge speaks for, or ``BridgeStartupError`` (plan Task 4).
+
+    ``env`` is searched for the exact runner marker names in ``dopemux.auth.runners``.
+
+    =============  ==============  ======================================
+    markers        --principal     result
+    =============  ==============  ======================================
+    none           given           that principal (Wave 2A behaviour)
+    none           absent          refuse
+    one            absent          the marker's principal
+    one            same as marker  that principal
+    one            different       refuse
+    two or more    one of them     that principal (a runner started from another)
+    two or more    not one of them refuse
+    two or more    absent          refuse
+    =============  ==============  ======================================
+
+    Refusing costs a runner its memory until fixed; storing a row under the wrong
+    principal cannot be undone. So every doubtful case refuses.
+    """
+    found = tuple(spec.principal for spec in markers_present(env))
+    if not found:
+        if cli_principal:
+            return cli_principal
+        raise BridgeStartupError(
+            "no runner marker in the environment and no --principal, so the calling runner is unknown; "
+            "give this runner's own config entry `--principal runner:<name>`"
+        )
+    if cli_principal is None:
+        if len(found) == 1:
+            return found[0]
+        raise BridgeStartupError(
+            f"several runner markers are present ({', '.join(found)}) and no --principal names the caller; "
+            "use the runner's own config entry, which passes `--principal runner:<name>`"
+        )
+    if cli_principal in found:
+        return cli_principal
+    raise BridgeStartupError(
+        f"--principal {cli_principal} does not match the runner marker(s) in the environment "
+        f"({', '.join(found)}); refusing to write as a runner that is not the caller"
+    )
+
+
 def _run_streamable(server: str, principal: str, timeout: float) -> int:
     try:
-        discovery = discover_profile(server, Path.cwd())
-        with runtime_session(discovery) as before_exchange:
-            token = get_token(principal)
-            if not token:
-                raise BridgeStartupError(
-                    f"the token for principal {principal} is empty"
+        # The backend is ready (started if it was stopped) before discovery, and
+        # before any token is read; the attach record lasts the whole session.
+        with launcher.bridge_backend(server, cwd=Path.cwd(), env=os.environ):
+            discovery = discover_profile(server, Path.cwd())
+            with runtime_session(discovery) as before_exchange:
+                token = get_token(principal)
+                if not token:
+                    raise BridgeStartupError(
+                        f"the token for principal {principal} is empty"
+                    )
+                client = _StreamableClient(
+                    f"{discovery.base_url}/mcp",
+                    token,
+                    discovery.ids,
+                    timeout,
+                    before_exchange,
                 )
-            client = _StreamableClient(
-                f"{discovery.base_url}/mcp",
-                token,
-                discovery.ids,
-                timeout,
-                before_exchange,
-            )
-            del token
-            return _serve_streamable(client, server, principal)
+                del token
+                return _serve_streamable(client, server, principal)
+    except launcher.LaunchError as exc:
+        return _fail_startup(str(exc))
     except (BridgeStartupError, BridgeRuntimeError) as exc:
         return _fail_startup(str(exc))
     except AuthError as exc:
@@ -632,9 +685,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--server",
         choices=sorted(PROFILES),
         help="Authenticated streamable-HTTP mode: find this server's port in the nearest "
-        f"{ENVRC_FILENAME} (requires --principal)",
+        f"{ENVRC_FILENAME}; the principal comes from the runner's marker and --principal",
     )
-    parser.add_argument("--principal", help="Principal whose keychain token is sent (for example: runner:codex)")
+    parser.add_argument(
+        "--principal",
+        help="Principal whose keychain token is sent (for example: runner:codex); with --server, "
+        "omit it only when exactly one runner marker is present",
+    )
     parser.add_argument(
         "--timeout",
         type=float,
@@ -647,8 +704,6 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.server and not args.principal:
-        parser.error("--server requires --principal")
     if args.principal and not args.server:
         parser.error("--principal is only used with --server")
 
@@ -656,7 +711,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     timeout = _resolve_timeout(args.timeout)
 
     if args.server:
-        return _run_streamable(args.server, args.principal, timeout)
+        try:
+            principal = resolve_principal(args.principal, os.environ)
+        except BridgeStartupError as exc:
+            return _fail_startup(str(exc))
+        return _run_streamable(args.server, principal, timeout)
 
     while True:
         line = sys.stdin.readline()

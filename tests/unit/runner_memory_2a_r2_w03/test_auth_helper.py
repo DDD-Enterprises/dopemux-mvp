@@ -36,7 +36,7 @@ def test_should_accept_only_runner_and_internal_principals():
 def test_should_flag_principals_outside_the_known_2a_list():
     assert is_known_principal("runner:claude")
     assert is_known_principal("internal:brain")
-    assert not is_known_principal("runner:grok")
+    assert not is_known_principal("runner:agy")
 
 
 def test_should_generate_32_random_bytes_as_base64url():

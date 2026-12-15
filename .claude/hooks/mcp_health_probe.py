@@ -44,8 +44,18 @@ def _cache_path(project_root: Path) -> Path:
     return project_root / ".claude" / _CACHE_FILENAME
 
 
+def _config_key(project_root: Path, config_path: Path | None) -> str:
+    """Cache key for the config a health line was read from ("" is ``.mcp.json``)."""
+    if config_path is None:
+        return ""
+    try:
+        return Path(config_path).resolve().relative_to(Path(project_root).resolve()).as_posix()
+    except (OSError, ValueError):
+        return str(config_path)
+
+
 def _load_cache(project_root: Path, signature: str) -> dict | None:
-    """Return cached health dict if < 15 min old, else None."""
+    """Return cached health dict if < 15 min old and for the same resolved endpoints, else None."""
     try:
         data = json.loads(_cache_path(project_root).read_text())
         if data.get("endpoint_signature") != signature:
@@ -120,13 +130,42 @@ def _repo_ports(project_root: Path, keys: set[str]) -> dict[str, int | None]:
     return values
 
 
-def _resolve_servers(project_root: Path) -> tuple[dict, str]:
-    """Resolve one snapshot for probing and cache identity, without side effects."""
+def _declared_servers(mcp_file: Path) -> dict:
+    """Servers a runner's own MCP file declares, as ``{name: {type, url}}``.
+
+    ``.mcp.json`` style files carry ``mcpServers``; a ``.toml`` file (Codex, Grok)
+    carries ``[mcp_servers.<name>]`` tables, where an entry with a ``url`` is
+    http and any other entry is stdio. Raises on anything unreadable; the caller
+    treats that as "no servers".
+    """
+    if mcp_file.suffix == ".toml":
+        import tomllib
+
+        tables = tomllib.loads(mcp_file.read_text()).get("mcp_servers", {})
+        servers: dict = {}
+        for name, entry in tables.items():
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("url"):
+                servers[name] = {"type": entry.get("type") or "http", "url": str(entry["url"])}
+            else:
+                servers[name] = {"type": "stdio"}
+        return servers
+    return json.loads(mcp_file.read_text()).get("mcpServers", {})
+
+
+def _resolve_servers(project_root: Path, config_path: Path | None = None) -> tuple[dict, str]:
+    """Resolve one snapshot for probing and cache identity, without side effects.
+
+    ``config_path`` is the runner's own MCP file; ``None`` reads ``.mcp.json``. The
+    file's name is part of the signature, so one runner's cached line is never
+    served to another runner that reads a different file.
+    """
+    mcp_file = Path(config_path) if config_path is not None else project_root / ".mcp.json"
     try:
-        config = json.loads((project_root / ".mcp.json").read_text())
-    except (OSError, ValueError):
-        config = {}
-    servers = config.get("mcpServers", {})
+        servers = _declared_servers(mcp_file)
+    except Exception:  # noqa: BLE001 - unreadable or unparsable: no servers
+        servers = {}
     keys = set()
     for entry in servers.values():
         if entry.get("type") in ("http", "sse"):
@@ -149,7 +188,7 @@ def _resolve_servers(project_root: Path) -> tuple[dict, str]:
             resolved[name] = {"up": None}
     # Hash only declared endpoints + resolved ports, not envrc credentials/body.
     signature = hashlib.sha256(json.dumps(
-        {"version": 1, "resolved": resolved, "endpoints": {
+        {"version": 1, "config": _config_key(project_root, config_path), "resolved": resolved, "endpoints": {
             name: {"type": entry.get("type"), "url": entry.get("url")}
             for name, entry in servers.items()
         }}, sort_keys=True).encode()).hexdigest()
@@ -191,14 +230,15 @@ def _probe_servers(project_root: Path, resolved: dict | None = None) -> dict:
     }
 
 
-def emit_mcp_health(project_root: Path) -> str | None:
+def emit_mcp_health(project_root: Path, config_path: Path | None = None) -> str | None:
     """Return a compact health line for SessionStart injection, or None.
 
-    Reuses cache only for unchanged resolved endpoints and age < 15 min.
-    Never raises; returns None on unexpected failure.
+    ``config_path`` is the runner's own MCP file; ``None`` reads ``.mcp.json``.
+    Reuses cache only for unchanged resolved endpoints read from the same file and
+    age < 15 min. Never raises; returns None on unexpected failure.
     """
     try:
-        resolved, signature = _resolve_servers(project_root)
+        resolved, signature = _resolve_servers(project_root, config_path)
         cached = _load_cache(project_root, signature)
         if cached:
             return _format_health(cached, project_root)

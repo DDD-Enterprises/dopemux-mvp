@@ -476,9 +476,9 @@ dopemux mcp fleet doctor --repo ~/code/your-project \
   worktrees and projects that run the same checkout reuse the shared image (one key per
   checkout path and Dockerfile version). A change to sidecar source code that leaves
   its Dockerfile alone is not picked up until you [force a rebuild](#force-a-rebuild).
-* **The Copilot proxy config (`mcp-proxy-config.copilot.yaml`) is rendered but NOT_RUN /
-  unverified**: `dopemux mcp generate` writes the launcher entries into it, and no Copilot
-  session has been run against them.
+* **No Copilot proxy config is generated any more**: `mcp-proxy-config.copilot.yaml` was removed
+  because nothing read it. Copilot gets its memory entries from `~/.copilot/mcp-config.json`
+  (NOT_RUN / unverified against a live session beyond the W0 findings).
 * A project that already has rows in the shared ConPort store stays on it (`legacy_shared`).
 * Preferred ports still derive from hash `%100`; leases rebind on conflict.
 * Lease prune is not automatic; `doctor` may report `LEASE_STALE` without deleting.
