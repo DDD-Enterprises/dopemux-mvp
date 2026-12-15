@@ -32,6 +32,7 @@ import yaml
 from dopemux.auth.runners import RUNNERS, RunnerSpec
 from dopemux.commands import mcp_commands
 from dopemux.mcp import runner_configs
+from dopemux.mcp.fleet_catalog import MCPFleetCatalogError
 
 FINDING_CODES: Tuple[str, ...] = (
     "BRIDGE_OK",
@@ -50,6 +51,7 @@ FINDING_CODES: Tuple[str, ...] = (
     "UNVERIFIED_CALLS",
     "OUT_OF_SCOPE",
     "SERVER_UNQUALIFIED",
+    "CONFIG_PATH_UNKNOWN",
 )
 
 OUT_OF_SCOPE_RUNNERS: Tuple[str, ...] = ("opencode", "agy")
@@ -414,7 +416,20 @@ def inspect_runner(
     unreadable = False  # an unreadable file may hold the entry: do not call it missing
     own_unparseable = False
     loaded: List[Tuple[_Source, str, Optional[Dict[str, Any]]]] = []  # servers is None: unparseable
-    for source in _sources(spec, repo, home):
+    try:
+        sources = _sources(spec, repo, home)
+    except MCPFleetCatalogError:
+        # The file this runner reads cannot be named (Command Code refuses a non-ASCII
+        # path). Report it for this runner alone; the message can quote the path.
+        finding = Finding(
+            "CONFIG_PATH_UNKNOWN",
+            spec.name,
+            None,
+            None,
+            "the config file this runner reads cannot be located",
+        )
+        return RunnerReport(spec.name, spec.principal, (finding,))
+    for source in sources:
         shown = _display(source.path, repo, home)
         if not source.path.is_file():
             continue

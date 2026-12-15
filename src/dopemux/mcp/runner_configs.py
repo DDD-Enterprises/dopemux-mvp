@@ -24,6 +24,7 @@ from dopemux.auth.runners import RUNNERS
 from dopemux.commands import mcp_commands
 from dopemux.mcp.fleet_catalog import (
     MCPFleetCatalogError,
+    _agent_exposure,
     _line_terminator,
     _locate_marked_region,
     _toml_string,
@@ -51,9 +52,37 @@ def memory_bridge_entries(
     }
 
 
-def _memory_server_names(catalog: dict[str, Any]) -> list[str]:
+# The bridge entry reads and writes, so only a `full` row (or a server with no `agents:`
+# field, which records no restriction) gets one; the Codex in-repo write uses the same set.
+_BRIDGE_EXPOSURES = (None, "full")
+
+
+def _memory_server_names(catalog: dict[str, Any], runner: str) -> list[str]:
+    """Memory servers the catalog lets ``runner`` reach through the bridge, in table order."""
     servers = catalog.get("servers", {})
-    return [name for name in mcp_commands.MEMORY_BRIDGE_SERVERS if name in servers]
+    return [
+        name
+        for name in mcp_commands.MEMORY_BRIDGE_SERVERS
+        if name in servers and _agent_exposure(servers[name], runner) in _BRIDGE_EXPOSURES
+    ]
+
+
+def _set_memory_entries(
+    servers: dict[str, Any], runner: str, catalog: dict[str, Any], global_root: Path | None
+) -> None:
+    """Set the allowed memory entries in a JSON ``mcpServers`` map and drop the denied ones.
+
+    A memory server the catalog does not declare is left as it is.
+    """
+    entries = memory_bridge_entries(runner, global_root=global_root)
+    allowed = _memory_server_names(catalog, runner)
+    declared = catalog.get("servers", {})
+    for name in mcp_commands.MEMORY_BRIDGE_SERVERS:
+        if name in allowed:
+            command, args = entries[name]
+            servers[name] = {"command": command, "args": list(args)}
+        elif name in declared:
+            servers.pop(name, None)
 
 
 def _grok_region(catalog: dict[str, Any], global_root: Path | None = None) -> str:
@@ -63,7 +92,7 @@ def _grok_region(catalog: dict[str, Any], global_root: Path | None = None) -> st
         + " — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`."
         + " Do not hand-edit this section."
     ]
-    for name in _memory_server_names(catalog):
+    for name in _memory_server_names(catalog, "grok"):
         command, args = entries[name]
         lines += [
             "",
@@ -158,15 +187,13 @@ def render_commandcode_local_scope(
 ) -> dict[str, Any]:
     """Command Code local-scope `mcp.json` content with the memory entries set.
 
-    Keys the generator does not own are kept; ``existing`` is not mutated. No repo
-    file is produced; the home write belongs to Task 7.
+    Keys the generator does not own are kept; ``existing`` is not mutated. A memory
+    server whose catalog row does not give Command Code ``full`` exposure is removed.
+    No repo file is produced; the home write belongs to Task 7.
     """
     rendered: dict[str, Any] = dict(existing or {})
     servers = dict(rendered.get("mcpServers") or {})
-    entries = memory_bridge_entries("commandcode", global_root=global_root)
-    for name in _memory_server_names(catalog):
-        command, args = entries[name]
-        servers[name] = {"command": command, "args": list(args)}
+    _set_memory_entries(servers, "commandcode", catalog, global_root)
     rendered["mcpServers"] = servers
     return rendered
 
@@ -211,15 +238,13 @@ def render_copilot_user_config(
     """Copilot `~/.copilot/mcp-config.json` content with the memory entries set (plan Task 6, C21).
 
     Owns only the ``conport`` and ``dope-memory`` keys of ``mcpServers``; every other
-    key and server is kept and ``existing`` is not mutated. No tracked Copilot file
+    key and server is kept and ``existing`` is not mutated. A memory server whose
+    catalog row does not give Copilot ``full`` exposure is removed. No tracked Copilot file
     is generated (no `.github/mcp.json`) and there is no Copilot parity check; the
     home write belongs to Task 7.
     """
     rendered: dict[str, Any] = dict(existing or {})
     servers = dict(rendered.get("mcpServers") or {})
-    entries = memory_bridge_entries("copilot", global_root=global_root)
-    for name in _memory_server_names(catalog):
-        command, args = entries[name]
-        servers[name] = {"command": command, "args": list(args)}
+    _set_memory_entries(servers, "copilot", catalog, global_root)
     rendered["mcpServers"] = servers
     return rendered
