@@ -140,6 +140,18 @@ def test_capture_fails_closed_without_repo_root(tmp_path, monkeypatch):
     non_repo.mkdir(parents=True)
     monkeypatch.chdir(non_repo)
 
+    # Host ancestors (including /tmp on isolated runners) may have markers.
+    # Make this test's no-marker condition independent of that host state.
+    marker_paths = {
+        parent / marker
+        for parent in (non_repo, *non_repo.parents)
+        for marker in (".git", ".dopemux")
+    }
+    path_exists = Path.exists
+    monkeypatch.setattr(
+        Path, "exists", lambda path: path not in marker_paths and path_exists(path)
+    )
+
     with pytest.raises(CaptureError, match="fails closed"):
         emit_capture_event(
             {
