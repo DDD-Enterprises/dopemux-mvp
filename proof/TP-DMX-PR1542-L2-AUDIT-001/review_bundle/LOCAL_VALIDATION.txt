@@ -1,0 +1,25 @@
+PR 1542 local validation at 8ca9ceaf822281fb7556f5349bf2fdcdee355c5b (2026-12-13T20:33:06Z); checkout at proof-only successor 8ca9ceaf8, source files identical to the audited head
+$ <repo .venv python> scripts/governance/validate_change_contract.py --base 479233ea1da9626c2b4597f740842df0d8d954a7 --head 14cb5d99faf43ff8ae11c83aa39f54b490c73482
+  [L2] .claude/modules/shared/governance-principles.md
+  [L2] AGENTS.md
+  [L2] docs/03-reference/governance/evidence-economy.md
+  [L2] docs/03-reference/governance/model-routing.md
+  [L2] docs/ops/embedded-audit.md
+  [L2] out/DMX-AUTHORITY-SERIES-MASTER.md
+exit=0
+
+$ git diff --check 479233ea1da9626c2b4597f740842df0d8d954a7 14cb5d99faf43ff8ae11c83aa39f54b490c73482
+
+exit=0
+
+$ <repo .venv python> -m pytest -q -p no:cacheprovider --no-cov tests/test_model_routing_consistency.py tests/test_model_routing_policy.py tests/governance
+........................................................................ [ 33%]
+........................................................................ [ 50%]
+........................................................................ [ 67%]
+........................................................................ [ 84%]
+................................................................         [100%]
+424 passed in 15.63s
+exit=0
+
+privacy scan of added lines (home path, email): CLEAN
+

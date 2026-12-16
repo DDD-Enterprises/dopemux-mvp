@@ -1,0 +1,8 @@
+.claude/PROJECT_INSTRUCTIONS.md
+.claude/claude.md
+.claude/modules/shared/governance-principles.md
+AGENTS.md
+docs/03-reference/governance/evidence-economy.md
+docs/03-reference/governance/model-routing.md
+docs/ops/embedded-audit.md
+out/DMX-AUTHORITY-SERIES-MASTER.md
