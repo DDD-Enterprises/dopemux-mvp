@@ -1,0 +1,11 @@
+# Exact invocation record -- PR #1530 L3 embedded audit (operator-approved grok-cli/grok-4.5 route)
+# grok 1.0.104 (c886b8920efa) [stable]; session_id=01a24680-b806-7d20-b8a7-4a4ba6915a7f
+# start=2026-12-05T13:59:30Z end=2026-12-05T14:00:00Z exit=0
+# subject head=173b976baf0f5b0d314731f101c77198731f7fe9 base=cbec9b7203eba0c42fb196df1638bb4e59f4f983
+# cwd=sealed dir containing only AUDIT_PROMPT.txt (built by scripts/audit/pal_clink_runner.py --build-prompt; proof/** excluded)
+# raw output sha256=67e65dbd9c0c02a8d374b9e5f74711014e60de9ebcda7795829ce73541b16638
+# prompt sha256=7b2d9e074eafc521b7914d7a6886525ae8b265bb82d77c6565c5f46894496b9d
+# observed identity: current_model_id='grok-4.5' reasoning_effort='high'
+# containment: init tools=[] ; session tool_definitions.json=[] ; no tool_use blocks ; system prompt replaced
+
+grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override "<SYSTEM_PROMPT.txt>" --disallowed-tools "<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>" --deny "Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources" --no-subagents --disable-web-search --no-plan --no-memory --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt > AUDIT_OUTPUT_RAW.jsonl

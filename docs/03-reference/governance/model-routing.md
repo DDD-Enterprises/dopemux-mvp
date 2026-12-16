@@ -62,8 +62,13 @@ in the machine-readable policy as an inactive/historical broker block (packet P5
 cheaperinference.com migration) — see `config/ai/model-routing.policy.yaml`.
 
 The goal is to ensure cheap models gather facts but never make architecture or
-security decisions, and that implementation and judgment always operate under approved
-task-packet constraints with proof captured.
+security decisions, and that supervised implementation and judgment operate under
+approved task-packet constraints with proof captured. Authorized routine L0/L1 work
+follows the routine path in [AGENTS.md section 3](../../../AGENTS.md#3-default-behavior):
+one owner, targeted checks, and a compact result, plus any audit its delivery route
+requires. In this document, "approved packet" requirements (including the
+`implementer_standard` `requires` list in `config/ai/model-routing.policy.yaml`) apply
+to supervised work.
 
 ---
 
@@ -90,7 +95,7 @@ preserved, not laundered (repo truth beats docs).
 | `cheap_read` | read-only investigation, grep, inventory, status, housekeeping | no | no |
 | `investigation` | bounded subsystem understanding; starts cheap, escalates to planner_strong | no | no |
 | `planner_strong` | architecture, task packet design, validation strategy, rollback strategy | no | no |
-| `implementer_standard` | scoped edits from an **approved packet** with file allowlist | **yes** | no |
+| `implementer_standard` | scoped edits from an **approved packet** with file allowlist (supervised work), or authorized routine L0/L1 edits under AGENTS.md section 3 | **yes** | no |
 | `judge_strong` | synthesis, readiness decision, proof review, merge-risk assessment | no | no |
 | `self_audit` | independent audit before final handoff; formal verdict required | no | no |
 
@@ -180,8 +185,11 @@ truth for architecture decisions, task scope, or proof verdicts.
 
 **6. Model routing used to bypass Task Packet gates.**
 A cheap_read stage is used to perform scoped implementation work to avoid writing a
-Task Packet. Every non-trivial repo-changing operation requires an approved packet,
-file allowlist, and validation gates — regardless of which model is used.
+Task Packet. Supervised repo-changing work, as defined in
+[AGENTS.md section 3](../../../AGENTS.md#3-default-behavior), requires an approved
+packet, file allowlist, and validation gates — regardless of which model is used.
+Only authorized routine L0/L1 work takes the section 3 routine path; a cheaper model
+never makes work routine.
 
 **7. Multi-agent consensus theatre without evidence.**
 Multiple agents are invoked and their outputs are averaged or synthesized into a
@@ -222,8 +230,10 @@ the proof bundle under `actual_tool`, `actual_model`, `provider`, `stage_slot`,
 
 ## 8. Proof requirements
 
-Every substantive run must record the **actual** route, not just the intended one.
-Required fields per run:
+Every substantive supervised run must record the **actual** route, not just the
+intended one. A routine L0/L1 run (AGENTS.md section 3) states in its compact result
+the tool and model it actually used for any model call, or `UNKNOWN`, and does not
+need the full field set. Required fields per supervised run:
 
 - `actual_tool` — which tool was used (e.g., `claude_code`, `codex`, `copilot`)
 - `actual_model` — the model that executed the stage

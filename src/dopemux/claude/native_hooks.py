@@ -3,6 +3,10 @@ Dopemux Native Hook Adapter for Claude Code.
 
 Implements deterministic workflow-aware hook behavior for context injection,
 tool logging, and stop-gate continuity.
+
+The tracked hook files start ``dopemux.runner_hooks.core``, which calls this
+adapter for Claude Code and Codex. ``main()`` stays the entry for
+``dopemux native-hooks run`` and ``.claude/hooks/run_native_hooks.sh``.
 """
 
 from __future__ import annotations
@@ -52,35 +56,19 @@ except ImportError:
     PRE_PLAN_GUIDANCE = ""  # type: ignore[misc]
     POST_PLAN_GUIDANCE = ""  # type: ignore[misc]
 
-try:
-    from proof_tracking_guard import on_proof_write
-except ImportError:
-    def on_proof_write(_root, _fp, _sid=None): return None  # type: ignore[misc]
+# The red-lane guard, its warnings, the edit advisories and the session probes come
+# from the shared hook core, which Claude Code, Codex and Grok use alike.
+from dopemux.runner_hooks import core as hook_core  # noqa: E402
+from dopemux.runner_hooks import translators as hook_translators  # noqa: E402
 
 try:
-    from mcp_health_probe import emit_mcp_health
+    from dopemux.claude.dispatch_gate import check as _desk_gate_check
 except ImportError:
-    def emit_mcp_health(_root): return None  # type: ignore[misc]
-
-try:
-    from untracked_work_probe import emit_untracked_work_advisory
-except ImportError:
-    def emit_untracked_work_advisory(_root, _sid=None): return None  # type: ignore[misc]
-
-try:
-    from dcp_surface_guard import surface_guard_block, surface_guard_warnings
-except ImportError:
-    def surface_guard_block(_tool, _inp, _root): return None  # type: ignore[misc]
-    def surface_guard_warnings(_tool, _inp, _root, _sid=None): return []  # type: ignore[misc]
-
-try:
-    from dcp_denylist_nudge import on_facade_edit
-except ImportError:
-    def on_facade_edit(_root, _fp, _sid=None): return None  # type: ignore[misc]
+    def _desk_gate_check(_r, _b, task=None): return None  # type: ignore[misc]
 
 from dopemux.workflow import WorkflowStatus, contains_completion_token, parse_workflow_checkpoint  # noqa: E402
 from dopemux.workflow.service import WorkflowKernel  # noqa: E402
-from dopemux.memory.capture_client import try_emit_promotable_capture_event  # noqa: E402
+from dopemux.memory.capture_client import PRINCIPAL_HOOKS, try_emit_promotable_capture_event  # noqa: E402
 
 try:
     from dopemux.claude.activity_ratelimit import should_emit_heartbeat
@@ -99,6 +87,9 @@ EXIT_SUCCESS = 0
 EXIT_BLOCK = 2
 DEFAULT_ACTIVITY_STREAM = "dopemux:events"
 NATIVE_HOOK_ACTIVITY_EVENT_TYPE = "native_hook_activity"
+# Wave 2A R2 W06: hooks carry no token, so every ledger row and Redis event they
+# write names this principal and is marked self-asserted (never verified).
+NATIVE_HOOK_WRITE_PRINCIPAL = PRINCIPAL_HOOKS
 
 
 def _native_hook_activity_events_enabled() -> bool:
@@ -132,8 +123,13 @@ def _emit_activity_event(
     tool_name: Optional[str] = None,
     session_id: Optional[str] = None,
     project_root: Optional[Path] = None,
+    runner: str = "claude",
 ) -> bool:
     """Emit a content-free native hook activity event to Redis Streams.
+
+    ``runner`` names the runner whose hook fired (Wave 2B shared hook core). It is
+    written into ``data`` only for a runner other than Claude Code, so Claude Code's
+    payload keys stay exactly as they were.
 
     Low-signal heartbeat pings (this event class is content-free by design)
     are coalesced per session via ``activity_ratelimit`` (MCPINT-FND-HYG-007 /
@@ -144,9 +140,10 @@ def _emit_activity_event(
     if not _native_hook_activity_events_enabled():
         return False
 
-    heartbeat_key = ":".join(
-        [NATIVE_HOOK_ACTIVITY_EVENT_TYPE, hook_event_name, status, tool_name or ""]
-    )
+    heartbeat_parts = [NATIVE_HOOK_ACTIVITY_EVENT_TYPE, hook_event_name, status, tool_name or ""]
+    if runner != "claude":
+        heartbeat_parts.append(runner)
+    heartbeat_key = ":".join(heartbeat_parts)
     if not should_emit_heartbeat(
         heartbeat_key,
         session_id=session_id,
@@ -163,6 +160,8 @@ def _emit_activity_event(
         }
         if tool_name:
             data["tool_name"] = tool_name
+        if runner != "claude":
+            data["runner"] = runner
 
         client.xadd(
             os.environ.get("DOPEMUX_ACTIVITY_EVENT_STREAM", DEFAULT_ACTIVITY_STREAM),
@@ -170,6 +169,8 @@ def _emit_activity_event(
                 "event_type": NATIVE_HOOK_ACTIVITY_EVENT_TYPE,
                 "timestamp": datetime.utcnow().isoformat() + "Z",
                 "source": "dopemux.native_hooks",
+                "write_principal": NATIVE_HOOK_WRITE_PRINCIPAL,
+                "write_principal_self_asserted": "1",
                 "data": json.dumps(data, sort_keys=True, separators=(",", ":")),
             },
             maxlen=10000,
@@ -225,6 +226,7 @@ def _emit_bounded_hook_error_capture(
             repo_root=project_root,
             emit_event_bus=False,
             session_id=None,
+            principal=NATIVE_HOOK_WRITE_PRINCIPAL,
         )
     except Exception:
         return None
@@ -268,10 +270,29 @@ def _workflow_context_lines(state, *, include_gates: bool = False) -> str:
     return "\n".join(lines)
 
 
-class NativeHookAdapter:
-    """Handle Claude Code command hooks for Dopemux workflow continuity."""
+def _best_effort_reap(**kwargs: Any) -> None:
+    """Reap sidecars of removed or idle worktrees (design D8); never affects the hook.
 
-    def __init__(self, project_root: Optional[Path] = None):
+    ``reap.maybe_reap`` is throttled and honours the kill switch (``reap.disabled``
+    file, ``DOPEMUX_MCP_REAP=0``). Any failure, including an import error, is swallowed.
+    """
+    try:
+        from dopemux.mcp import reap
+
+        reap.maybe_reap(**kwargs)
+    except Exception:  # noqa: BLE001 - a cleanup failure must never change a hook decision
+        pass
+
+
+class NativeHookAdapter:
+    """Handle Claude Code command hooks for Dopemux workflow continuity.
+
+    ``runner`` is the runner whose hook fired (``claude`` or ``codex``); it selects
+    the tool table that says which calls are file edits.
+    """
+
+    def __init__(self, project_root: Optional[Path] = None, runner: str = "claude"):
+        self.runner = runner
         self.project_root = (project_root or Path.cwd()).resolve()
         self.instance_id = os.environ.get("DOPEMUX_INSTANCE_ID") or "A"
         self.session_id: Optional[str] = None
@@ -368,11 +389,36 @@ class NativeHookAdapter:
             return self._allow(system_message=f"Dopemux hook fallback: {type(exc).__name__}")
         return self._allow()
 
+    def _desk_gate_context(self) -> Optional[str]:
+        """Advisory Dispatch desk gate text; never raises, never denies."""
+        try:
+            # The dispatcher cannot tell Claude Code from Codex: generic `by`.
+            task = os.environ.get("DISPATCH_DESK_TASK") or None
+            result = _desk_gate_check(self.project_root, "native-hook", task)
+            state = getattr(result, "state", None)
+            if state == "UNKNOWN":
+                return "Dispatch desk gate state is UNKNOWN; work is allowed."
+            if state == "PAUSE_REQUESTED":
+                reason = "the operator requested a pause on the Dispatch desk."
+            elif state == "UNAPPROVED":
+                reason = "no operator approval recorded on the Dispatch desk."
+            else:
+                return None
+            return (
+                f"[DISPATCH DESK ADVISORY] {reason}\n"
+                "Stop, change nothing further, and report to the operator."
+            )
+        except Exception:
+            return None
+
     def _on_session_start(self) -> Tuple[int, Dict[str, Any]]:
         reset_edit_counter(self.project_root, self.session_id)
-        mcp_health = emit_mcp_health(self.project_root)
+        mcp_health = hook_core.mcp_health_line(self.runner, self.project_root)
         orch_ctx = emit_session_context(self.project_root)
-        untracked_ctx = emit_untracked_work_advisory(self.project_root, self.session_id)
+        untracked_ctx = hook_core.untracked_work_line(self.project_root, self.session_id)
+        desk_ctx = self._desk_gate_context()
+        extra = [untracked_ctx, desk_ctx]
+        untracked_ctx = "\n\n".join(filter(None, extra)) or None
         state = self._active_state()
         if not state:
             combined = "\n\n".join(filter(None, [mcp_health, orch_ctx, untracked_ctx]))
@@ -405,6 +451,7 @@ class NativeHookAdapter:
             status="observed",
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         state = self._active_state()
         if not state:
@@ -429,6 +476,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         tool_input = data.get("tool_input") or {}
 
@@ -444,7 +492,8 @@ class NativeHookAdapter:
             return self._deny_tool(block_reason)
 
         # Hard block: DCP red-lane seam guard (DCP-RED-MERGE-SEAM-0001).
-        dcp_block = surface_guard_block(tool_name, tool_input, self.project_root)
+        normalized = hook_translators.translate(self.runner, "PreToolUse", data)
+        dcp_block = hook_core.guard_block(normalized, self.project_root)
         if dcp_block:
             return self._deny_tool(dcp_block)
 
@@ -453,9 +502,8 @@ class NativeHookAdapter:
         if tool_name == "EnterPlanMode" and PRE_PLAN_GUIDANCE:
             extra_parts.append(PRE_PLAN_GUIDANCE)
         extra_parts.extend(skill_enforcement_warnings(tool_name, tool_input, config_text))
-        extra_parts.extend(surface_guard_warnings(
-            tool_name, tool_input, self.project_root, self.session_id
-        ))
+        extra_parts.extend(hook_core.guard_warnings(normalized, self.project_root))
+        extra_parts.extend(hook_core.shell_warning(normalized, self.project_root))
         extra_context = "\n\n".join(p for p in extra_parts if p) or None
 
         state = self._active_state()
@@ -519,6 +567,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         tool_input = data.get("tool_input") or {}
         tool_response = data.get("tool_response")
@@ -542,14 +591,10 @@ class NativeHookAdapter:
             nudge = on_edit_tool(self.project_root, self.session_id)
             if nudge:
                 advisory_parts.append(nudge)
-            fp = str((tool_input or {}).get("file_path") or "")
-            if fp:
-                proof_nudge = on_proof_write(self.project_root, fp, self.session_id)
-                if proof_nudge:
-                    advisory_parts.append(proof_nudge)
-                deny_nudge = on_facade_edit(self.project_root, fp, self.session_id)
-                if deny_nudge:
-                    advisory_parts.append(deny_nudge)
+        # Proof-tracking and facade-denylist advisories, for edit and patch tools only.
+        advisory_parts.extend(hook_core.post_tool_advisories(
+            hook_translators.translate(self.runner, "PostToolUse", data), self.project_root
+        ))
         advisory = "\n\n".join(advisory_parts) or None
 
         state = self._active_state()
@@ -584,6 +629,7 @@ class NativeHookAdapter:
             tool_name=tool_name,
             session_id=self.session_id,
             project_root=self.project_root,
+            runner=self.runner,
         )
         _emit_bounded_hook_error_capture(
             project_root=self.project_root,
@@ -608,6 +654,7 @@ class NativeHookAdapter:
         return self._allow()
 
     def _on_stop(self, data: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        _best_effort_reap(deadline_s=60)  # Stop/SubagentStop: hook defaults, 60 s deadline
         state = self._active_state()
         if not state:
             return self._allow()
@@ -649,6 +696,15 @@ class NativeHookAdapter:
         )
 
     def _on_session_end(self, data: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        # SessionEnd hooks share a short budget (settings.json raises ours to 60 s):
+        # one candidate, launcher-style docker bounds, 45 s deadline.
+        _best_effort_reap(
+            throttle_s=0,
+            max_candidates=1,
+            deadline_s=45,
+            stop_time_s=3,
+            cmd_timeout_s=10.0,
+        )
         state = self._active_state()
         if not state:
             return self._allow()
@@ -664,16 +720,21 @@ class NativeHookAdapter:
 
 def main() -> None:
     """CLI entry point for the hook script."""
-    raw_input = sys.stdin.read()
-    if not raw_input:
+    # Fail open: an unreadable or non-JSON payload must never block the session.
+    try:
+        raw_input = sys.stdin.read()
+        payload = json.loads(raw_input) if raw_input else None
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        sys.exit(EXIT_SUCCESS)
+    if not isinstance(payload, dict):
         sys.exit(EXIT_SUCCESS)
 
-    try:
-        payload = json.loads(raw_input)
-    except json.JSONDecodeError:
-        sys.exit(1)
-
-    adapter = NativeHookAdapter()
+    # Claude Code runs hooks with cwd set to the session checkout, which the
+    # payload's "cwd" also names; honour it so workflow state follows the checkout.
+    cwd = payload.get("cwd")
+    adapter = NativeHookAdapter(
+        project_root=Path(cwd) if isinstance(cwd, str) and cwd else None
+    )
     exit_code, response = adapter.handle_event(payload)
     if response:
         sys.stdout.write(json.dumps(response))

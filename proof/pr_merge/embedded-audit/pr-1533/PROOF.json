@@ -1,0 +1,92 @@
+{
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
+  },
+  "implementer": {
+   "model": "Claude models only: workstreams ran as Claude Code subagents (Sonnet and Opus requests; observed models UNKNOWN) and team-lead edits by claude-opus-5-5 (Co-Authored-By trailers; self-reported, not provider-attested). No xAI model wrote code in this PR.",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "embedded_audit": {
+  "auditor_model": "grok-4.7",
+  "auditor_tool": "grok-cli",
+  "exit_code": 0,
+  "findings": [
+   {
+    "body": "W05 through W08 landed. The tracked .mcp.json and .codex/config.toml already start conport and dope-memory through dopemux-run.sh --fail-closed, and the catalogs set claude_memory_route to bridge. Quote: \"the config entries that start the bridge through it are W05 and are not built.\". Accepted by the operator (Amendment 40); follow-up issue #1545.",
+    "id": "J04-J-1",
+    "severity": "MEDIUM",
+    "status": "ACCEPTED_RISK",
+    "title": "docs/03-reference/runner-hooks.md: stale Claude-route docs"
+   },
+   {
+    "body": "Revision 2 says it wins over the body, and this cell still says the route is direct. Both catalogs set claude_memory_route: bridge, and the tracked .mcp.json is the principal-free bridge form. Quote: \"the catalog key `claude_memory_route` (`direct` or `bridge`) exists and is `direct`\". Accepted by the operator (Amendment 40); follow-up issue #1545.",
+    "id": "J04-J-2",
+    "severity": "MEDIUM",
+    "status": "ACCEPTED_RISK",
+    "title": "docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md: stale Claude-route docs"
+   },
+   {
+    "body": "The proposed Wave 2B amendment still describes Claude Code as on direct HTTP. The move is in this diff. The section status is proposed, not accepted, so it does not change the accepted ADR. Quote: \"Claude Code stays on direct HTTP until its separate move\". Accepted by the operator (Amendment 40); follow-up issue #1545.",
+    "id": "J04-J-3",
+    "severity": "INFO",
+    "status": "ACCEPTED_RISK",
+    "title": "docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md: stale Claude-route docs"
+   },
+   {
+    "body": "Found by the team lead while checking J-1..J-3: the `dopemux mcp init` step says Claude Code stays on direct HTTP and the tracked .mcp.json is unchanged. Follow-up issue #1545.",
+    "id": "TL-1",
+    "severity": "LOW",
+    "status": "ACCEPTED_RISK",
+    "title": "docs/02-how-to/runner-memory-identity.md: init step still says direct HTTP"
+   },
+   {
+    "body": "Codex bot on 4392d2206: `dopemux mcp launch conport|dope-memory` refuses with LAUNCH_MCP_JSON_NOT_MANAGED once .mcp.json holds bridge entries, and the repair-config remedy cannot clear it. The bridge itself does not use that check. Fails closed. Recorded under Amendment 39 ruling 4; follow-up issue #1544.",
+    "id": "K-4",
+    "severity": "LOW",
+    "status": "ACCEPTED_RISK",
+    "title": "mcp launch refuses conport/dope-memory bridge entries"
+   }
+  ],
+  "fixes_applied": [
+   "Run 1 (on 1b7dbff46) J-1, stale Claude-route docs in AGENTS.md, .claude/claude.md and two how-tos: fixed in 708d7e809 (Amendment 39); run 2 found four more sentences (accepted, #1545)",
+   "Codex bot on 708d7e809, Grok gate-refusal preview copied the user's other .grok/config.toml tables: fixed in 4392d2206 (Amendment 39 addendum)",
+   "Codex bot on d2505700d, renderers ignored catalog exposure and the doctor aborted on a non-ASCII path: fixed in 223a52a67, bfb66f16d, 1b7dbff46 (Amendment 38)"
+  ],
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  },
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 1.0.106 (f5c6f2a85b5a) [stable]; session_id=01a277fb-8a3c-77f3-a77e-15eab64b7fe5; exit=0; 2026-12-15T04:35:02Z..2026-12-15T04:41:06Z; run 2 of 2 on this PR (run 1 on 1b7dbff46, superseded); raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "remaining_risks": [
+   "J04 check 8 FAIL: four stale doc sentences (J-1 runner-hooks.md, J-2 RFC revision 2 row C2, J-3 proposed ADR-MCPINT-002 amendment, TL-1 runner-memory-identity.md init step) still say Claude Code is on direct HTTP or the memory track is unbuilt; follow-up #1545.",
+   "K-4: manual `dopemux mcp launch conport|dope-memory` refuses bridge-shaped entries (fails closed; the bridge is unaffected); follow-up #1544.",
+   "K-1 (#1541, Amendment 33): after a sidecar port move with the old port taken, the bridge fails closed until repair-config and a reconnect.",
+   "K-2 (Amendment 34): in a project without scripts/runner/dopemux-run.sh, generated Codex/Grok entries name the dopemux checkout's launcher by absolute path.",
+   "K-3 (Amendment 28): the live-catalog history test fails by design on this branch.",
+   "No live acceptance has run for any runner (Claude Code on the bridge, Grok, Command Code, Copilot): NOT_RUN. Claude Code needs a runner:claude token after merge or its memory servers refuse at start-up.",
+   "Amendments 34 and 35 are not ratified by the operator.",
+   "Auditor model identity beyond the usage receipt (grok-4.7-build) is UNKNOWN; the verdict self-reports grok-4.5.",
+   "The audit ran without tools and judged the supplied diff and header only; validation_status NOT_RUN inside the audit. Repo-wide make lint and make type-check: NOT_RUN."
+  ],
+  "report_path": "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+ },
+ "generated_at": "2026-12-15T05:04:19Z",
+ "head_sha": "4392d220664956d15aa9c78f3fea3395901bf347",
+ "packet_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+ "pr_number": 1533,
+ "repo": "DDD-Enterprises/dopemux-mvp"
+}

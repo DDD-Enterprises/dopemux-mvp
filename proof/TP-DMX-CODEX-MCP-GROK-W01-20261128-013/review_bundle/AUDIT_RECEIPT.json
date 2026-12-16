@@ -1,0 +1,21 @@
+{
+  "completed_at": "2026-11-28T15:26:22.555546+00:00",
+  "process_exit_code": 0,
+  "wall_seconds_observed": 126.7,
+  "requested_model": "grok-4.7",
+  "response_claimed_models": [
+    "grok-4.7-build"
+  ],
+  "effort_requested": "high",
+  "effort_observed": "UNKNOWN",
+  "provider_attestation": "UNKNOWN",
+  "same_auditor_session_id": "01a22298-692f-78f3-a9df-5c4d615b45f6",
+  "num_turns": 3,
+  "stop_reason": "end_turn",
+  "original_auth_unchanged": true,
+  "own_auth_reference_removed": true,
+  "fallback_used": false,
+  "budget_consumed_this_allowance": 1,
+  "budget_remaining": 0,
+  "billing_amount": "UNKNOWN; no API-key/credit fallback used"
+}

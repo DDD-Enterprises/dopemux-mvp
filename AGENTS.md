@@ -25,39 +25,23 @@ or active entrypoints do not support.
 
 ## 3. Default Behavior
 
-- Simple questions: answer directly, cite the evidence used, and do not create process artifacts.
-- Every non-trivial design, implementation, investigation, repair, qualification, finality, or repo-changing execution request starts with one Supervisor MacroPacket issued by the Control Tower supervisor. The team lead executes its legal child workstreams and returns one aggregate result with proof.
-- Ambiguous work: choose the smallest safe slice that preserves authority boundaries instead of inventing scope.
-- Ask only when work is unsafe, impossible, blocked by missing credentials/secrets, or missing a decision that cannot be inferred safely from repo truth.
+### Routine path (already-authorized L0/L1)
+
+- Answer simple questions and do authorized read-only repository inspection directly. Use deterministic checks for L0.
+- For genuinely L1, reversible work that can be isolated and has no live effects, use one accountable implementer and one known workspace. Confirm the intended change and affected paths, do setup and implementation, run relevant checks and `git diff --check`, then return one compact result with what passed and what remains. A read-only check does not need a new worktree.
+- Do not require a fresh MacroPacket, synthetic child, separate ExecutionBinding, repeated intake, or another approval for routine steps already covered by the user's authorization or an active mandate. Reuse valid evidence. Ask only about an actual scope, ownership, permission, security, spending, or live-effect decision. Keep independent work moving.
+- This is a local execution path, not a lane reclassification, waiver, or publication permission. The highest applicable risk classification and any active packet, technical control, or required audit still govern. Do not use the routine path to change contracts, governance, authority, permissions, shared state, CI trust, production, or to retry uncertain effects. Keep any such effect outside the routine slice and route it through the applicable controls.
+
+### Supervised work
+
+Supervised work is L2/L3 work (including a single-owner change), work explicitly assigned to a supervised packet, or work that needs coordinated ownership across dependent or effectful slices. It always runs under a supervisor-issued MacroPacket: use the one already issued, or have the supervisor issue one before any mutation; never move such work to the routine path because no packet exists yet. Preserve any issued requirements. A MacroPacket coordinates two or more genuine workstreams without pooling their permissions; for a single-owner L2/L3 change, implementation and its independent validation are genuine workstreams. Do not invent ceremonial workstreams, and do not invent workstreams to qualify a routine task.
+
+The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
+
+### Repository checks
+
 - `tests/arch` runs in CI (unit test job); run `pytest tests/arch` before pushing changes to the registry, compose, the MCP catalog, personas or ports. Reference: `docs/03-reference/ci-contract-gates.md`.
 - Read ADHD engine state with `dopemux adhd status` (`--json` for scripts); exit 3 means the engine runs on its fallback class (only with `ADHD_ENGINE_ALLOW_DEGRADED_STARTUP`; a failed start without it is exit 1, unreachable). Reference: `docs/03-reference/adhd-status-cli.md`.
-
-Mandatory operating hierarchy:
-
-```text
-OPERATOR
- -> CONTROL TOWER SUPERVISOR
- -> SUPERVISOR MACROPACKET
- -> TEAM LEAD
- -> MULTIPLE CHILD WORKSTREAMS
- -> AGGREGATE RETURN
-```
-
-Every MacroPacket must contain at least two genuine workstreams, such as implementation,
-validation, custody, evidence, compatibility, route qualification, finality, or security.
-Never invent ceremonial work to satisfy the count. Child Task Packets remain scoped
-execution law: authority, risk lane, write allowlist, rollback, route, proof, and audit
-obligations are non-transferable. The envelope does not pool authority.
-
-The team lead coordinates legal children, uses one mutating implementer per workstream,
-and parallelizes mutating siblings only after proving disjoint physical and semantic
-writes, canonical writers, rollback, custody, and current workflow legality. Otherwise
-serialize explicitly. It cannot widen or transfer authority, lower risk, waive proof or
-audit, override Task Orchestrator, create operator authority, merge, activate, or serve
-as the required independent auditor for work it supervised. Continue unaffected legal
-children when one blocks unless a global stop applies. Return at real authority, risk,
-custody, writer, rollback, audit, or activation contradictions, no legal route,
-`FAIL` / `NEEDS_SUPERVISOR`, or an operator gate.
 
 ## 4. Codex End-to-End Default
 
@@ -79,9 +63,9 @@ Within the Supervisor MacroPacket, ChatGPT/Codex must execute this lifecycle for
 14. Freeze the exact substantive content head after review churn settles. For L2/L3: one independent final audit, subject to the packet's audit gate; no intermediate model audits. Later semantic changes invalidate that audit. Proof-only successors do not automatically require re-audit; validate their scope and subject binding deterministically.
 15. Emit child proof and one aggregate return preserving every child's status and subject. Remove a dedicated worktree only when authorized custody, retention, and cleanup obligations permit it.
 
-Do not emit a standalone Task Packet as the top-level deliverable for non-trivial work.
-The supervisor issues the MacroPacket; the team lead cannot create the next canonical
-MacroPacket or autonomously dispatch it without separate authority.
+For supervised work, the supervisor issues the MacroPacket; the team lead cannot
+create or dispatch a next canonical MacroPacket without authority. The routine
+path in section 3 returns a compact result rather than a new packet.
 
 **Evidence economy:** default model-call budgets are L0=0, L1≤1 implementer, L2/L3=1 implementer + 1 final auditor. See `docs/03-reference/governance/evidence-economy.md`.
 
@@ -175,7 +159,10 @@ permissions, activate, publish, migrate, mutate production, or accept security r
 risk without the required explicit operator authority. Autonomous next-MacroPacket
 dispatch remains separately gated.
 
-Proof for repo-changing work must include:
+Use the compact result in section 3 for routine local work. Preserve the checks
+required by the actual delivery route; a routine result is not a readiness or merge verdict.
+
+For supervised repo-changing work, proof must include:
 - TP path and ID
 - worktree path
 - branch
@@ -191,7 +178,7 @@ Proof for repo-changing work must include:
 - `UNKNOWN`s
 - cleanup status
 
-No proof means incomplete.
+Supervised repo-changing work without this proof is incomplete. Routine work is incomplete without its section 3 checks and compact result.
 
 ### 9.1 Embedded Audit
 
@@ -266,6 +253,11 @@ Do not change transport types without reading the server source.  The mapping is
 | `pal`, `serena`, `dope-context` | `http` | Streamable HTTP | `POST /mcp` |
 | `desktop-commander` | `sse` | Server-Sent Events | `GET /sse` |
 
+In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are
+stdio launcher entries (`${DOPEMUX_BIN:-dopemux} mcp launch <name>`); the table above gives
+the transport of the sidecar behind the launcher's proxy, which is unchanged. Other servers
+keep URL entries of the listed type.
+
 **Critical invariant**: A `406 Not Acceptable: Client must accept text/event-stream`
 response to a `GET /mcp` is **correct server behaviour** for a Streamable HTTP
 endpoint.  It is NOT evidence that the server is SSE.  The fix is to use `POST`
@@ -288,25 +280,52 @@ port = default_port_base + sha1(workspace_path)[:4] % 100
 ### 12.3 Setting Up MCP in a New Repo
 
 ```bash
-cd ~/code/target-repo    # must be a git repo
-dopemux mcp init         # generates .mcp.json + .envrc.dopemux-mcp
-source .envrc.dopemux-mcp
-dopemux mcp doctor       # verify env vars + port reachability
+# once per host (the dopemux on PATH must be an editable install of this checkout)
+uv tool install --editable <dopemux-mvp checkout>
+
+# once per new project (any cwd; --repo names the target)
+dopemux mcp init --repo ~/code/target-repo    # git repo; provisions the ConPort tenant,
+                                              # pre-builds images, writes .mcp.json
 ```
 
-For full guidance including manual (non-dopemux) setup and vanilla Claude Code:
-→ `docs/02-how-to/mcp-setup-other-repos.md`
+Nothing is typed per worktree and nothing is sourced: commit `.mcp.json`, and each session's
+launchers (`dopemux mcp launch <name>`) find or start that worktree's sidecars. Identity comes
+from git only; ambient `DOPEMUX_*` / `TASK_ORCHESTRATOR_*` variables are ignored unless a
+command is given `--trust-env`. `.envrc.dopemux-mcp` is still written but is informational
+only (do not commit it); ConPort credentials live in
+`~/.dopemux/mcp/projects/<project_id>/secrets.env`. `DOPEMUX_BIN` overrides the binary a
+launcher entry runs. `dopemux mcp switch-project` moves the single task-orchestrator
+(`:7890`) to the current project; `dopemux mcp reap` (dry run by default, `--apply` to act)
+removes sidecars of removed or idle worktrees. Images are one per service and Dockerfile
+version (`dopemux-<service>:<key>`), shared by every worktree and project that runs the same
+dopemux checkout (one key per checkout path and Dockerfile version): only the first launch per
+checkout and Dockerfile version builds (`LAUNCH_IMAGE_BUILDING`, then `/mcp reconnect all`);
+later worktrees reuse them.
+
+`dopemux mcp init|start|launch` find the product `compose.yml` via `DOPEMUX_MVP_ROOT`
+(or `DOPEMUX_PRODUCT_ROOT`), else the module's parent directories
+(`src/dopemux/mcp/docker_runtime.py` `product_root()`). A `dopemux` installed outside the
+checkout (e.g. `~/.dopemux/venv`) has no such ancestor: `export DOPEMUX_MVP_ROOT=<dopemux-mvp checkout>`
+first, or `start` fails with `PRODUCT_ROOT_UNKNOWN`. Harmless for the repo `.venv` CLI.
+
+M1 limits: mid-session `EnterWorktree` needs `/mcp reconnect all`; one orchestrator per host;
+branches that predate the launcher keep URL entries; Codex is not rendered.
+
+For full guidance including refusal codes, restarts, kill switches and manual (non-dopemux)
+setup: → `docs/02-how-to/mcp-setup-other-repos.md`
 
 ### 12.4 MCP Debug Sequence
 
 When MCP servers fail to connect, follow this sequence in order:
 
-1. **Source the envrc**: `source .envrc.dopemux-mcp` — unset vars fall back to
-   catalog defaults which may not match running containers.
+1. **Run the launcher by hand**: `cd <checkout> && dopemux mcp launch <name>` prints the
+   `CODE: remedy` line that `claude mcp list` hides behind `CONNECTION_CLOSED`.
 
-2. **Run doctor**: `dopemux mcp doctor` — checks env vars and port reachability.
+2. **Run doctor**: `dopemux mcp doctor [--repo <path>]` — checks the `dopemux` on PATH,
+   identity, ConPort tenant source, catalog transports and port ownership.
 
-3. **Probe with correct transport**:
+3. **Probe with correct transport** (read the sidecar ports from `dopemux mcp status --repo . --json`;
+   `$DOPE_MEMORY_PORT` and `$CONPORT_MCP_PORT` below stand for them, nothing exports them for you):
    ```bash
    # Streamable HTTP (dope-memory, task-orchestrator, pal, serena):
    curl -X POST http://localhost:$DOPE_MEMORY_PORT/mcp \
@@ -340,14 +359,20 @@ When MCP servers fail to connect, follow this sequence in order:
 `mcp_catalog.yaml` (v2 fields: `agents`, `tools`, `admin_tools`, `aux_surfaces`,
 `managed`) is the single source of truth for the MCP fleet (ADR-MCPINT-001). Generated
 from it — and never hand-edited: the worktree `.mcp.json`, the global singleton fragment
-(`sync-globals`), the `opencode.jsonc` managed `mcp` block, `mcp-proxy-config.copilot.yaml`,
-and the `.codex/config.toml` managed `mcp_servers` region. Parity gates in
+(`sync-globals`), the `opencode.jsonc` managed `mcp` block, and the `.codex/config.toml`
+managed `mcp_servers` region. `mcp-proxy-config.copilot.yaml` no longer exists (removed in
+Wave 2B, W06): Copilot's memory entries go in its user file `~/.copilot/mcp-config.json`,
+written by `dopemux mcp generate --global --runner copilot --apply` (dry run without
+`--apply`; gated like every runner's memory entries). Parity gates in
 `tests/arch/test_mcp_fleet_catalog_contract.py` fail CI on drift; exposure changes are
 catalog `agents:` edits followed by `dopemux mcp generate --apply`.
 
-`agents:` matrix semantics — `full`: direct config now. `full-sequenced`: full config only
-after DMX-MEMSPINE-IDENTITY-005 and task-orchestrator `actor_authentication.enabled` land
-(`--allow-sequenced` is refused until then). `read-plane`: reads via the dcp-readonly-facade
+`agents:` matrix semantics — `full`: direct config now (for `conport` and `dope-memory` on
+`codex`, the in-repo `.codex/config.toml` write is behind the memory gate in section 12.7).
+`full-sequenced`: preview only; no in-repo Codex config is written for these rows
+(task-orchestrator, serena, dope-context, gpt-researcher, pal-stdio). The task-orchestrator
+row still waits for task-orchestrator `actor_authentication.enabled`, which moves to Wave 2C
+(not built). `--allow-sequenced` was removed and always errors. `read-plane`: reads via the dcp-readonly-facade
 plus read-safe direct singletons. `facade`: remote facade per ADR-DCP-MCP-RO-0009. `none`:
 no agent surface. The facade is the only cross-plane read projection for non-attributed
 agents (ADR-MCPINT-002). Implicit context is Claude-only, entering through exactly one
@@ -368,7 +393,7 @@ sharing-class table (interim class today → end-state, with the gate packet tha
 | `redis-events` | **OBSERVED: host-singleton — UNSAFE/noncompliant for multi-project** (one global container, fixed `dopemux` compose project, no stream isolation; dope-memory promotes events into canonical work_log via a global consumer group = live contamination path). REQUIRED immediate target: **project-scoped** (supervisor §10.4) — ruling changes the authorized target, not the running container | host-singleton only after cross-project isolation is proven | P-21 (**P0**: prefix streams + consumer groups, enforce event-envelope identity) — no P-21 work has landed yet |
 | `pal` — `mcp-pal` HTTP, `mcp-pal-stdio` | active compose surfaces, pending retirement | retired | M5, blocked on M4/P-07 |
 | `pal` — `pal-mcp-server` (off-compose today) | host-singleton, needs adoption | host-singleton, managed | P-07 (`adopt`) |
-| `serena` | worktree-scoped | host-singleton | P-20 (multi-workspace wrapper deployment) |
+| `serena` | single container bound to the dopemux-mvp workspace (`compose.yml` mounts `${DOPEMUX_WORKSPACE_ROOT:-.}:/workspace`; not created per worktree) | host-singleton | P-20 (multi-workspace wrapper deployment) |
 | `conport` | worktree-scoped | **project-scoped** (supervisor §10.3 — storage-level project wall; never host-singleton) | ConPort CRS v2 rewritten around a fixed project tenant (P-18) |
 | `dope-memory` | worktree-scoped | host-singleton | DMX-MEMSPINE-IDENTITY-005 |
 | `task-orchestrator` — Kotlin jar (:7890) | host-singleton, single active project (`switch-project` = transitional only) | **project-scoped leased-port instances** (supervisor §10.1; `multi_project_singleton` NOT authorized) | P-24 (new ADR + implementation) |
@@ -378,12 +403,78 @@ Canonical command surface (`dopemux mcp <verb>`):
 
 | Command | Status |
 |---|---|
-| `init`, `start`, `stop`, `doctor` | **IMPLEMENTED** — safe to invoke today |
-| `reconcile`, `adopt`, `migrate`, `switch-project` | **PLANNED** — designed in §7 of the governing design, not yet implemented. Do not invoke or instruct a user to invoke these; they do not exist in the current CLI. |
+| `init` (`--repo`), `start`, `stop`, `doctor`, `launch`, `switch-project`, `reap`, `repair-config`, `status`, `restart`, `ensure`, `add`, `remove`, `list`, `logs`, `up`, `down`, `start-all`, `generate`, `sync-globals`, `snapshot-tools` | **IMPLEMENTED** — verbs registered in `src/dopemux/commands/mcp_commands.py`; `dopemux mcp --help` is authoritative. `launch <name>` is what `.mcp.json` entries run (MCP clients start it); `switch-project` is the transitional move of the single task-orchestrator (`:7890`); `reap` is dry-run by default (`--apply` acts, `--json` for machines) |
+| `fleet`, `profile`, `leases`, `registry`, `control-plane` | **IMPLEMENTED** (command groups) |
+| `reconcile` | **PARTIAL** — no top-level `mcp reconcile`; exists only as `mcp leases reconcile`, `mcp registry reconcile` and `mcp control-plane reconcile` |
+| `adopt`, `migrate` | **PLANNED** — designed in §7 of the governing design, not yet implemented. Do not invoke or instruct a user to invoke these; they do not exist in the current CLI. |
 
 Never start fleet services outside `dopemux mcp` (compose/docker-run/shell wrappers are being removed under
-design packet P-22). While ConPort/dope-memory/serena remain worktree-scoped, N worktrees cost 3N containers —
-this is expected, not a bug, until the gates above land.
+design packet P-22). While ConPort/dope-memory remain worktree-scoped, N worktrees cost 2N containers
+(conport, dope-memory; serena is one container bound to dopemux-mvp) —
+this is expected, not a bug, until the gates above land. Sidecars of removed or idle worktrees are reaped (`dopemux mcp reap`, §12.3).
+
+### 12.7 Runner memory identity (Wave 2A)
+
+Operator steps with rollbacks: `docs/02-how-to/runner-memory-identity.md`. Design:
+`docs/91-rfc/rfc-2026-10-30-runner-memory-parity-2a.md` (revision 2). ADR-MCPINT-002
+amendment: `docs/90-adr/adr-mcpint-002-amendment-runner-identity.md` (**proposed**, not accepted).
+
+**Built (committed on `feat/runner-memory-2a`; none of it observed live):**
+- dope-memory and ConPort fill an omitted `workspace_id` (and `instance_id` where the row
+  carries one) from their own binding and reject a supplied workspace that is not theirs, in
+  every auth mode (`AMENDMENT_04.md`), and take an auth mode `off|log|enforce`
+  (`DOPE_MEMORY_AUTH_MODE`, `CONPORT_AUTH_MODE`; sidecar default `log`,
+  `src/dopemux/mcp/docker_runtime.py`). A valid token stores the verified principal; any other
+  write is stored `unverified` and counted.
+- `dopemux auth issue|rotate|revoke|list <principal>` keeps tokens in the macOS keychain and
+  SHA-256 hashes in `~/.config/dopemux/auth/` (writes are dry runs without `--apply`).
+- `dopemux.mcp.http_stdio_bridge --server dope-memory|conport --principal <p>` sends the
+  token and fills the repo ids; it fails closed without a token or envrc.
+- `dopemux mcp generate --agent-matrix --apply --output-dir <dir>` writes the managed
+  `conport`/`dope-memory` region of `.codex/config.toml` only when both servers report
+  `auth_mode` `log` or `enforce`, `identity_required_writes` true (ConPort also
+  `auth_principal_column` `ok`) and a `runner:codex` keychain token exists. Otherwise it
+  writes the preview and names the failed checks. In `log` mode Codex's writes are verified as
+  `runner:codex`; tokenless writers are still accepted and recorded `unverified`.
+- Both memory images must be rebuilt (they now `COPY auth_identity.py`; ADR-227 Amendment 1).
+- Health evidence: each server's `/health` shows `auth_mode`, `identity_required_writes`,
+  `auth_hash_file`, `auth_unverified_calls` (ConPort also `auth_principal_column`).
+
+**Not built — do not claim or instruct as available:**
+- `enforce` mode in 2A. Blocked by container callers with no keychain, unknown container ids,
+  the bridge progress route dropping `instance_id`, Claude Code on direct HTTP (until 2B, and
+  after it in repos without the launcher), and other writers (`services/task-orchestrator`, `pm/adapters/conport.py`,
+  `services/dope-memory/mcp_stdio_adapter.py`).
+- Reporting of unverified writers by the plain `dopemux mcp doctor` (use `/health`, or
+  `dopemux mcp doctor --runners` from Wave 2B).
+- Claude Code on the bridge: not in 2A; Wave 2B switches it on (below).
+- The task orchestrator (token auth and the `actor_authentication.enabled` precondition,
+  Wave 2C).
+- A live Codex run: step 10 of the how-to is `NOT_RUN`.
+
+**Wave 2B (committed on `feat/runner-memory-2b-r2`, not merged, none observed live):**
+per-runner steps are in `docs/02-how-to/runner-memory-other-runners.md`.
+- `src/dopemux/auth/runners.py` holds the runner table. Grok, Command Code and Copilot get
+  `runner:grok`, `runner:commandcode` and `runner:copilot`, told apart by the environment
+  markers `GROK_SESSION_ID`, `COMMANDCODE_SCRATCHPAD` and `COPILOT_AGENT_SESSION_ID`. Codex
+  has no marker and uses its own file with `--principal`.
+- `dopemux mcp generate --runner grok` (with `--agent-matrix --apply --output-dir`) and
+  `dopemux mcp generate --global --runner grok|commandcode|copilot [--apply]` write the
+  memory entries behind one per-runner gate: both servers report `auth_mode` `log` or
+  `enforce`, identity-required writes and `auth_hash_file` `ok` (ConPort also
+  `auth_principal_column` `ok`), a keychain token exists, and the runner is not `blocked`.
+- `dopemux mcp doctor --runners` reads each runner's installed memory config and each
+  server's `/health` auth state, read-only; it does not check Docker or the bridge's
+  start-up conditions.
+- `dopemux runner-hooks run|install` is the shared hook core for Claude Code, Codex and Grok.
+  Copilot and Command Code get no hooks in 2B. OpenCode and AGY are out of 2B.
+- Claude Code on the bridge: both catalogs set `claude_memory_route: bridge`, so the tracked
+  `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal` (the
+  bridge reads `CLAUDECODE` and refuses a session that carries two runner markers).
+  `dopemux mcp init` renders the same in a checkout that has `scripts/runner/dopemux-run.sh`;
+  any other repo keeps the direct `dopemux mcp launch` entries. Claude Code needs a
+  `runner:claude` token (`dopemux auth issue runner:claude --apply`); without it, its memory
+  servers refuse at start-up. Not observed live.
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
@@ -403,7 +494,7 @@ Boundaries: code/commits/PRs written normal.
 
 <!-- CONTROL_TOWER_MANAGED_BEGIN -->
 ## Control Tower Supervisor
-For every non-trivial execution request, start with the supervisor-issued MacroPacket required by section 3. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
+For supervised work as defined in section 3, start with the supervisor-issued MacroPacket that section requires. Read `.control-tower/contracts/SUPERVISOR_OPERATING_CONTRACT.md`, `.control-tower/contracts/SUPERVISOR_MACROPACKET_CONTRACT.md`, `.control-tower/contracts/ARCHITECTURE_RETURN_PROTOCOL.md`, and `.control-tower/project.json`. After packet validation and before execution, create and validate the coordinator and child ExecutionBindings (runner/model/effort plus justification). Simple direct answers do not synthesize a binding. Use `.control-tower/bin/ct proof-pack` for upload-ready proof bundles and `.control-tower/bin/ct return-pack` whenever a supervisor/advisor return gate fires. Repository authority and live runtime/GitHub truth outrank this pointer.
 <!-- CONTROL_TOWER_MANAGED_END -->
 
 <!-- CONTROL_TOWER_REPO_BEGIN -->
@@ -415,15 +506,15 @@ acceptance; the kit's generic defaults do not override them.
 
 - Run `.control-tower/bin/ct` from the authorized repository/worktree. Confirm
   that checkout has its own installation; do not use another project's state.
-- For a supervised packet only, after packet validation and before implementation,
+- Only for supervised work as defined in section 3, after packet validation and before implementation,
   use `ct bind-record --file` to record the
   runner, model, effort, alternatives and evidence, then `ct validate-binding --file`
   on the emitted path. Prefer deterministic shell work with justified
   `model=NOT_REQUIRED`; otherwise choose the cheapest adequate authorized route
   from current capability and cost evidence. Record unknowns; do not guess prices.
-- Simple direct answers use existing repository, user, and local model-selection
-  authority without creating a synthetic Control Tower route. This exception does
-  not exempt non-trivial execution from the MacroPacket-first requirement.
+- The routine path in section 3 governs already-authorized unsupervised work.
+  Do not create a synthetic Control Tower route. Read the installer-managed
+  pointer above as guidance for work that actually requires supervision.
 - Honor pinned models, effort, provider restrictions, retry budgets and auditor
   independence. A timeout does not authorize substitution or another attempt.
   Required independent audits remain separate from implementation.
@@ -439,8 +530,8 @@ acceptance; the kit's generic defaults do not override them.
   authorize an upload, record acceptance, or grant merge/activation permission.
 <!-- CONTROL_TOWER_REPO_END -->
 
-The supervisor must issue one MacroPacket containing at least two genuine child
-workstreams for every non-trivial execution request. Section 3 governs delegation.
+Section 3 determines when a supervisor-issued MacroPacket is needed and how
+its genuine child workstreams are governed.
 DCP owns policy, classification, context, and route eligibility; Task Orchestrator
 owns workflow legality; Universal Router ranks eligible routes; Audit Broker owns
 auditor certification and dispatch; Dopetask executes separately authorized effects.

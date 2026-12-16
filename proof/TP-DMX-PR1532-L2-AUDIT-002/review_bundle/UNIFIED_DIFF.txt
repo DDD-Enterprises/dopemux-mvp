@@ -1,0 +1,864 @@
+diff --git a/compose.yml b/compose.yml
+index da4b33f5b..1f11a31d6 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -303,6 +303,7 @@ services:
+ 
+   # Zen - Multi-Model Reasoning
+   pal:
++    profiles: ["legacy-pal"]
+     build:
+       context: docker/mcp-servers-source/pal
+       dockerfile: Dockerfile
+@@ -327,19 +328,13 @@ services:
+       retries: 3
+       interval: 30s
+ 
+-  # PAL Stdio - Docker MCP Toolkit variant (runs server.py directly on stdio)
++  # PAL MCP — streamable HTTP (one process, many clients). Port 3003.
+   pal-stdio:
+     build:
+       context: .
+       dockerfile: docker/mcp-servers-source/pal-stdio/Dockerfile
+     container_name: mcp-pal-stdio
+     restart: unless-stopped
+-    # Keep stdin open so the MCP stdio server.py does not read EOF and exit
+-    # immediately under `docker compose up -d` (which, with restart:
+-    # unless-stopped, would otherwise become a restart loop). The Docker MCP
+-    # Toolkit execs into the persistent container for the actual stdio session.
+-    stdin_open: true
+-    tty: true
+     networks:
+       - dopemux-network
+     environment:
+@@ -350,7 +345,21 @@ services:
+       - CUSTOM_API_KEY=${CHEAPERINFERENCE_API_KEY}
+       - CUSTOM_MODEL_NAME=glm-4.6
+       - CUSTOM_MODELS_CONFIG_PATH=/app/conf/custom_models.direct-ci.json
+-    # No ports exposed - Docker MCP Toolkit execs into container for stdio transport
++      - MCP_SERVER_PORT=3003
++    ports:
++      - "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
++    healthcheck:
++      test:
++        [
++          "CMD",
++          "/app/.venv/bin/python",
++          "-c",
++          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/health')",
++        ]
++      timeout: 10s
++      retries: 3
++      interval: 30s
++      start_period: 10s
+ 
+   # LiteLLM - Model Router
+   litellm:
+diff --git a/docker/mcp-servers-source/gptr-mcp/Dockerfile b/docker/mcp-servers-source/gptr-mcp/Dockerfile
+index 54295ec41..8f8293cde 100644
+--- a/docker/mcp-servers-source/gptr-mcp/Dockerfile
++++ b/docker/mcp-servers-source/gptr-mcp/Dockerfile
+@@ -67,6 +67,7 @@ PY
+ 
+ # Copy wrapper and environment files (relative to root)
+ COPY docker/mcp-servers-source/gptr-mcp/wrapper.py /app/wrapper.py
++COPY docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py /app/gptr_streamable_http.py
+ 
+ # Expose MCP server ports
+ EXPOSE 3009 3013
+@@ -76,15 +77,14 @@ ENV MCP_SERVER_PORT=3009
+ ENV GPTR_UPSTREAM_PORT=3013
+ ENV PYTHONUNBUFFERED=1
+ 
+-# Health check - MCP servers don't expose HTTP endpoints, just verify python process is running
+ HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
+-    CMD pgrep -f "python.*server.py" > /dev/null || exit 1
++    CMD curl -f http://localhost:3009/health || exit 1
+ 
+ # Labels
+ LABEL mcp.role="research"
+ LABEL mcp.priority="high"
+-LABEL mcp.transport="mcp"
+-LABEL mcp.description="GPT Researcher MCP server with direct MCP protocol"
++LABEL mcp.transport="http"
++LABEL mcp.description="GPT Researcher MCP server with streamable HTTP"
+ 
+-# Run the long-lived container service as SSE; bare docker exec uses stdio.
+-CMD ["sh", "-c", "DOPEMUX_GPTR_TRANSPORT=sse exec python /app/server.py"]
++# One process, many MCP clients. Upstream gptr-mcp forces SSE inside Docker.
++CMD ["python", "/app/gptr_streamable_http.py"]
+diff --git a/docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py b/docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py
+new file mode 100644
+index 000000000..6821071d9
+--- /dev/null
++++ b/docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py
+@@ -0,0 +1,22 @@
++#!/usr/bin/env python3
++"""Run GPT Researcher MCP on streamable HTTP.
++
++Bypasses gptr-mcp/server.py Docker autodetection, which always forces SSE.
++"""
++from __future__ import annotations
++
++import importlib.util
++import os
++import sys
++from pathlib import Path
++
++server_dir = Path("/app/gptr-mcp")
++sys.path.insert(0, str(server_dir))
++spec = importlib.util.spec_from_file_location("gptr_mcp_server", server_dir / "server.py")
++if spec is None or spec.loader is None:
++    raise RuntimeError("Unable to load /app/gptr-mcp/server.py")
++module = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(module)
++
++port = int(os.getenv("MCP_SERVER_PORT", "3009"))
++module.mcp.run(transport="streamable-http", host="0.0.0.0", port=port)
+diff --git a/docker/mcp-servers-source/pal-stdio/Dockerfile b/docker/mcp-servers-source/pal-stdio/Dockerfile
+index e1b6d07de..4c01e3275 100644
+--- a/docker/mcp-servers-source/pal-stdio/Dockerfile
++++ b/docker/mcp-servers-source/pal-stdio/Dockerfile
+@@ -1,5 +1,5 @@
+-# PAL Stdio MCP Server for Docker MCP Toolkit
+-# Runs server.py directly on stdio (no HTTP wrapper)
++# PAL MCP Server — streamable HTTP on :3003
++# One process serves many MCP clients. docker exec stdio leaked workers.
+ FROM python:3.11-slim
+ 
+ WORKDIR /app
+@@ -38,5 +38,14 @@ RUN /app/.venv/bin/python -c \
+        importlib.import_module('server'); \
+        print('build guard OK: mcp ' + v + ', server.py imports and registers handlers')"
+ 
+-# Run the PAL MCP server directly on stdio
+-CMD ["/app/.venv/bin/python", "server.py"]
++COPY docker/mcp-servers-source/pal/pal_streamable_http.py /app/pal_streamable_http.py
++
++EXPOSE 3003
++
++ENV MCP_SERVER_PORT=3003
++ENV PYTHONUNBUFFERED=1
++
++HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
++    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/health')"
++
++CMD ["/app/.venv/bin/python", "/app/pal_streamable_http.py"]
+diff --git a/docker/mcp-servers-source/pal/pal_streamable_http.py b/docker/mcp-servers-source/pal/pal_streamable_http.py
+new file mode 100644
+index 000000000..49a901b0b
+--- /dev/null
++++ b/docker/mcp-servers-source/pal/pal_streamable_http.py
+@@ -0,0 +1,70 @@
++#!/usr/bin/env python3
++"""Persistent streamable-HTTP front for PAL.
++
++One process serves many MCP clients at /mcp. This replaces the
++docker-exec-per-session stdio pattern that leaked python workers.
++"""
++from __future__ import annotations
++
++import contextlib
++import os
++from collections.abc import AsyncIterator
++
++import uvicorn
++from starlette.applications import Starlette
++from starlette.requests import Request
++from starlette.responses import JSONResponse
++from starlette.routing import Route
++from starlette.types import Receive, Scope, Send
++
++from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
++
++from server import configure_providers, server
++
++PORT = int(os.environ.get("MCP_SERVER_PORT", "3003"))
++HOST = os.environ.get("MCP_SERVER_HOST", "0.0.0.0")
++
++session_manager = StreamableHTTPSessionManager(
++    app=server,
++    json_response=False,
++    stateless=False,
++    session_idle_timeout=1800,
++)
++
++
++async def health(_: Request) -> JSONResponse:
++    return JSONResponse(
++        {
++            "status": "healthy",
++            "server": "pal",
++            "transport": "streamable-http",
++        }
++    )
++
++
++@contextlib.asynccontextmanager
++async def lifespan(_app: Starlette) -> AsyncIterator[None]:
++    configure_providers()
++    async with session_manager.run():
++        yield
++
++
++async def app(scope: Scope, receive: Receive, send: Send) -> None:
++    if scope["type"] == "lifespan":
++        await starlette_app(scope, receive, send)
++        return
++    if scope["type"] == "http" and scope.get("path") == "/health":
++        await starlette_app(scope, receive, send)
++        return
++    await session_manager.handle_request(scope, receive, send)
++
++
++starlette_app = Starlette(
++    debug=False,
++    routes=[Route("/health", health, methods=["GET"])],
++    lifespan=lifespan,
++)
++
++
++if __name__ == "__main__":
++    uvicorn.run(app, host=HOST, port=PORT, log_level="info")
+diff --git a/mcp-proxy-config.copilot.yaml b/mcp-proxy-config.copilot.yaml
+index 3a925aee7..d011b4d44 100644
+--- a/mcp-proxy-config.copilot.yaml
++++ b/mcp-proxy-config.copilot.yaml
+@@ -21,33 +21,11 @@ mcpServers:
+     command: ${DOPEMUX_BIN:-dopemux}
+     type: stdio
+   gpt-researcher:
+-    args:
+-    - exec
+-    - -i
+-    - dopemux-mcp-gptr-mcp
+-    - python
+-    - /app/server.py
+-    command: docker
+-    env:
+-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+-      EXA_API_KEY: ${EXA_API_KEY}
+-      OPENAI_API_KEY: ${OPENAI_API_KEY}
+-      PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY}
+-      TAVILY_API_KEY: ${TAVILY_API_KEY}
+-    type: stdio
++    type: http
++    url: http://localhost:3009/mcp
+   pal-stdio:
+-    args:
+-    - exec
+-    - -i
+-    - mcp-pal-stdio
+-    - /app/.venv/bin/python
+-    - server.py
+-    command: docker
+-    env:
+-      CHEAPERINFERENCE_API_KEY: ${CHEAPERINFERENCE_API_KEY}
+-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+-      OPENAI_API_KEY: ${OPENAI_API_KEY}
+-    type: stdio
++    type: http
++    url: http://localhost:3003/mcp
+   serena:
+     type: http
+     url: http://localhost:3006/mcp
+diff --git a/mcp_catalog.yaml b/mcp_catalog.yaml
+index 011d0fb09..426569efa 100644
+--- a/mcp_catalog.yaml
++++ b/mcp_catalog.yaml
+@@ -173,11 +173,9 @@ servers:
+   # ---------- Singletons (live in ~/.claude.json) ----------
+ 
+   pal:
+-    # Transport truth (P0 claim 11, ADR-MCPINT-001 §4): the pal-http wrapper is a
+-    # health/lifecycle shim only — /mcp, /sse, /messages all 404. pal-stdio
+-    # (docker exec) is the sole PAL MCP surface. This entry is quarantined from
+-    # generated configs until PAL-HTTP-RETROFIT is decided (wire-or-retire).
+-    # The url below is the health endpoint, kept for doctor/health probing.
++    # Legacy pal-http wrapper image. pal-stdio now owns :3003 as streamable HTTP.
++    # This entry stays quarantined (agents: none). Default compose uses profile
++    # `legacy-pal` so it does not bind 3003.
+     scope: singleton
+     transport: http
+     plane: reasoning
+@@ -192,7 +190,7 @@ servers:
+     tools:
+       snapshot_key: pal
+       schema_version: 1
+-    description: "PAL http wrapper — health/lifecycle shim only (no MCP endpoint; P0 claim 11). Use pal-stdio for PAL tools. Retrofit decision: PAL-HTTP-RETROFIT."
++    description: "Legacy PAL HTTP wrapper (profile legacy-pal). Use pal-stdio on :3003 for PAL tools."
+ 
+   serena:
+     scope: singleton
+@@ -259,15 +257,14 @@ servers:
+ 
+   gpt-researcher:
+     scope: singleton
+-    transport: stdio
++    transport: http
+     plane: research
+     authority_role: deep-research
+     lifecycle: active
+-    management_model: docker-exec
++    management_model: compose-service
+     identity_scope: external-provider
+     follow_on_decision: none
+-    command: docker
+-    args: ["exec", "-i", "dopemux-mcp-gptr-mcp", "python", "/app/server.py"]
++    url: "http://localhost:3009/mcp"
+     docker_compose_service: gptr-mcp
+     reserved_port: 3009  # gptr-mcp container binds ${GPT_RESEARCHER_PORT:-3009}
+     requires_env: ["OPENAI_API_KEY"]
+@@ -282,28 +279,20 @@ servers:
+     tools:
+       snapshot_key: gpt-researcher
+       schema_version: 1
+-    aux_surfaces:
+-      # Transport truth (P0 claim 12, GPTR-TRANSPORT-TRUTH): the container also
+-      # serves an SSE-style /messages endpoint on :3009. It is NOT the
+-      # contractual agent transport — stdio docker-exec above is.
+-      - url: "http://localhost:3009/messages"
+-        protocol: sse
+-        contractual: false
+-        note: "Runtime-observed SSE-style endpoint (400 on wrong content-type, not 404); non-contractual per ADR-MCPINT-001 §4."
+-    description: "Deep multi-source research (PR #575: gpt-researcher==0.14.8 pinned)"
++    description: "Deep multi-source research — streamable HTTP, one process"
+ 
+   pal-stdio:
+     scope: singleton
+-    transport: stdio
++    transport: http
+     plane: reasoning
+     authority_role: reasoning-infrastructure
+     lifecycle: operator-managed
+-    management_model: docker-exec
++    management_model: compose-service
+     identity_scope: singleton
+     follow_on_decision: none
+-    command: docker
+-    args: ["exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py"]
++    url: "http://localhost:3003/mcp"
+     docker_compose_service: pal-stdio
++    reserved_port: 3003
+     requires_env: ["OPENAI_API_KEY", "GEMINI_API_KEY", "CHEAPERINFERENCE_API_KEY"]
+     agents:
+       claude: full
+@@ -315,7 +304,7 @@ servers:
+     tools:
+       snapshot_key: pal-stdio
+       schema_version: 1
+-    description: "PAL via Docker MCP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface (P0 claim 11)"
++    description: "PAL streamable HTTP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface"
+ 
+   MCP_DOCKER:
+     scope: singleton
+diff --git a/opencode.jsonc b/opencode.jsonc
+index e4a61f336..008741054 100644
+--- a/opencode.jsonc
++++ b/opencode.jsonc
+@@ -11,21 +11,9 @@
+   // Deferred to the facade: conport, dcp-readonly-facade, dope-context, dope-memory, gpt-researcher, serena, task-orchestrator
+   "mcp": {
+     "pal-stdio": {
+-      "command": [
+-        "docker",
+-        "exec",
+-        "-i",
+-        "mcp-pal-stdio",
+-        "/app/.venv/bin/python",
+-        "server.py"
+-      ],
+       "enabled": true,
+-      "environment": {
+-        "CHEAPERINFERENCE_API_KEY": "{env:CHEAPERINFERENCE_API_KEY}",
+-        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
+-        "OPENAI_API_KEY": "{env:OPENAI_API_KEY}"
+-      },
+-      "type": "local"
++      "type": "remote",
++      "url": "http://localhost:3003/mcp"
+     }
+   },
+   // END dopemux-managed mcp
+diff --git a/scripts/ensure_pal_stdio.sh b/scripts/ensure_pal_stdio.sh
+index 8ab20d9f0..66376bc58 100755
+--- a/scripts/ensure_pal_stdio.sh
++++ b/scripts/ensure_pal_stdio.sh
+@@ -2,12 +2,9 @@
+ # ensure_pal_stdio.sh — make the pal-stdio MCP server usable, idempotently.
+ #
+ # Why this exists:
+-#   pal-stdio is an exec-based MCP server (Docker MCP Toolkit / Claude Code run
+-#   `docker exec -i mcp-pal-stdio /app/.venv/bin/python server.py`). It has NO
+-#   port, so scripts/mcp_health_check.sh (port/HTTP based) never covers it. The
+-#   container can be "Up" yet fail every tool call — the exact state seen during
+-#   the 2026-07-16 installer audit ("No module named 'utils.model_context'").
+-#   This script probes the *actual* stdio protocol and self-heals once.
++#   pal-stdio serves streamable HTTP on 127.0.0.1:3003/mcp. The container can
++#   be "Up" yet fail every tool call if the HTTP front did not start. This
++#   script probes MCP initialize over HTTP and self-heals once.
+ #
+ #   Diagnosis: claudedocs/pal-stdio-model-context-diagnosis-2026-07-16.md
+ #
+@@ -15,7 +12,7 @@
+ #   1. ensure the container is running (docker compose up -d pal-stdio if not)
+ #   2. probe stdio health via an MCP `initialize` handshake
+ #   3. if the probe fails, restart the container once and re-probe
+-#      (NOTE: a restart drops any active exec'd stdio sessions in that container)
++#      (NOTE: a restart drops in-flight HTTP MCP sessions on that container)
+ #   4. exit 0 only when a valid serverInfo response is observed; else exit 1
+ #
+ # Health here means "server imports + MCP registry are OK" — it is independent of
+@@ -25,6 +22,8 @@ set -euo pipefail
+ 
+ CONTAINER="mcp-pal-stdio"
+ COMPOSE_SERVICE="pal-stdio"
++PAL_PORT="${PAL_STDIO_PORT:-3003}"
++PAL_URL="${PAL_STDIO_URL:-http://127.0.0.1:${PAL_PORT}/mcp}"
+ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ INIT_REQ='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ensure_pal_stdio","version":"1"}}}'
+ 
+@@ -40,17 +39,39 @@ is_running() {
+   [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || echo false)" = "true" ]
+ }
+ 
+-# Returns 0 iff server.py answers `initialize` with a serverInfo result.
++# Returns 0 iff /mcp answers `initialize` with a serverInfo result.
++# DELETE the probe session so initialize does not leak a stateful transport.
+ probe() {
+-  local out
++  local out headers session
++  headers="$(mktemp)"
+   if [ -n "$TIMEOUT_BIN" ]; then
+-    out="$(printf '%s\n' "$INIT_REQ" | "$TIMEOUT_BIN" 30 docker exec -i "$CONTAINER" /app/.venv/bin/python server.py 2>/dev/null | head -c 4000 || true)"
++    out="$("$TIMEOUT_BIN" 30 curl -fsS -m 20 -D "$headers" \
++      -H 'Content-Type: application/json' \
++      -H 'Accept: application/json, text/event-stream' \
++      -d "$INIT_REQ" "$PAL_URL" 2>/dev/null | head -c 4000 || true)"
+   else
+-    out="$(printf '%s\n' "$INIT_REQ" | docker exec -i "$CONTAINER" /app/.venv/bin/python server.py 2>/dev/null | head -c 4000 || true)"
++    out="$(curl -fsS -m 20 -D "$headers" \
++      -H 'Content-Type: application/json' \
++      -H 'Accept: application/json, text/event-stream' \
++      -d "$INIT_REQ" "$PAL_URL" 2>/dev/null | head -c 4000 || true)"
++  fi
++  session="$(awk 'BEGIN{IGNORECASE=1} /^mcp-session-id:/{gsub(/\r/,"",$2); print $2; exit}' "$headers")"
++  rm -f "$headers"
++  if [ -n "${session:-}" ]; then
++    curl -fsS -m 10 -X DELETE \
++      -H "Mcp-Session-Id: $session" \
++      -H 'Accept: application/json, text/event-stream' \
++      "$PAL_URL" >/dev/null 2>&1 || true
+   fi
+   printf '%s' "$out" | grep -q '"serverInfo"'
+ }
+ 
++# 0. Profile-gated `pal` does not stop an already-running mcp-pal.
++if [ "$(docker inspect -f '{{.State.Running}}' mcp-pal 2>/dev/null || echo false)" = "true" ]; then
++  log "⚠️  leftover mcp-pal still bound — removing so pal-stdio can use 3003"
++  docker rm -f mcp-pal >/dev/null 2>&1 || true
++fi
++
+ # 1. Ensure the container is running.
+ if ! is_running; then
+   log "⚠️  $CONTAINER is not running — starting via docker compose"
+@@ -58,14 +79,14 @@ if ! is_running; then
+   sleep 2
+ fi
+ 
+-# 2. Probe stdio health.
++# 2. Probe HTTP health.
+ if probe; then
+   log "✅ $CONTAINER healthy (MCP initialize OK)"
+   exit 0
+ fi
+ 
+ # 3. Self-heal: restart once, then re-probe.
+-log "❌ $CONTAINER is up but the stdio probe failed — restarting once"
++log "❌ $CONTAINER is up but the HTTP probe failed — restarting once"
+ docker restart "$CONTAINER" >/dev/null 2>&1 || {
+   log "🚨 docker restart $CONTAINER failed"
+   exit 1
+diff --git a/src/dopemux/commands/mcp_commands.py b/src/dopemux/commands/mcp_commands.py
+index f485e39d5..08063d29f 100644
+--- a/src/dopemux/commands/mcp_commands.py
++++ b/src/dopemux/commands/mcp_commands.py
+@@ -53,12 +53,28 @@ DEFAULT_MCP_SERVICES = {
+     "gptr-mcp",
+     "leantime-bridge",
+     "litellm",
+-    "pal",
++    "pal-stdio",
+     "serena",
+     "task-orchestrator",
+ }
+ 
+ 
++def _stop_leftover_mcp_pal() -> None:
++    """Remove a leftover profile-gated pal container so pal-stdio can bind 3003."""
++    inspect = subprocess.run(
++        ["docker", "inspect", "-f", "{{.State.Running}}", "mcp-pal"],
++        capture_output=True,
++        text=True,
++        check=False,
++    )
++    if inspect.stdout.strip() != "true":
++        return
++    console.logger.info(
++        "[warning]Stopping leftover mcp-pal so pal-stdio can bind port 3003[/warning]"
++    )
++    subprocess.run(["docker", "rm", "-f", "mcp-pal"], check=False)
++
++
+ def _compose_path() -> Path:
+     return Path.cwd() / "compose.yml"
+ 
+@@ -624,6 +640,8 @@ def mcp_up_cmd(
+         from ..mcp.docker_runtime import env_with_compose_interpolation
+ 
+         ensure_docker_networks(["dopemux-network"], runner=subprocess.run)
++        if "pal-stdio" in svc_list:
++            _stop_leftover_mcp_pal()
+         cmd = ["docker", "compose", "-f", "compose.yml", "up", "-d", "--build"] + svc_list
+         console.logger.info(f"[info]{' '.join(cmd)}[/info]")
+         subprocess.run(
+diff --git a/src/dopemux/mcp/default_catalog.yaml b/src/dopemux/mcp/default_catalog.yaml
+index 011d0fb09..426569efa 100644
+--- a/src/dopemux/mcp/default_catalog.yaml
++++ b/src/dopemux/mcp/default_catalog.yaml
+@@ -173,11 +173,9 @@ servers:
+   # ---------- Singletons (live in ~/.claude.json) ----------
+ 
+   pal:
+-    # Transport truth (P0 claim 11, ADR-MCPINT-001 §4): the pal-http wrapper is a
+-    # health/lifecycle shim only — /mcp, /sse, /messages all 404. pal-stdio
+-    # (docker exec) is the sole PAL MCP surface. This entry is quarantined from
+-    # generated configs until PAL-HTTP-RETROFIT is decided (wire-or-retire).
+-    # The url below is the health endpoint, kept for doctor/health probing.
++    # Legacy pal-http wrapper image. pal-stdio now owns :3003 as streamable HTTP.
++    # This entry stays quarantined (agents: none). Default compose uses profile
++    # `legacy-pal` so it does not bind 3003.
+     scope: singleton
+     transport: http
+     plane: reasoning
+@@ -192,7 +190,7 @@ servers:
+     tools:
+       snapshot_key: pal
+       schema_version: 1
+-    description: "PAL http wrapper — health/lifecycle shim only (no MCP endpoint; P0 claim 11). Use pal-stdio for PAL tools. Retrofit decision: PAL-HTTP-RETROFIT."
++    description: "Legacy PAL HTTP wrapper (profile legacy-pal). Use pal-stdio on :3003 for PAL tools."
+ 
+   serena:
+     scope: singleton
+@@ -259,15 +257,14 @@ servers:
+ 
+   gpt-researcher:
+     scope: singleton
+-    transport: stdio
++    transport: http
+     plane: research
+     authority_role: deep-research
+     lifecycle: active
+-    management_model: docker-exec
++    management_model: compose-service
+     identity_scope: external-provider
+     follow_on_decision: none
+-    command: docker
+-    args: ["exec", "-i", "dopemux-mcp-gptr-mcp", "python", "/app/server.py"]
++    url: "http://localhost:3009/mcp"
+     docker_compose_service: gptr-mcp
+     reserved_port: 3009  # gptr-mcp container binds ${GPT_RESEARCHER_PORT:-3009}
+     requires_env: ["OPENAI_API_KEY"]
+@@ -282,28 +279,20 @@ servers:
+     tools:
+       snapshot_key: gpt-researcher
+       schema_version: 1
+-    aux_surfaces:
+-      # Transport truth (P0 claim 12, GPTR-TRANSPORT-TRUTH): the container also
+-      # serves an SSE-style /messages endpoint on :3009. It is NOT the
+-      # contractual agent transport — stdio docker-exec above is.
+-      - url: "http://localhost:3009/messages"
+-        protocol: sse
+-        contractual: false
+-        note: "Runtime-observed SSE-style endpoint (400 on wrong content-type, not 404); non-contractual per ADR-MCPINT-001 §4."
+-    description: "Deep multi-source research (PR #575: gpt-researcher==0.14.8 pinned)"
++    description: "Deep multi-source research — streamable HTTP, one process"
+ 
+   pal-stdio:
+     scope: singleton
+-    transport: stdio
++    transport: http
+     plane: reasoning
+     authority_role: reasoning-infrastructure
+     lifecycle: operator-managed
+-    management_model: docker-exec
++    management_model: compose-service
+     identity_scope: singleton
+     follow_on_decision: none
+-    command: docker
+-    args: ["exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py"]
++    url: "http://localhost:3003/mcp"
+     docker_compose_service: pal-stdio
++    reserved_port: 3003
+     requires_env: ["OPENAI_API_KEY", "GEMINI_API_KEY", "CHEAPERINFERENCE_API_KEY"]
+     agents:
+       claude: full
+@@ -315,7 +304,7 @@ servers:
+     tools:
+       snapshot_key: pal-stdio
+       schema_version: 1
+-    description: "PAL via Docker MCP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface (P0 claim 11)"
++    description: "PAL streamable HTTP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface"
+ 
+   MCP_DOCKER:
+     scope: singleton
+diff --git a/src/dopemux/mcp/fleet_catalog.py b/src/dopemux/mcp/fleet_catalog.py
+index 65913d9cb..6d3d7d805 100644
+--- a/src/dopemux/mcp/fleet_catalog.py
++++ b/src/dopemux/mcp/fleet_catalog.py
+@@ -152,7 +152,7 @@ REQUIRED_SERVER_PERSONALITIES: dict[str, dict[str, str]] = {
+         "plane": "reasoning",
+         "authority_role": "reasoning-infrastructure",
+         "lifecycle": "operator-managed",
+-        "management_model": "docker-exec",
++        "management_model": "compose-service",
+         "identity_scope": "singleton",
+         "follow_on_decision": "none",
+     },
+diff --git a/tests/arch/test_mcp_fleet_catalog_contract.py b/tests/arch/test_mcp_fleet_catalog_contract.py
+index f2b2b1450..fc5b01f4a 100644
+--- a/tests/arch/test_mcp_fleet_catalog_contract.py
++++ b/tests/arch/test_mcp_fleet_catalog_contract.py
+@@ -617,17 +617,13 @@ def test_catalog_pal_entry_is_health_only_and_quarantined():
+     assert fleet_catalog.validate_catalog_personality_contract(catalog) == []
+ 
+ 
+-def test_catalog_gpt_researcher_notes_non_contractual_messages_surface():
+-    """Transport truth, P0 claim 12 (GPTR-TRANSPORT-TRUTH)."""
++def test_catalog_gpt_researcher_uses_streamable_http():
++    """GPTR contractual transport is streamable HTTP on :3009/mcp."""
+     gptr = fleet_catalog.load_root_catalog(REPO_ROOT)["servers"]["gpt-researcher"]
+ 
+-    assert gptr["transport"] == "stdio"
+-    surfaces = gptr.get("aux_surfaces") or []
+-    assert any(
+-        surface["url"] == "http://localhost:3009/messages"
+-        and surface["contractual"] is False
+-        for surface in surfaces
+-    )
++    assert gptr["transport"] == "http"
++    assert gptr["url"] == "http://localhost:3009/mcp"
++    assert gptr["management_model"] == "compose-service"
+ 
+ 
+ def test_catalog_marks_conport_admin_tools_operator_only():
+@@ -726,8 +722,8 @@ def test_opencode_managed_mcp_renders_only_read_safe_direct_servers():
+     servers = fleet_catalog.render_opencode_mcp_servers(catalog)
+ 
+     assert set(servers) == {"pal-stdio"}
+-    assert servers["pal-stdio"]["type"] == "local"
+-    assert servers["pal-stdio"]["command"][0] == "docker"
++    assert servers["pal-stdio"]["type"] == "remote"
++    assert servers["pal-stdio"]["url"] == "http://localhost:3003/mcp"
+ 
+ 
+ def test_copilot_proxy_config_drops_dead_hand_authored_servers():
+@@ -752,7 +748,10 @@ def test_copilot_proxy_config_drops_dead_hand_authored_servers():
+     for launcher in ("conport", "dope-memory", "task-orchestrator"):
+         assert servers[launcher]["type"] == "stdio"
+         assert servers[launcher]["args"] == ["mcp", "launch", launcher]
+-    assert servers["pal-stdio"]["type"] == "stdio"
++    assert servers["pal-stdio"]["type"] == "http"
++    assert servers["pal-stdio"]["url"] == "http://localhost:3003/mcp"
++    assert servers["gpt-researcher"]["type"] == "http"
++    assert servers["gpt-researcher"]["url"] == "http://localhost:3009/mcp"
+     assert servers["dope-context"]["type"] == "http"
+ 
+ 
+diff --git a/tests/docker/test_gptr_mcp_dockerfile.py b/tests/docker/test_gptr_mcp_dockerfile.py
+index 484eb7558..da4f85273 100644
+--- a/tests/docker/test_gptr_mcp_dockerfile.py
++++ b/tests/docker/test_gptr_mcp_dockerfile.py
+@@ -32,4 +32,5 @@ def test_gptr_mcp_dockerfiles_provide_legacy_server_entrypoint() -> None:
+         assert 'spec_from_file_location("gptr_mcp_server", server_dir / "server.py")' in text, path
+         assert 'os.getenv("DOPEMUX_GPTR_TRANSPORT", "stdio").lower()' in text, path
+         assert 'module.mcp.run(transport="stdio")' in text, path
+-        assert 'DOPEMUX_GPTR_TRANSPORT=sse exec python /app/server.py' in text, path
++        assert "COPY docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py" in text, path
++        assert 'CMD ["python", "/app/gptr_streamable_http.py"]' in text, path
+diff --git a/tests/test_mcp_pal_runtime_contract.py b/tests/test_mcp_pal_runtime_contract.py
+index d62b4e444..d26d603c7 100644
+--- a/tests/test_mcp_pal_runtime_contract.py
++++ b/tests/test_mcp_pal_runtime_contract.py
+@@ -60,6 +60,42 @@ def test_pal_http_wrapper_keeps_local_health_endpoint() -> None:
+     assert "mcp_process.poll()" in wrapper
+ 
+ 
++def test_pal_stdio_serves_streamable_http() -> None:
++    runner = (PAL_ROOT / "pal_streamable_http.py").read_text(encoding="utf-8")
++    stdio_dockerfile = (
++        ROOT / "docker/mcp-servers-source/pal-stdio/Dockerfile"
++    ).read_text(encoding="utf-8")
++    compose = yaml.safe_load((ROOT / "compose.yml").read_text(encoding="utf-8"))
++
++    assert "StreamableHTTPSessionManager" in runner
++    assert "session_idle_timeout=1800" in runner
++    assert '"/health"' in runner or "'/health'" in runner
++    assert "pal_streamable_http.py" in stdio_dockerfile
++    assert compose["services"]["pal-stdio"]["ports"] == [
++        "127.0.0.1:${PAL_STDIO_PORT:-3003}:3003"
++    ]
++    environment = compose["services"]["pal-stdio"]["environment"]
++    assert "MCP_SERVER_PORT=3003" in environment
++    assert not any(
++        item.startswith("MCP_SERVER_PORT=${PAL_STDIO_PORT") for item in environment
++    )
++    assert compose["services"]["pal"].get("profiles") == ["legacy-pal"]
++
++    commands = (ROOT / "src/dopemux/commands/mcp_commands.py").read_text(
++        encoding="utf-8"
++    )
++    default_block = commands.split("DEFAULT_MCP_SERVICES = {", 1)[1].split("}", 1)[0]
++    assert '"pal-stdio"' in default_block
++    assert '"pal"' not in default_block
++
++    ensure = (ROOT / "scripts/ensure_pal_stdio.sh").read_text(encoding="utf-8")
++    assert 'PAL_PORT="${PAL_STDIO_PORT:-3003}"' in ensure
++    assert "PAL_STDIO_URL:-http://127.0.0.1:${PAL_PORT}/mcp" in ensure
++    assert "-X DELETE" in ensure
++    assert "Mcp-Session-Id" in ensure
++    assert "docker rm -f mcp-pal" in ensure
++
++
+ def test_pal_services_select_generated_direct_ci_manifest() -> None:
+     compose = yaml.safe_load((ROOT / "compose.yml").read_text(encoding="utf-8"))
+ 
+diff --git a/tests/unit/test_cli_audit_remediations.py b/tests/unit/test_cli_audit_remediations.py
+index 3b88ae4a2..29090400e 100644
+--- a/tests/unit/test_cli_audit_remediations.py
++++ b/tests/unit/test_cli_audit_remediations.py
+@@ -56,6 +56,83 @@ def test_mcp_up_uses_argv_and_validates_services(monkeypatch):
+     assert str(compose_kwargs["env"].get("DOPECON_BRIDGE_TOKEN") or "").strip()
+ 
+ 
++def test_default_mcp_services_uses_pal_stdio_not_legacy_pal():
++    assert "pal-stdio" in mcp_commands.DEFAULT_MCP_SERVICES
++    assert "pal" not in mcp_commands.DEFAULT_MCP_SERVICES
++
++
++def test_mcp_up_default_starts_pal_stdio_not_pal(monkeypatch):
++    runner = CliRunner()
++    recorded = []
++
++    monkeypatch.setattr(
++        mcp_commands,
++        "_compose_services",
++        lambda *_: {"conport", "pal", "pal-stdio"},
++    )
++
++    def fake_run(cmd, **kwargs):
++        recorded.append((list(cmd), kwargs))
++        if cmd[:3] == ["docker", "inspect", "-f"]:
++            return subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
++        if cmd[:4] == ["docker", "network", "ls", "--format"]:
++            return subprocess.CompletedProcess(
++                cmd,
++                0,
++                stdout="dopemux-network\n",
++                stderr="",
++            )
++        return subprocess.CompletedProcess(cmd, 0)
++
++    monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
++
++    result = runner.invoke(mcp_commands.mcp, ["up"])
++
++    assert result.exit_code == 0, result.output
++    compose_cmds = [cmd for cmd, _ in recorded if cmd[:2] == ["docker", "compose"]]
++    assert compose_cmds, recorded
++    compose_cmd = compose_cmds[0]
++    assert "pal-stdio" in compose_cmd
++    assert "pal" not in [item for item in compose_cmd if item == "pal"]
++    assert ["docker", "rm", "-f", "mcp-pal"] not in [cmd for cmd, _ in recorded]
++
++
++def test_mcp_up_removes_leftover_mcp_pal_before_pal_stdio(monkeypatch):
++    runner = CliRunner()
++    recorded = []
++
++    monkeypatch.setattr(
++        mcp_commands,
++        "_compose_services",
++        lambda *_: {"pal-stdio"},
++    )
++
++    def fake_run(cmd, **kwargs):
++        recorded.append((list(cmd), kwargs))
++        if cmd[:3] == ["docker", "inspect", "-f"]:
++            return subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
++        if cmd[:4] == ["docker", "network", "ls", "--format"]:
++            return subprocess.CompletedProcess(
++                cmd,
++                0,
++                stdout="dopemux-network\n",
++                stderr="",
++            )
++        return subprocess.CompletedProcess(cmd, 0)
++
++    monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
++
++    result = runner.invoke(mcp_commands.mcp, ["up"])
++
++    assert result.exit_code == 0, result.output
++    cmds = [cmd for cmd, _ in recorded]
++    assert ["docker", "inspect", "-f", "{{.State.Running}}", "mcp-pal"] in cmds
++    assert ["docker", "rm", "-f", "mcp-pal"] in cmds
++    compose_cmds = [cmd for cmd in cmds if cmd[:2] == ["docker", "compose"]]
++    assert compose_cmds
++    assert cmds.index(["docker", "rm", "-f", "mcp-pal"]) < cmds.index(compose_cmds[0])
++
++
+ def test_mcp_up_does_not_compose_up_when_only_task_orchestrator_filtered(
+     monkeypatch,
+ ):
+diff --git a/tests/unit/test_mcp_fleet_catalog.py b/tests/unit/test_mcp_fleet_catalog.py
+index de99b5380..43d3f63ab 100644
+--- a/tests/unit/test_mcp_fleet_catalog.py
++++ b/tests/unit/test_mcp_fleet_catalog.py
+@@ -355,15 +355,8 @@ def test_opencode_renderer_honors_read_safe_direct_rule():
+ 
+     assert set(servers) == {"pal-stdio"}
+     entry = servers["pal-stdio"]
+-    assert entry["type"] == "local"
+-    assert entry["command"] == [
+-        "docker", "exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py",
+-    ]
+-    assert entry["environment"] == {
+-        "GEMINI_API_KEY": "{env:GEMINI_API_KEY}",
+-        "OPENAI_API_KEY": "{env:OPENAI_API_KEY}",
+-        "CHEAPERINFERENCE_API_KEY": "{env:CHEAPERINFERENCE_API_KEY}",
+-    }
++    assert entry["type"] == "remote"
++    assert entry["url"] == "http://localhost:3003/mcp"
+ 
+ 
+ def test_opencode_managed_section_names_deferred_facade_servers():
+@@ -439,11 +432,13 @@ def test_copilot_proxy_config_renders_catalog_transports_and_env():
+         "args": ["mcp", "launch", "conport"],
+     }
+     assert servers["dope-context"]["type"] == "http"
+-    assert servers["pal-stdio"]["command"] == "docker"
+-    assert servers["pal-stdio"]["env"] == {
+-        "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+-        "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+-        "CHEAPERINFERENCE_API_KEY": "${CHEAPERINFERENCE_API_KEY}",
++    assert servers["pal-stdio"] == {
++        "type": "http",
++        "url": "http://localhost:3003/mcp",
++    }
++    assert servers["gpt-researcher"] == {
++        "type": "http",
++        "url": "http://localhost:3009/mcp",
+     }
+     assert "dcp-readonly-facade" not in servers
+     assert "dcp-readonly-facade" in rendered  # named in the deferred header comment

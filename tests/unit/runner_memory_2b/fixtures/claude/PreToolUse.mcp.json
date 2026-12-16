@@ -1,0 +1,23 @@
+{
+  "event": "PreToolUse.mcp",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "mcp_server": {
+      "name": "w0-probe",
+      "source": "dynamic"
+    },
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_id": "<ID>",
+    "tool_input": {},
+    "tool_name": "mcp__w0-probe__probe_ping",
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

@@ -2,12 +2,9 @@
 # ensure_pal_stdio.sh — make the pal-stdio MCP server usable, idempotently.
 #
 # Why this exists:
-#   pal-stdio is an exec-based MCP server (Docker MCP Toolkit / Claude Code run
-#   `docker exec -i mcp-pal-stdio /app/.venv/bin/python server.py`). It has NO
-#   port, so scripts/mcp_health_check.sh (port/HTTP based) never covers it. The
-#   container can be "Up" yet fail every tool call — the exact state seen during
-#   the 2026-07-16 installer audit ("No module named 'utils.model_context'").
-#   This script probes the *actual* stdio protocol and self-heals once.
+#   pal-stdio serves streamable HTTP on 127.0.0.1:3003/mcp. The container can
+#   be "Up" yet fail every tool call if the HTTP front did not start. This
+#   script probes MCP initialize over HTTP and self-heals once.
 #
 #   Diagnosis: claudedocs/pal-stdio-model-context-diagnosis-2026-07-16.md
 #
@@ -15,7 +12,7 @@
 #   1. ensure the container is running (docker compose up -d pal-stdio if not)
 #   2. probe stdio health via an MCP `initialize` handshake
 #   3. if the probe fails, restart the container once and re-probe
-#      (NOTE: a restart drops any active exec'd stdio sessions in that container)
+#      (NOTE: a restart drops in-flight HTTP MCP sessions on that container)
 #   4. exit 0 only when a valid serverInfo response is observed; else exit 1
 #
 # Health here means "server imports + MCP registry are OK" — it is independent of
@@ -25,6 +22,8 @@ set -euo pipefail
 
 CONTAINER="mcp-pal-stdio"
 COMPOSE_SERVICE="pal-stdio"
+PAL_PORT="${PAL_STDIO_PORT:-3003}"
+PAL_URL="${PAL_STDIO_URL:-http://127.0.0.1:${PAL_PORT}/mcp}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INIT_REQ='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ensure_pal_stdio","version":"1"}}}'
 
@@ -40,16 +39,38 @@ is_running() {
   [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || echo false)" = "true" ]
 }
 
-# Returns 0 iff server.py answers `initialize` with a serverInfo result.
+# Returns 0 iff /mcp answers `initialize` with a serverInfo result.
+# DELETE the probe session so initialize does not leak a stateful transport.
 probe() {
-  local out
+  local out headers session
+  headers="$(mktemp)"
   if [ -n "$TIMEOUT_BIN" ]; then
-    out="$(printf '%s\n' "$INIT_REQ" | "$TIMEOUT_BIN" 30 docker exec -i "$CONTAINER" /app/.venv/bin/python server.py 2>/dev/null | head -c 4000 || true)"
+    out="$("$TIMEOUT_BIN" 30 curl -fsS -m 20 -D "$headers" \
+      -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' \
+      -d "$INIT_REQ" "$PAL_URL" 2>/dev/null | head -c 4000 || true)"
   else
-    out="$(printf '%s\n' "$INIT_REQ" | docker exec -i "$CONTAINER" /app/.venv/bin/python server.py 2>/dev/null | head -c 4000 || true)"
+    out="$(curl -fsS -m 20 -D "$headers" \
+      -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' \
+      -d "$INIT_REQ" "$PAL_URL" 2>/dev/null | head -c 4000 || true)"
+  fi
+  session="$(awk 'BEGIN{IGNORECASE=1} /^mcp-session-id:/{gsub(/\r/,"",$2); print $2; exit}' "$headers")"
+  rm -f "$headers"
+  if [ -n "${session:-}" ]; then
+    curl -fsS -m 10 -X DELETE \
+      -H "Mcp-Session-Id: $session" \
+      -H 'Accept: application/json, text/event-stream' \
+      "$PAL_URL" >/dev/null 2>&1 || true
   fi
   printf '%s' "$out" | grep -q '"serverInfo"'
 }
+
+# 0. Profile-gated `pal` does not stop an already-running mcp-pal.
+if [ "$(docker inspect -f '{{.State.Running}}' mcp-pal 2>/dev/null || echo false)" = "true" ]; then
+  log "⚠️  leftover mcp-pal still bound — removing so pal-stdio can use 3003"
+  docker rm -f mcp-pal >/dev/null 2>&1 || true
+fi
 
 # 1. Ensure the container is running.
 if ! is_running; then
@@ -58,14 +79,14 @@ if ! is_running; then
   sleep 2
 fi
 
-# 2. Probe stdio health.
+# 2. Probe HTTP health.
 if probe; then
   log "✅ $CONTAINER healthy (MCP initialize OK)"
   exit 0
 fi
 
 # 3. Self-heal: restart once, then re-probe.
-log "❌ $CONTAINER is up but the stdio probe failed — restarting once"
+log "❌ $CONTAINER is up but the HTTP probe failed — restarting once"
 docker restart "$CONTAINER" >/dev/null 2>&1 || {
   log "🚨 docker restart $CONTAINER failed"
   exit 1

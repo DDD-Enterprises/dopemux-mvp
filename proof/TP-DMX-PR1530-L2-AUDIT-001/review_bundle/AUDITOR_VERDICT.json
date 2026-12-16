@@ -1,0 +1,27 @@
+{
+  "status": "completed",
+  "verdict": "PASS_WITH_RISKS",
+  "findings": [
+    "Single-file test-only change in services/repo-truth-extractor/tests/test_run_extraction_v5_operator_safety.py; no production/runtime code in the candidate diff.",
+    "Adds isolated fixture-repo dry-run path: strips inherited GIT_* vars, disables system/global config and hooks/signing, bounds git with timeout, and asserts toplevel/git-dir/tracked files/clean status before use.",
+    "Updates test_dry_run_output_omits_unknown_failure_spotlight to cwd/env into the fixture, timeout=90, and assert DRY_RUN_CHECKLIST shows partition_count>=1 with sample_paths under the fixture root\u2014blocks false green on empty/misdirected runs.",
+    "Deterministic instruction-like scan reported detected=false (match_count=0); no injection-like content found in the candidate metadata or diff as data."
+  ],
+  "risks": [
+    "Fixture helpers document a git >= 2.32 requirement for GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM; older CI git would fail closed via assert rather than silently use host config.",
+    "HOME and non-GIT_* environment are intentionally preserved; residual host influence is mitigated by GIT_CONFIG_* nulling, GIT_CONFIG_COUNT overrides, empty template/hooks dirs, and GIT_CEILING_DIRECTORIES, but not proven by this audit run.",
+    "Audit did not execute the test or verify CI/xdist behavior; correctness of the ~75s\u2192bounded dry-run claim is inferred from the diff only."
+  ],
+  "rationale": "Head 173b976baf0f5b0d314731f101c77198731f7fe9 vs base cbec9b7203eba0c42fb196df1638bb4e59f4f983 changes only an operator-safety test to stop scanning the real checkout during dry-run. The added isolation, timeouts, fixture integrity checks, and post-run checklist assertions are coherent defensive test engineering with no production surface, no secrets handling, and no instruction-like content. Residual risk is environmental (git version / unexecuted validation), so verdict is PASS_WITH_RISKS rather than unconditional PASS.",
+  "inspected_paths": [
+    "services/repo-truth-extractor/tests/test_run_extraction_v5_operator_safety.py"
+  ],
+  "evidence_refs": [
+    "PR 1530 head SHA 173b976baf0f5b0d314731f101c77198731f7fe9",
+    "trusted base SHA cbec9b7203eba0c42fb196df1638bb4e59f4f983",
+    "candidate changed_files: services/repo-truth-extractor/tests/test_run_extraction_v5_operator_safety.py",
+    "diff hunks: _isolated_git_env, _fixture_git, _make_dry_run_fixture_repo, test_dry_run_output_omits_unknown_failure_spotlight cwd/env/timeout/checklist assertions",
+    "instruction_like_scan_summary: detected=false, match_count=0"
+  ],
+  "validation_status": "NOT_RUN"
+}

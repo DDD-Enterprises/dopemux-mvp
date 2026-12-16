@@ -7,6 +7,7 @@ import importlib.util
 import json
 import logging
 import os
+import re
 import sqlite3
 import threading
 from dataclasses import dataclass
@@ -55,8 +56,76 @@ PROMOTABLE_CAPTURE_EVENT_TYPES = frozenset(
 )
 
 
+# Wave 2A R2 W06: this writer opens the SQLite ledger directly and carries no
+# token, so it records a self-asserted internal principal (never verified).
+# Callers that are not the CLI (native_hooks) pass their own principal.
+PRINCIPAL_CLI = "internal:cli"
+PRINCIPAL_HOOKS = "internal:hooks"
+_INTERNAL_PRINCIPAL_RE = re.compile(r"^internal:[a-z0-9][a-z0-9_.-]{0,63}\Z")
+
+
+# The chronicle ledger is bind-mounted into the dope-memory container, which
+# pins DOPEMUX_SQLITE_JOURNAL_MODE=DELETE. WAL keeps its shared memory in a
+# -shm file that the host and the container VM cannot share, so this writer
+# must follow the same setting instead of forcing WAL into the file header.
+JOURNAL_MODE_ENV = "DOPEMUX_SQLITE_JOURNAL_MODE"
+DEFAULT_JOURNAL_MODE = "DELETE"
+_ALLOWED_JOURNAL_MODES = frozenset(
+    {"DELETE", "TRUNCATE", "PERSIST", "MEMORY", "WAL", "OFF"}
+)
+
+
+def _resolve_journal_mode() -> str:
+    """Return the SQLite journal mode for ledger writes (default DELETE)."""
+    raw = os.getenv(JOURNAL_MODE_ENV, "").strip()
+    if not raw:
+        return DEFAULT_JOURNAL_MODE
+    mode = raw.upper()
+    if mode in _ALLOWED_JOURNAL_MODES:
+        return mode
+    LOGGER.warning(
+        "Ignoring invalid %s=%r; using %s journal mode",
+        JOURNAL_MODE_ENV,
+        raw,
+        DEFAULT_JOURNAL_MODE,
+    )
+    return DEFAULT_JOURNAL_MODE
+
+
+def _apply_journal_mode(conn: sqlite3.Connection) -> None:
+    """Set the ledger journal mode without failing the capture.
+
+    Leaving WAL needs exclusive access, so it raises "database is locked"
+    while another process (for example a server run outside compose, which
+    defaults to WAL) holds the ledger open. The event is still written in the
+    ledger's existing mode.
+    """
+    mode = _resolve_journal_mode()
+    try:
+        conn.execute(f"PRAGMA journal_mode = {mode}").fetchone()
+    except sqlite3.OperationalError as exc:
+        LOGGER.warning(
+            "Could not set journal mode %s on the chronicle ledger (%s); "
+            "keeping its current mode",
+            mode,
+            exc,
+        )
+
+
 class CaptureError(RuntimeError):
     """Raised when capture cannot proceed safely."""
+
+
+def _resolve_write_principal(principal: Optional[str]) -> str:
+    """Return the self-asserted principal to record, failing closed on bad input."""
+    if principal is None:
+        return PRINCIPAL_CLI
+    if not isinstance(principal, str) or not _INTERNAL_PRINCIPAL_RE.match(principal):
+        raise CaptureError(
+            "Invalid write principal: local writers may only self-assert "
+            "'internal:<name>' matching ^internal:[a-z0-9][a-z0-9_.-]{0,63}$"
+        )
+    return principal
 
 
 @dataclass(frozen=True)
@@ -380,6 +449,9 @@ def _emit_to_event_stream(event: dict[str, Any]) -> None:
             "source": event["source"],
             "data": _stable_json(event["payload"]),
         }
+        if event.get("write_principal"):
+            envelope["write_principal"] = event["write_principal"]
+            envelope["write_principal_self_asserted"] = "1"
         client.xadd(stream_name, envelope)
     except Exception as exc:  # pragma: no cover - best effort
         LOGGER.debug("event stream emit failed: %s", exc)
@@ -396,6 +468,7 @@ def emit_promotable_capture_event(
     lane: Optional[str] = None,
     session_id: Optional[str] = None,
     ttl_days: int = 7,
+    principal: Optional[str] = None,
 ) -> CaptureResult:
     """Write a high-signal capture event only when WMA can promote its type."""
 
@@ -418,6 +491,7 @@ def emit_promotable_capture_event(
         repo_root=repo_root,
         emit_event_bus=emit_event_bus,
         lane=lane,
+        principal=principal,
     )
 
 
@@ -432,6 +506,7 @@ def try_emit_promotable_capture_event(
     lane: Optional[str] = None,
     session_id: Optional[str] = None,
     ttl_days: int = 7,
+    principal: Optional[str] = None,
 ) -> Optional[CaptureResult]:
     """Best-effort wrapper for source-event capture; callers stay authoritative."""
 
@@ -446,6 +521,7 @@ def try_emit_promotable_capture_event(
             lane=lane,
             session_id=session_id,
             ttl_days=ttl_days,
+            principal=principal,
         )
     except Exception as exc:
         LOGGER.debug("promotable capture emit failed for %s: %s", event_type, exc)
@@ -459,8 +535,15 @@ def emit_capture_event(
     repo_root: Optional[Path] = None,
     emit_event_bus: Optional[bool] = None,
     lane: Optional[str] = None,
+    principal: Optional[str] = None,
 ) -> CaptureResult:
-    """Redact + write raw activity event to canonical per-project ledger."""
+    """Redact + write raw activity event to canonical per-project ledger.
+
+    ``principal`` is the self-asserted ``internal:<name>`` recorded on the row
+    (default ``internal:cli``); native_hooks passes ``internal:hooks``. It is
+    never read from ``event``, so a payload cannot choose its own identity.
+    """
+    write_principal = _resolve_write_principal(principal)
     root = repo_root.resolve() if repo_root else resolve_repo_root_strict()
     selected_mode = resolve_capture_mode(mode, repo_root=root)
     source = str(event.get("source") or _default_source_for_mode(selected_mode))
@@ -530,7 +613,7 @@ def emit_capture_event(
     conn = sqlite3.connect(str(ledger_path))
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
+        _apply_journal_mode(conn)
         _ensure_schema_initialized(
             conn,
             root,
@@ -543,8 +626,9 @@ def emit_capture_event(
             INSERT OR IGNORE INTO raw_activity_events (
                 id, workspace_id, instance_id, session_id,
                 ts_utc, event_type, source,
-                payload_json, redaction_level, ttl_days, created_at_utc
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                payload_json, redaction_level, ttl_days, created_at_utc,
+                write_principal, write_principal_self_asserted
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """,
             (
                 event_id,
@@ -558,6 +642,7 @@ def emit_capture_event(
                 "strict",
                 int(event.get("ttl_days", 7)),
                 datetime.now(timezone.utc).isoformat(),
+                write_principal,
             ),
         )
         conn.commit()
@@ -583,6 +668,7 @@ def emit_capture_event(
                 "source": source,
                 "payload": redacted_payload,
                 "ts_utc": ts_utc,
+                "write_principal": write_principal,
             }
         )
 

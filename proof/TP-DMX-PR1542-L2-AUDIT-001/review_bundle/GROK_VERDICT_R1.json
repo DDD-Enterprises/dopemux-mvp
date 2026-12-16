@@ -1,0 +1,44 @@
+{
+  "verdict": "PASS_WITH_RISKS",
+  "subject_sha256": "022ad4fd1b0a4592734142c969d7f74d4d1934b5045940a874d916fc1ac1e9c3",
+  "head": "881a7545ec8b5d925a18db955646b17845bfb042",
+  "findings": [
+    {
+      "id": "A-1",
+      "severity": "LOW",
+      "file": ".claude/PROJECT_INSTRUCTIONS.md",
+      "quote": "Supervisor MacroPacket with scoped child Task Packets",
+      "problem": "Default Output Format still lists a Supervisor MacroPacket with scoped child Task Packets as the deliverable unless a Task Packet says otherwise. The Workflow Contract in the same file sends authorized routine L0/L1 work to AGENTS.md section 3 with no new MacroPacket.",
+      "fix": "Limit that output block to supervised work, and state that routine L0/L1 work returns the section 3 compact result.",
+      "blocking": false
+    },
+    {
+      "id": "A-2",
+      "severity": "LOW",
+      "file": ".claude/claude.md",
+      "quote": "For repo-changing work, also produce the proof bundle from [AGENTS.md \u00a79](../AGENTS.md).",
+      "problem": "The required final response still tells every repo-changing result to produce the full AGENTS.md \u00a79 proof bundle. AGENTS.md \u00a79 and governance-principles limit that full bundle to supervised repo-changing work and send routine work to the section 3 compact result.",
+      "fix": "Use the supervised-versus-routine split already written in governance-principles for this sentence.",
+      "blocking": false
+    },
+    {
+      "id": "A-3",
+      "severity": "INFO",
+      "file": "docs/03-reference/governance/model-routing.md",
+      "quote": "Every non-trivial repo-changing operation requires an approved packet",
+      "problem": "This line still requires an approved packet for every non-trivial repo-changing operation, which conflicts with the section 3 routine path. It keeps the old packet requirement. embedded-audit.md:322 and out/DMX-AUTHORITY-SERIES-MASTER.md:245 likewise still tie every non-trivial run to packet proof or a worktree. L2/L3 audit text stays in force.",
+      "fix": "Point those sentences at AGENTS.md section 3 and keep the MacroPacket for supervised L2/L3 work.",
+      "blocking": false
+    }
+  ],
+  "checks": {
+    "1": "PASS \u2014 The full operator-gate list (merge, mark ready, close, force-push, history rewrite, credentials or permissions, activation, publication, migration, production, and security residual risk) remains in AGENTS.md \u00a79, governance-principles Evidence Economy and Finality, and the PROJECT_INSTRUCTIONS Workflow Contract; the L2/L3 independent audit remains in AGENTS.md \u00a7\u00a74\u20135 and \u00a79.1, governance-principles, the evidence-economy lane table, and PROJECT_INSTRUCTIONS; security rules remain under governance-principles Security Rules.",
+    "2": "PASS \u2014 Section 3 limits the routine path to already-authorized genuine L0/L1 work, calls it a local execution path rather than a lane change or audit waiver, and bars contracts, governance, authority, permissions, shared state, CI trust, and production, while evidence-economy states the classifier maps no path to L1, ranks every unmatched path L2, and is the delivery gate that still requires the L2/L3 audit.",
+    "3": "FAIL \u2014 Path-selection sections in all five files defer to AGENTS.md section 3, but PROJECT_INSTRUCTIONS Default Output Format still requires a Supervisor MacroPacket and claude.md still requires a full \u00a79 bundle for every repo-changing result; model-routing.md:183, embedded-audit.md:322, and out/DMX-AUTHORITY-SERIES-MASTER.md:245 still demand a packet or packet proof for every non-trivial operation, and section 3 remains the path selector.",
+    "4": "PASS \u2014 G-1 is now \u201cauthorized routine L0/L1 work follows the routine path there\u201d in the governance-principles managed entry and \u201cFor supervised work as defined in section 3\u201d in the AGENTS.md managed entry; G-2 is now \u201cFor supervised repo-changing work, also produce the full proof bundle \u2026 routine work returns the compact result\u201d; G-3 is now \u201cmaps no path to L1: every path that matches none of its rules is L2 \u2026 Treat that as the actual delivery gate.\u201d",
+    "5": "PASS \u2014 Heading \u201c## 3. Default Behavior\u201d matches #3-default-behavior, heading \u201c## Supervisor MacroPacket and Team Lead Doctrine\u201d matches #supervisor-macropacket-and-team-lead-doctrine, and the relative targets ../AGENTS.md, ../../../AGENTS.md, modules/shared/governance-principles.md, and #control-tower-packet-workflow exist in the posted files.",
+    "6": "PASS \u2014 The claude.md port keeps the ConPort command lines, installs the routine-path paragraph, leaves no conflict markers, and keeps the surrounding Markdown fences valid.",
+    "7": "PASS \u2014 Residual issues are the stale packet and proof sentences in A-1 through A-3; the posted operator gates, classifier delivery rule, and supervised L2/L3 audit rules match the change\u2019s claim."
+  },
+  "auditor_model": "grok-4"
+}

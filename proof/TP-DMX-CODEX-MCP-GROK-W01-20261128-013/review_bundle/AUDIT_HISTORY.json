@@ -1,0 +1,30 @@
+{
+  "source_unchanged": "0daee07f0e3970d835f385b42d313135b9aa27af",
+  "attempts": [
+    {
+      "packet": "010/W03",
+      "status": "NOT_RUN",
+      "reason": "First-party Claude subscription quota rejection before model/tool audit",
+      "consumed": 1
+    },
+    {
+      "packet": "011/W01",
+      "status": "NEEDS_SUPERVISOR",
+      "reason": "Sandbox denied flake8 multiprocessing before required tests",
+      "consumed": 1
+    },
+    {
+      "packet": "012/W01",
+      "status": "FAIL",
+      "reason": "Literal CLI output assertion interrupted by ANSI formatting;1failed1247passed;F2medium",
+      "consumed": 1
+    },
+    {
+      "packet": "013/W01",
+      "status": "PASS_WITH_RISKS",
+      "reason": "All9checks independentlyPASS;F2withdrawn;F1LOWopen",
+      "consumed": 1
+    }
+  ],
+  "all_prior_verdicts_and_raw_receipts": "Retained privately, never overwritten; no retroactive PASS"
+}

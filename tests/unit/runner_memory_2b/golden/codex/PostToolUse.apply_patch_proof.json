@@ -1,0 +1,7 @@
+{
+  "case": "codex-PostToolUse.apply_patch_proof",
+  "event": "PostToolUse",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": "{\"hookSpecificOutput\": {\"additionalContext\": \"\\ud83d\\udccc proof/T-1/PROOF.json is a TRACK-tier proof artifact but is gitignored by the `proof/*` safety net. Policy (TP-DMX-PROOF-TRACKING-POLICY-001): sanitized proof MUST be force-tracked before the packet completes \\u2014 `git add -f proof/T-1/PROOF.json`. Un-committed proof for a completed packet is a red-line stop condition.\", \"hookEventName\": \"PostToolUse\"}}"
+}

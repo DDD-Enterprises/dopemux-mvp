@@ -1,0 +1,7 @@
+{
+  "case": "claude-PreToolUse.edit_mcp_json",
+  "event": "PreToolUse",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": "{\"hookSpecificOutput\": {\"additionalContext\": \"\\u26a0\\ufe0f Contract-sensitive surface (per-worktree MCP manifest): identify the canonical writer and consumers before editing. See governance: contract-sensitive surfaces. For facade surfaces, run /dcp:denylist-check after.\", \"hookEventName\": \"PreToolUse\"}}"
+}

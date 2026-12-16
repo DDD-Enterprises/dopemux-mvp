@@ -16,15 +16,19 @@ Canonical policy for economical, fail-closed repository execution.
 
 ## Default workflow
 
+Use the [canonical path selection in AGENTS.md](../../../AGENTS.md#3-default-behavior). Work already eligible at L0/L1 can proceed locally with one owner, relevant deterministic checks, and a compact result. No new coordination step is required for work already authorized.
+
+For supervised work, use:
 ```text
 deterministic preflight
-→ one bounded implementer
+→ bounded implementation
 → relevant tests
 → frozen content head
-→ one independent audit only when L2/L3
-→ proof-only successor
-→ CI and PR Steward
+→ one independent final audit when required
+→ proof and normal delivery gates
 ```
+
+The local routine path does not lower the effective lane or waive publication, branch, CI, signer, audit, or operator requirements. The current checked-in classifier (`scripts/governance/validate_change_contract.py`) maps no path to L1: every path that matches none of its rules is L2, even when the change fits the L1 row below. Treat that as the actual delivery gate.
 
 ## Risk lanes
 
@@ -53,7 +57,7 @@ pre-commit run --from-ref origin/main --to-ref HEAD
 git diff --check
 ```
 
-A hook that modifies files must be rerun and pass cleanly before push.
+A hook that modifies files must be rerun and pass cleanly before push. These are delivery checks, not separate permissions to start routine local work.
 
 ## Drift and overlap
 

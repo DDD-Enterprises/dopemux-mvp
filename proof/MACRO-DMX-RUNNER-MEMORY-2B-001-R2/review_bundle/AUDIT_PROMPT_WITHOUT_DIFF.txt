@@ -1,0 +1,318 @@
+INDEPENDENT FINAL AUDIT (J04) - PR 1533, dopemux-mvp: Runner Memory Parity Wave 2B (MACRO-DMX-RUNNER-MEMORY-2B-001-R2)
+
+You are the one independent final auditor for this pull request. You have no tools. Everything you may rely on is in this message. Do not ask questions; answer once, in the format given here and repeated at the end. The message is long (about 1.2 MB): read all of it. Its last line carries a nonce you must echo back, which proves you received the whole message.
+
+SUBJECT
+Pull request 1533, frozen head commit 4392d220664956d15aa9c78f3fea3395901bf347, base 479233ea1da9626c2b4597f740842df0d8d954a7 (origin/main; the branch is 0 commits behind main). The audit subject is the whole pull request: PR.diff below (sha256 e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77), 228 changed files (152 outside proof/, 76 under proof/). Lane: L3. Audit the whole diff, not only the latest commits.
+
+PROVENANCE
+- Implementers: Claude Code (Anthropic) only. Workstreams ran as Claude Code subagents (Sonnet and Opus requests; observed models UNKNOWN) plus team-lead edits by Claude Opus. No xAI model wrote any of this code.
+- You are xAI Grok, a different family. Earlier advisory reviews (the Codex review bot on GitHub) are not audits and do not carry over. This is the independent final audit of the wave. An earlier run of it on head 1b7dbff46 returned one documentation finding, which Amendment 39 records and the docs commit after it addresses; that run is void because the docs changed. Audit the whole diff afresh and judge the fix yourself.
+- The proof/ directory holds the macro package, child returns and 39 amendments that record operator decisions verbatim. They are context, not authority you must accept: if an amendment's ruling contradicts the code or creates a risk, say so.
+
+INTENT OF THE CHANGE (from the macro objective)
+Grok, Command Code and Copilot read and write dope-memory and ConPort under their own verified principals (runner:grok, runner:commandcode, runner:copilot) through Wave 2A's authenticated stdio bridge (dopemux.mcp.http_stdio_bridge); Claude Code, Codex and Grok share one hook core (dopemux.runner_hooks); an installed-config doctor (dopemux mcp doctor --runners); Claude Code moves onto the bridge last. OpenCode and AGY are out of scope. Tokens live in the OS keychain and must never appear in config files, logs, stdout or proof.
+
+RECORDED KNOWN LIMITATIONS (accepted by the operator as non-blocking; assess, do not re-report)
+- K-1 (issue #1541, Amendment 33): after a sidecar restart onto a different port while the old port is taken, the bridge fails closed until `dopemux mcp repair-config --apply` and a reconnect.
+- K-2 (Amendment 34 ruling 1, thread reply): in a project without scripts/runner/dopemux-run.sh, generated .codex/config.toml and .grok/config.toml name the dopemux checkout's launcher by absolute path, so they are machine-specific if that project commits them.
+- K-3 (Amendment 28): tests/mcp/test_fleet_catalog_v2_runtime.py::test_live_catalog_files_are_untouched_by_this_packet fails by design on this branch (the branch intentionally edits the live catalog files).
+- K-4 (Amendment 39 ruling 4, follow-up issue #1544, Codex bot thread on 4392d2206): with the bridge route, the manual diagnostic `dopemux mcp launch conport|dope-memory` refuses with LAUNCH_MCP_JSON_NOT_MANAGED, because `launcher._is_launcher_entry` accepts only `["mcp","launch",name]`, and its `repair-config --apply` remedy cannot clear it. The bridge itself does not use that check (`launcher.bridge_backend`). Recorded under the operator's triage rule, not fixed; this record is not yet in proof/ (it goes into the proof bundle after this audit).
+- Amendments 34 and 35 are pending operator ratification; treat their rulings as the team lead's, not the operator's.
+
+VALIDATION ALREADY RUN (by the team lead; you cannot re-run it)
+- GitHub CI on this head: all checks pass or are skipped except three that wait for this audit (independent embedded audit, recheck, PR Steward final readiness).
+- The Codex review bot completed on this head. Its findings on earlier heads were fixed: renderers ignoring catalog exposure and the doctor aborting on a non-ASCII path (Amendment 38), and the Grok gate-refusal preview copying the user's other tables (Amendment 39 addendum). Its one finding on this head is K-4, recorded and not fixed; its thread is answered and resolved.
+- Full `make test` on this head, run from a Claude Code terminal (CLAUDECODE=1): 23 failed, 11,213 passed, 32 skipped, 3 errors. Against main 479233ea1 (22 failed, 10,188 passed, 3 errors) the only new failure is K-3, and none is fixed. The other 22 failures and 3 errors are on main too.
+- Not run: the repo-wide `make lint` and `make type-check`. On the files Amendments 38 and 39 changed, flake8 and mypy report nothing in changed lines.
+
+WHAT TO CHECK
+1. Identity: can any caller write to dope-memory or ConPort as a principal that is not its own (marker vs --principal logic, principals placed in files that several runners read, env inheritance between runners, defaults when no marker is present)? Does every refusal fail closed before a token is read or a request is sent?
+2. Secrets: can a token, token hash or other secret reach a config file, stdout (the MCP channel), stderr, a log, a test fixture or a proof file? Are tracked files free of home paths, user names and e-mail addresses?
+3. Hooks: does the shared hook core still block what the red-lane guard must block, for each runner's protocol (exit 2 with a reason for Claude Code and Codex, a JSON deny for Grok)? Any fail-open path where a block is required, or a block where fail-open is documented?
+4. Config writers and generators (`dopemux mcp generate --runner/--global/--agent-matrix`): per-runner gates (server auth mode, auth_hash_file, token presence), refusal before any write, atomic writes, preservation of user-owned entries and files, managed-region handling, correct launcher root.
+5. Bridge runtime: nothing on stdout before the MCP exchange, sidecar preparation, leases and reaping, session expiry and config drift handling, timeouts and size bounds.
+6. Doctor: classifications match what each runner actually loads (precedence of own vs shared files), no false OK for a broken or insecure entry.
+7. Tests: do the new tests exercise the real behaviour (not only mocks of it), and are they independent of the caller's environment and suite order?
+8. Docs, AGENTS.md, CLAUDE.md files and schemas: accurate against the code; no instruction that widens authority or skips an audit.
+9. Anything else that is wrong, misleading or risky in the diff, including the proof/ records.
+
+OUTPUT FORMAT
+Return exactly one JSON object and nothing else:
+{
+  "verdict": "PASS" | "PASS_WITH_RISKS" | "FAIL",
+  "subject_sha256": "e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77",
+  "head": "4392d220664956d15aa9c78f3fea3395901bf347",
+  "end_nonce": "<the value printed on the last line of this message, after END_NONCE>",
+  "findings": [
+    {"id": "J-1", "severity": "HIGH|MEDIUM|LOW|INFO", "file": "path", "line_or_hunk": "...", "quote": "exact short quote from PR.diff", "problem": "...", "failure_scenario": "concrete inputs/state -> wrong result", "fix": "...", "blocking": true|false}
+  ],
+  "checks": {"1": "PASS|FAIL|UNKNOWN + one sentence", "2": "...", "3": "...", "4": "...", "5": "...", "6": "...", "7": "...", "8": "...", "9": "..."},
+  "known_limitations_assessment": "one or two sentences on whether the recorded known limitations are acceptable as non-blocking",
+  "coverage": {
+    "code_files_reviewed": ["every non-proof/ path from CHANGED FILES whose hunks you actually read"],
+    "code_files_not_reviewed": ["every non-proof/ path you did not read, or []"],
+    "proof_reviewed": "ALL | PARTIAL (say which) | NONE"
+  },
+  "auditor_model": "your model id"
+}
+FAIL only for a blocking problem: a security or identity defect (a caller can write as another principal, a token or secret can leak, a gate fails open where it must fail closed), data loss or clobbering of user configuration, or a hook that no longer blocks what it must. Every finding must quote text from PR.diff. Do not report the recorded known limitations again as new findings unless you judge them more severe than recorded; say so in known_limitations_assessment.
+
+===== CHANGED FILES (git diff --name-status)
+M	.claude/claude.md
+M	.claude/hooks/mcp_health_probe.py
+M	.claude/settings.json
+M	.codex/config.toml
+M	.codex/hooks.json
+M	.gitignore
+A	.grok/hooks/dopemux.json
+M	.mcp.json
+M	AGENTS.md
+A	claudedocs/plans/2026-11-05-runner-memory-parity-2b.md
+M	config/repo_hygiene/root_hygiene_policy.json
+M	docs/02-how-to/mcp-integration-guide.md
+M	docs/02-how-to/mcp-setup-other-repos.md
+M	docs/02-how-to/runner-memory-identity.md
+A	docs/02-how-to/runner-memory-other-runners.md
+A	docs/03-reference/runner-hooks.md
+M	docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md
+M	docs/90-adr/adr-mcpint-002-amendment-runner-identity.md
+M	docs/90-adr/adr-mcpint-003-implicit-context-channels.md
+A	docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md
+D	mcp-proxy-config.copilot.yaml
+M	mcp_catalog.yaml
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_01.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_02.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_03.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_04.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_05.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_06.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_07.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_08.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_09.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_10.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_11.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_12.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_13.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_14.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_15.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_16.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_17.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_18.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_19.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_20.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_21.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_22.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_23.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_24.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_25.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_26.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_27.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_28.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_29.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_30.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_31.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_32.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_33.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_34.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_35.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_36.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_37.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_38.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/AMENDMENT_39.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/PACKAGE_MOVE.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W03_RETURN.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W04_RETURN.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W05B/PRECEDENCE.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W09_RETURN.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W10_RETURN.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/AUTHORIZATION.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W03_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W04_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W09_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/dispatch/W10_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/ISSUANCE.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/MACRO_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/SHA256SUMS.txt
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W03/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W04/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W05/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W05B/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W06/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W07/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W08/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W09/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W10/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W11/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W11F/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/package/WORKSTREAMS/W12/TASK_PACKET.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_FINDINGS.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/W0_PROMPT.txt
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/AUTHORIZATION.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0A_DISPOSITION.md
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0A_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/W0B_EXECUTION_BINDING.json
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/probe_mcp_server.py
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/run_config_probes.sh
+A	proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/kit/test_probe_filter.py
+M	schemas/mcp/fleet-catalog.schema.json
+M	scripts/repo_control_plane_extract.py
+A	scripts/runner/dopemux-run.sh
+A	src/dopemux/auth/runners.py
+M	src/dopemux/auth/tokens.py
+M	src/dopemux/claude/native_hooks.py
+M	src/dopemux/cli.py
+M	src/dopemux/commands/mcp_commands.py
+A	src/dopemux/commands/runner_hooks_commands.py
+M	src/dopemux/mcp/config_repair.py
+M	src/dopemux/mcp/default_catalog.yaml
+M	src/dopemux/mcp/fleet_catalog.py
+M	src/dopemux/mcp/http_stdio_bridge.py
+M	src/dopemux/mcp/launcher.py
+M	src/dopemux/mcp/mcp_json.py
+A	src/dopemux/mcp/runner_configs.py
+A	src/dopemux/mcp/runner_doctor.py
+A	src/dopemux/private_files.py
+A	src/dopemux/runner_hooks/__init__.py
+A	src/dopemux/runner_hooks/core.py
+A	src/dopemux/runner_hooks/events.py
+A	src/dopemux/runner_hooks/render.py
+A	src/dopemux/runner_hooks/translators.py
+M	tests/arch/test_mcp_fleet_catalog_contract.py
+M	tests/unit/runner_memory_2a_r2_w03/test_auth_commands.py
+M	tests/unit/runner_memory_2a_r2_w03/test_auth_helper.py
+M	tests/unit/runner_memory_2a_r2_w04/conftest.py
+M	tests/unit/runner_memory_2a_r2_w04/test_identity_and_compat.py
+M	tests/unit/runner_memory_2a_r2_w07/test_generator_gate.py
+A	tests/unit/runner_memory_2b/__init__.py
+A	tests/unit/runner_memory_2b/conftest.py
+A	tests/unit/runner_memory_2b/doctor_fixtures/env.mcp.json
+A	tests/unit/runner_memory_2b/doctor_fixtures/header.mcp.json
+A	tests/unit/runner_memory_2b/doctor_fixtures/jsonc.mcp.json
+A	tests/unit/runner_memory_2b/doctor_fixtures/nested_toml.config.toml
+A	tests/unit/runner_memory_2b/doctor_fixtures/unparseable.config.toml
+A	tests/unit/runner_memory_2b/doctor_fixtures/url_userinfo.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PostToolUse.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.blocked.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.json
+A	tests/unit/runner_memory_2b/fixtures/claude/PreToolUse.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/claude/SessionStart.json
+A	tests/unit/runner_memory_2b/fixtures/claude/Stop.json
+A	tests/unit/runner_memory_2b/fixtures/codex/PostToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/codex/PostToolUse.json
+A	tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.blocked.json
+A	tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/codex/PreToolUse.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/codex/SessionStart.json
+A	tests/unit/runner_memory_2b/fixtures/codex/Stop.json
+A	tests/unit/runner_memory_2b/fixtures/commandcode/SessionStart.json
+A	tests/unit/runner_memory_2b/fixtures/commandcode_slugs.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PostToolUse.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.blocked.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.edit.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.json
+A	tests/unit/runner_memory_2b/fixtures/grok/PreToolUse.mcp.json
+A	tests/unit/runner_memory_2b/fixtures/grok/SessionStart.json
+A	tests/unit/runner_memory_2b/fixtures/grok/Stop.json
+A	tests/unit/runner_memory_2b/golden/claude/PermissionRequest.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUse.edit.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUse.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUse.mcp.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUse.read_proof.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUse.write_proof.json
+A	tests/unit/runner_memory_2b/golden/claude/PostToolUseFailure.json
+A	tests/unit/runner_memory_2b/golden/claude/PreCompact.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.blocked.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit_mcp_json.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.edit_red_lane.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.mcp.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.read_mcp_json.json
+A	tests/unit/runner_memory_2b/golden/claude/PreToolUse.read_red_lane.json
+A	tests/unit/runner_memory_2b/golden/claude/SessionEnd.json
+A	tests/unit/runner_memory_2b/golden/claude/SessionStart.json
+A	tests/unit/runner_memory_2b/golden/claude/Stop.json
+A	tests/unit/runner_memory_2b/golden/claude/SubagentStart.json
+A	tests/unit/runner_memory_2b/golden/claude/SubagentStop.json
+A	tests/unit/runner_memory_2b/golden/claude/UserPromptSubmit.json
+A	tests/unit/runner_memory_2b/golden/claude/workflow.PreToolUse.json
+A	tests/unit/runner_memory_2b/golden/claude/workflow.PreToolUse_limit_deny.json
+A	tests/unit/runner_memory_2b/golden/claude/workflow.SessionStart.json
+A	tests/unit/runner_memory_2b/golden/claude/workflow.Stop_block.json
+A	tests/unit/runner_memory_2b/golden/codex/PermissionRequest.json
+A	tests/unit/runner_memory_2b/golden/codex/PostToolUse.apply_patch_proof.json
+A	tests/unit/runner_memory_2b/golden/codex/PostToolUse.edit.json
+A	tests/unit/runner_memory_2b/golden/codex/PostToolUse.json
+A	tests/unit/runner_memory_2b/golden/codex/PreCompact.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_harmless.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_mcp_json.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_move_into_red_lane.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.apply_patch_red_lane.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.blocked.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.edit.json
+A	tests/unit/runner_memory_2b/golden/codex/PreToolUse.mcp.json
+A	tests/unit/runner_memory_2b/golden/codex/SessionEnd.json
+A	tests/unit/runner_memory_2b/golden/codex/SessionStart.json
+A	tests/unit/runner_memory_2b/golden/codex/Stop.json
+A	tests/unit/runner_memory_2b/golden/codex/SubagentStart.json
+A	tests/unit/runner_memory_2b/golden/codex/SubagentStop.json
+A	tests/unit/runner_memory_2b/golden/codex/UserPromptSubmit.json
+A	tests/unit/runner_memory_2b/golden/codex/workflow.Stop_block.json
+A	tests/unit/runner_memory_2b/test_a38_review_fixes.py
+A	tests/unit/runner_memory_2b/test_a39_review_fixes.py
+A	tests/unit/runner_memory_2b/test_bridge_principal.py
+A	tests/unit/runner_memory_2b/test_claude_route.py
+A	tests/unit/runner_memory_2b/test_copilot_route.py
+A	tests/unit/runner_memory_2b/test_generate_runner_global.py
+A	tests/unit/runner_memory_2b/test_hook_output_parity.py
+A	tests/unit/runner_memory_2b/test_launcher.py
+A	tests/unit/runner_memory_2b/test_runner_doctor.py
+A	tests/unit/runner_memory_2b/test_runner_gate.py
+A	tests/unit/runner_memory_2b/test_runner_hooks.py
+A	tests/unit/runner_memory_2b/test_runner_renderers.py
+A	tests/unit/runner_memory_2b/test_runner_table.py
+A	tests/unit/runner_memory_2b/test_w13_review_fixes.py
+A	tests/unit/runner_memory_2b/test_w14_review_fixes.py
+A	tests/unit/runner_memory_2b/test_w15_review_fixes.py
+M	tests/unit/test_mcp_bridge_runtime.py
+M	tests/unit/test_mcp_commands_catalog.py
+M	tests/unit/test_mcp_fleet_catalog.py
+M	tests/unit/test_mcp_fleet_catalog_profile_quarantine.py
+M	tests/unit/test_mcp_launcher_render.py
+
+===== PR.diff
+<PR.diff omitted here: `git diff 479233ea1..4392d2206`, 1224456 bytes, sha256 e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77>
+===== END OF PR.diff
+
+REMINDER: answer with the single JSON object described above.
+
+OUTPUT FORMAT
+Return exactly one JSON object and nothing else:
+{
+  "verdict": "PASS" | "PASS_WITH_RISKS" | "FAIL",
+  "subject_sha256": "e0eacb989d4f13b53f70f888158dd026d989082313ed4c5232cd6a617694eb77",
+  "head": "4392d220664956d15aa9c78f3fea3395901bf347",
+  "end_nonce": "<the value printed on the last line of this message, after END_NONCE>",
+  "findings": [
+    {"id": "J-1", "severity": "HIGH|MEDIUM|LOW|INFO", "file": "path", "line_or_hunk": "...", "quote": "exact short quote from PR.diff", "problem": "...", "failure_scenario": "concrete inputs/state -> wrong result", "fix": "...", "blocking": true|false}
+  ],
+  "checks": {"1": "PASS|FAIL|UNKNOWN + one sentence", "2": "...", "3": "...", "4": "...", "5": "...", "6": "...", "7": "...", "8": "...", "9": "..."},
+  "known_limitations_assessment": "one or two sentences on whether the recorded known limitations are acceptable as non-blocking",
+  "coverage": {
+    "code_files_reviewed": ["every non-proof/ path from CHANGED FILES whose hunks you actually read"],
+    "code_files_not_reviewed": ["every non-proof/ path you did not read, or []"],
+    "proof_reviewed": "ALL | PARTIAL (say which) | NONE"
+  },
+  "auditor_model": "your model id"
+}
+FAIL only for a blocking problem: a security or identity defect (a caller can write as another principal, a token or secret can leak, a gate fails open where it must fail closed), data loss or clobbering of user configuration, or a hook that no longer blocks what it must. Every finding must quote text from PR.diff. Do not report the recorded known limitations again as new findings unless you judge them more severe than recorded; say so in known_limitations_assessment.
+
+END_NONCE f9f8a544f67ce0326b8d87f4

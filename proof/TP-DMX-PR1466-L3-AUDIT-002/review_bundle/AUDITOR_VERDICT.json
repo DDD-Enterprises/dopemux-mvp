@@ -1,0 +1,50 @@
+{
+  "status": "completed",
+  "verdict": "PASS_WITH_RISKS",
+  "findings": [
+    {
+      "id": "F1-L3-coverage",
+      "severity": "info",
+      "summary": "L3 path rules correctly broaden secret dotted variants (.env.production), .github/actions/, and auth-family directory/basename tokens; negative cases (author.py, PLAN-AUTH directory names) remain non-L3 in the provided tests."
+    },
+    {
+      "id": "F2-L0-tightening",
+      "severity": "info",
+      "summary": "L0 proof/task-packet classification and _PROOF_ONLY_ALLOWED now require _SAFE_SEG segments, blocking '.', '..', empty, and non-text proof payloads; critical PR1447-style proof paths remain L0 per tests."
+    },
+    {
+      "id": "F3-fail-closed-ranking",
+      "severity": "info",
+      "summary": "max_lane raises on unknown lane tokens; evaluate() fails closed on empty path sets to _DEFAULT_LANE with an explicit note and model_audit_required."
+    },
+    {
+      "id": "L0-vs-allowlist-breadth",
+      "severity": "low",
+      "summary": "classify_path L0 still admits any safe-segment *.txt|*.json|*.md under proof/<pkg>/, while _PROOF_ONLY_ALLOWED remains a narrower named-artifact closure. Residual mismatch is reduced versus prior arbitrary-depth/script acceptance but is not fully eliminated."
+    }
+  ],
+  "risks": [
+    "validation_status=NOT_RUN: tests in tests/governance/test_validate_change_contract_lanes.py were not executed in this embedded audit (tools disabled; candidate not checked out).",
+    "_DEFAULT_LANE is referenced by evaluate() but not defined in the supplied diff; behavior is pinned only by the new empty-set test expecting non-L0 and model_audit_required=true.",
+    "Overlapping legacy L3 auth/oauth/permission/migrate rule plus new auth token rules may over-classify some benign paths; covered negatives are limited to the listed cases.",
+    "Diff-only review without full-file/provenance workflow receipts beyond the trusted SHA pair; fail-closed residual uncertainty remains on unshown helpers."
+  ],
+  "rationale": "PR 1466 at head 9b2a84968f65adb54b3c0178cda979b89c591721 (base e096156650d49c41a32252fd23dd5600a79637d3) changes only scripts/governance/validate_change_contract.py and adds tests/governance/test_validate_change_contract_lanes.py. The diff is a fail-closed hardening of lane classification: stronger L3 secret/CI-action/auth matching, safer L0 proof segment grammar that rejects traversal and non-artifact proof files, unknown-lane ValueError in max_lane, and empty-change-set escalation in evaluate(). Accompanying pure-function tests encode the three stated defects (F1\u2013F3) with positive and negative cases, including retention of critical proof-only paths at L0. No instruction-like content was reported by the deterministic scanner. Concrete static review supports acceptance with residual risks because validation was not run and a small L0-versus-allowlist breadth gap plus unseen _DEFAULT_LANE definition remain.",
+  "inspected_paths": [
+    "scripts/governance/validate_change_contract.py",
+    "tests/governance/test_validate_change_contract_lanes.py"
+  ],
+  "evidence_refs": [
+    "trusted:repo=DDD-Enterprises/dopemux-mvp",
+    "trusted:pr=1466",
+    "trusted:head_sha=9b2a84968f65adb54b3c0178cda979b89c591721",
+    "trusted:base_sha=e096156650d49c41a32252fd23dd5600a79637d3",
+    "diff:scripts/governance/validate_change_contract.py:_SAFE_SEG,_PROOF_L0_ARTIFACT,_PATH_RULES L3/L0 updates",
+    "diff:scripts/governance/validate_change_contract.py:max_lane unknown-token ValueError",
+    "diff:scripts/governance/validate_change_contract.py:evaluate empty lanes -> _DEFAULT_LANE",
+    "diff:scripts/governance/validate_change_contract.py:_PROOF_ONLY_ALLOWED uses _SAFE_SEG",
+    "diff:tests/governance/test_validate_change_contract_lanes.py:F1/F2/F3 parametrized cases",
+    "meta:instruction_like_scan_summary.detected=false"
+  ],
+  "validation_status": "NOT_RUN"
+}

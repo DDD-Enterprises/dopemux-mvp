@@ -1,3 +1,5 @@
+> **Historical snapshot.** This analysis predates the current rules and is not authority. [AGENTS.md section 3](../AGENTS.md#3-default-behavior) governs path selection; where this file disagrees, AGENTS.md wins.
+
 ## 1. Executive verdict
 
 **Verdict:** Dopemux is **plan-ready but not execution-verified** from this upload set. The architecture is usable only if every agent keeps authority split by domain. The repo is a composed workspace, not a unified platform, despite humanity’s tragic urge to name five services “memory” and then act surprised. 🧯

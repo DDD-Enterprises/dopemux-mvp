@@ -1,0 +1,6 @@
+Supervisor reruns at 5aba6b54caf7c5bc73e89cddbb3da94ef1d81009 (PYTHONPATH=<worktree>/src, repo .venv, CLAUDECODE and CLAUDE_CODE_ENTRYPOINT unset):
+  pytest tests/unit/test_memory_capture_client.py -q                      -> 31 passed (PASS)
+  pytest tests/unit -k 'capture or chronicle or untracked' -q             -> 88 passed, 3 skipped (PASS; skips are pre-existing quarantines)
+  pytest tests/unit/test_memory_capture_client.py -k 'wal or WAL or open' --durations=3 -> 3 passed; slowest 0.02s;
+    test_capture_survives_open_wal_connection_when_switching_mode 0.01s (bears on finding F1)
+  privacy scan of the diff (home paths, user names)                      -> clean

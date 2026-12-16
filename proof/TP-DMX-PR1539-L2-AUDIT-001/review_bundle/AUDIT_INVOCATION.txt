@@ -1,0 +1,15 @@
+PR #1539 audit (packet TP-DMX-PR1539-L2-AUDIT-001), head 5aba6b54caf7c5bc73e89cddbb3da94ef1d81009, base 764385376564624ff0148fbc56c520db5f1af352 (the merge-base with main)
+
+Prompt: scripts.audit.pal_clink_runner --build-prompt over the whole PR diff `git diff 764385376 5aba6b54c`
+(UNIFIED_DIFF.diff). Prompt sha256 53d455470e8bb051b40f8084e564c6bd0e772ec59e9dca35eb53128fe5f12590.
+Each run used a sealed dir holding only AUDIT_PROMPT.txt, under ~/.local/share/dopemux/evidence/pr1539/r1/.
+The bundle stores the AGY stream written as AGY_OUTPUT_RAW.jsonl under the name AGY_OUTPUT_RAW.txt (home prefix redacted, see REDACTIONS.md).
+
+ATTEMPT 1 (spent, NOT_RUN): agy 1.5.27 --model gemini-4-neon-high, sealed dir r1/agy/
+  wrapper: started=2026-12-10T06:38:39Z | agy exit=1 2026-12-10T06:38:41Z
+  result: status ERROR, num_turns 0, all token counts 0: account eligibility check failed before any model call.
+  The operator verified the Google account; a content-free probe ('Reply with exactly: OK') then returned SUCCESS.
+
+GOVERNING (attempt 2): sealed dir r1/agy2/
+  agy --model gemini-4-neon-high --sandbox --disable-slash-commands --output-format stream-json --print-timeout 20m --print="$(cat AUDIT_PROMPT.txt)" > AGY_OUTPUT_RAW.jsonl 2> AGY_STDERR.txt
+  wrapper: started=2026-12-10T06:45:48Z agy=1.5.27 | agy exit=0 2026-12-10T06:47:01Z   conversation_id=bcfe9f0e-39b3-4aad-be14-8afa072bbd97

@@ -1,0 +1,30 @@
+{
+  "event": "PostToolUse",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "duration_ms": 0,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "permission_mode": "acceptEdits",
+    "prompt_id": "<ID>",
+    "session_id": "<ID>",
+    "tool_input": {
+      "max_results": 1,
+      "query": "select:mcp__w0-probe__probe_ping"
+    },
+    "tool_name": "ToolSearch",
+    "tool_response": {
+      "matches": [
+        "mcp__w0-probe__probe_ping"
+      ],
+      "query": "select:mcp__w0-probe__probe_ping",
+      "total_deferred_tools": 15
+    },
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.claude/<SESSION_PATH>.jsonl"
+  },
+  "runner": "claude"
+}

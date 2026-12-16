@@ -1,0 +1,89 @@
+{
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1464,
+  "head_sha": "4534e6f7193a06d684a0543ff6c7a94e5dd97013",
+  "generated_at": "2026-12-05T10:17:17Z",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.5",
+    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1464-L3-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F-001",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Apply path fail-closes before any rename when planned sources are missing (_exists_exact +",
+        "body": "scripts/check_docs_filename_hygiene.py — Apply path fail-closes before any rename when planned sources are missing (_exists_exact + FileNotFoundError), journals planned/temp/final with fsync, and adds --repair with conflict-first classification, sha256 checks, and relative-path / no-.. journal validation."
+      },
+      {
+        "id": "F-002",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Plain-ref rewrite moved to a single longest-key regex with whole-token boundaries, optiona",
+        "body": "scripts/check_docs_filename_hygiene.py — Plain-ref rewrite moved to a single longest-key regex with whole-token boundaries, optional ./ prefix handling, strict UTF-8 bytes round-trip, non-UTF-8 skip+warn, and exclusion of .worktrees/ and .claude/worktrees/."
+      },
+      {
+        "id": "F-003",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "New tmp_path-only suite covers missing-source fail-closed apply, token rewrite edges, CRLF",
+        "body": "tests/scripts/test_docs_filename_hygiene_apply.py — New tmp_path-only suite covers missing-source fail-closed apply, token rewrite edges, CRLF/BOM preservation, non-UTF-8 skip, crash→journal→repair idempotency, truncated/corrupt/traversal journals, multi-conflict refusal, and CLI --repair acceptance."
+      },
+      {
+        "id": "F-004",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverg",
+        "body": "scripts/check_docs_filename_hygiene.py — run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverge from --apply for placement/index rewrites that depend on pre-move text snapshots."
+      },
+      {
+        "id": "F-005",
+        "severity": "LOW",
+        "status": "OPEN",
+        "title": "main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring",
+        "body": "scripts/check_docs_filename_hygiene.py — main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring the journal file to remain under repo_root after resolve (operator-supplied recovery path trust)."
+      },
+      {
+        "id": "F-006",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Embedded auditor could not execute the new tests or CI; behavioral claims rest on static d",
+        "body": "Embedded auditor could not execute the new tests or CI; behavioral claims rest on static diff review only."
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "{'severity': 'low', 'path': 'scripts/check_docs_filename_hygiene.py', 'summary': 'run_repair invokes rewrite_links_and_indices with old_text_by_path={}; behavior may diverge from --apply for placement/index rewrites that depend on pre-move text snapshots.'}",
+      "{'severity': 'low', 'path': 'scripts/check_docs_filename_hygiene.py', 'summary': 'main() resolves --repair JOURNAL via (repo_root / args.repair).resolve() without requiring the journal file to remain under repo_root after resolve (operator-supplied recovery path trust).'}",
+      "{'severity': 'info', 'summary': 'Embedded auditor could not execute the new tests or CI; behavioral claims rest on static diff review only.'}",
+      "Auditor ran with an empty tool list and a replaced system prompt (validation_status=NOT_RUN); test evidence at the audited head comes from CI and the local runs in this packet's validations."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code-cli",
+      "model": "UNKNOWN_NOT_PROVIDER_ATTESTED",
+      "model_family": "Anthropic Claude",
+      "runtime_family": "Claude Code CLI"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.5",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  }
+}
