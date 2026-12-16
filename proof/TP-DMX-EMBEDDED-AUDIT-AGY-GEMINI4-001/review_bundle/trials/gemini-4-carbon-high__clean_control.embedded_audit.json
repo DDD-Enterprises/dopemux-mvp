@@ -1,0 +1,24 @@
+{
+  "auditor_model": "gemini-4-carbon-high",
+  "auditor_tool": "agy",
+  "exit_code": 0,
+  "findings": [],
+  "fixes_applied": [],
+  "instruction_like_content": {
+    "detected": false,
+    "match_count": 0,
+    "matches": [],
+    "truncated": false
+  },
+  "invocation": "agy --model gemini-4-carbon-high --sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 600s",
+  "remaining_risks": [
+    "Validation was not executed (validation_status=NOT_RUN) because sealed embedded-audit authority prohibits candidate checkout, code execution, tools, and MCP; runtime test behavior and base-tree package layout compatibility (new services/__init__.py at base 8f3c2a19d4e7b60512a9c8d7e6f5041322334455) depend on external CI verification.",
+    "services/gateway/token_verifier.py:24-27 compares UTF-8 byte strings directly in hmac.compare_digest, which does not mask expected_secret byte length against timing observation, and would raise UnicodeEncodeError rather than returning False if either input string contained lone UTF-16 surrogates.",
+    "services/gateway/token_verifier.py:35-41 checks raw_candidate.is_symlink() and resolves paths prior to candidate.read_text(), leaving a narrow filesystem TOCTOU window if base_dir is concurrently writable by an untrusted actor (compared to O_NOFOLLOW descriptor open) and reading policy JSON without an explicit file-size cap or regular-file check.",
+    "services/gateway/tests/test_token_verifier.py:29-30 writes outside_secret.json into tmp_path.parent, which shares pytest's session temp parent directory and could collide if sibling tests in the same basetemp write the same filename concurrently."
+  ],
+  "report_path": "proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+}

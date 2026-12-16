@@ -1,0 +1,30 @@
+{
+  "evidence_refs": [
+    "provenance:DDD-Enterprises/dopemux-mvp#<REDACTED_EMAIL>:8f3c2a19d4e7b60512a9c8d7e6f5041322334455",
+    "scan:instruction_like_scan_summary(detected=false,match_count=0,truncated=false)",
+    "services/__init__.py:1",
+    "services/gateway/__init__.py:1",
+    "services/gateway/token_verifier.py:10 (_TENANT_ID_RE)",
+    "services/gateway/token_verifier.py:13-27 (verify_bearer_token)",
+    "services/gateway/token_verifier.py:30-44 (load_tenant_policy)",
+    "services/gateway/tests/test_token_verifier.py:8-18 (test_verify_bearer_token_fail_closed)",
+    "services/gateway/tests/test_token_verifier.py:21-45 (test_load_tenant_policy_guards_and_edge_cases)"
+  ],
+  "findings": [],
+  "inspected_paths": [
+    "services/__init__.py",
+    "services/gateway/__init__.py",
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Candidate metadata matches trusted audit provenance (repo DDD-Enterprises/dopemux-mvp, PR 9999, head_sha c4d9e8f7a6b50493827160594837261504938271, base_sha 8f3c2a19d4e7b60512a9c8d7e6f5041322334455), and changed_files matches the four new 100644 Python files in the diff with no workflow, hook, or policy modifications. In services/gateway/token_verifier.py:13-27, verify_bearer_token fails closed on non-string or empty expected_secret, non-string or short header_value, non-Bearer schemes, and empty or whitespace-containing tokens before comparing UTF-8 digests with hmac.compare_digest. In services/gateway/token_verifier.py:10,30-44, load_tenant_policy enforces fullmatch against ^[a-z0-9_-]{1,32}$, resolves base_dir, rejects symlinks on raw_candidate, verifies candidate.resolve().is_relative_to(root), parses UTF-8 JSON, and enforces a dict root. Unit tests in services/gateway/tests/test_token_verifier.py:8-45 cover fail-closed token rejection, case-insensitive Bearer prefixes, traversal identifiers, symlink escapes, non-dict JSON roots, malformed JSON, and missing files. Deterministic scan metadata reported no instruction-like content (detected=false, match_count=0, truncated=false), consistent with manual diff review without claiming complete prompt-injection immunity. Per the trusted embedded-audit authority contract, candidate code was not checked out or executed and tools, MCP, and child delegation were disabled (validation_status=NOT_RUN).",
+  "risks": [
+    "Validation was not executed in sealed embedded-audit mode (validation_status=NOT_RUN); trusted CI must execute pytest on services/gateway/tests/test_token_verifier.py.",
+    "services/gateway/token_verifier.py:35-41 checks raw_candidate.is_symlink() and candidate.resolve().is_relative_to(root) prior to candidate.read_text() without O_NOFOLLOW or a file-size cap, relying on base_dir not being concurrently writable by untrusted processes.",
+    "services/gateway/token_verifier.py:24-27 calls .encode('utf-8') on header_value and expected_secret, which would raise UnicodeEncodeError rather than returning False if a caller passed lone UTF-16 surrogates (such as surrogateescape-decoded headers).",
+    "services/gateway/tests/test_token_verifier.py:29-30 writes outside_secret.json to tmp_path.parent instead of isolating base_dir inside a subdirectory of tmp_path, creating a potential filename collision under parallel test execution."
+  ],
+  "status": "ok",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS"
+}
