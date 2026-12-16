@@ -87,6 +87,16 @@ def test_voice_engine_is_deterministic_for_existing_callers() -> None:
     assert engine.get_aftercare() == "Logged. Hydrate. That's enough for now."
 
 
+def test_voice_engine_uses_built_in_lines_without_a_ledger(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    engine = VoiceEngine(mode=VoiceMode.UX_SCOLD)
+
+    assert engine.specimens == []
+    assert engine.get_roast() == "You're still here? Ship something."
+    assert "All memory. No mercy." in engine.banner()
+
+
 def test_legacy_validate_output_returns_string_messages() -> None:
     violations = legacy_validate_output("probably\nNEXT: tighten the copy.")
 

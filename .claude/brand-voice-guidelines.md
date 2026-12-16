@@ -86,7 +86,7 @@ Authority: [`BRAND_SYSTEM.md`](../BRAND_SYSTEM.md) + [`VOICE_GATES.yaml`](../dop
 
 ### 2B. Brand-Identity Register (personality, gated)
 
-Authority: [`BRAND_VOICE_BIBLE.md`](../dopemux_voice_branding_bundle/BRAND_VOICE_BIBLE.md) + [`SPECIMEN_LEDGER_ENRICHED.csv`](../dopemux_voice_branding_bundle/SPECIMEN_LEDGER_ENRICHED.csv) (184 curated specimens)
+Authority: [`BRAND_VOICE_BIBLE.md`](../dopemux_voice_branding_bundle/BRAND_VOICE_BIBLE.md)
 
 **Use for**: brand docs, marketing, internal system prompts, voice-gated CLI banners, session-start headers, developer-facing roast surfaces. **Never** in HTTP exceptions, form validation messages, or any surface that might reach a non-developer user.
 
