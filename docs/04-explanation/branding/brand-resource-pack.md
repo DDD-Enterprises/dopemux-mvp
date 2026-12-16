@@ -333,11 +333,8 @@ Source: `BRAND_VOICE_BIBLE.md` + `src/dopemux/ui/voice.py`
 
 ### Specimen Ledger
 
-~184 curated specimens in `dopemux_voice_branding_bundle/SPECIMEN_LEDGER_ENRICHED.csv`.
-
-Categories: roast (60), tagline (53), banner (43), error (15), instruction (13).
-
-Loaded by `CopyLibrary` from `src/dopemux/ui/voice.py`.
+The raw ledger files are not part of the repository. `VoiceEngine` in
+`src/dopemux/ui/voice.py` uses its built-in lines.
 
 ---
 
