@@ -6,6 +6,7 @@ Uses Packet 001 doctor for preflight. Never adopts unlabeled containers.
 from __future__ import annotations
 
 import contextlib
+import enum
 import json
 import re
 import shlex
@@ -25,6 +26,7 @@ from typing import (
     Sequence,
     Set,
     Tuple,
+    Union,
 )
 
 from . import conport_tenant as ct
@@ -57,6 +59,16 @@ from .runtime_state import (
 )
 
 SCHEMA_VERSION = "1.0"
+
+
+class _EventbusPin(enum.Enum):
+    UNPINNED = "unpinned"
+
+
+# `run_lifecycle(expected_dope_memory_eventbus=...)` default: no value
+# confirmed by the caller. None is a real pinned value (the flag is
+# omitted), so it cannot be the default.
+EVENTBUS_UNPINNED = _EventbusPin.UNPINNED
 
 PROJECT_SCOPED_DEFAULT = ("conport", "dope-memory", "task-orchestrator")
 
@@ -1463,6 +1475,9 @@ def run_lifecycle(
     product_root: Optional[Path] = None,
     trust_env: bool = False,
     hold_instance_lock: bool = True,
+    expected_dope_memory_eventbus: Union[
+        Optional[bool], _EventbusPin
+    ] = EVENTBUS_UNPINNED,
 ) -> LifecycleResult:
     """Execute start|stop|restart|status for project-scoped MCP sidecars.
 
@@ -1472,6 +1487,13 @@ def run_lifecycle(
     task-orchestrator part always runs outside it (B2: the reserved and instance
     locks are never nested). Callers that
     already hold the instance lock (the launcher) pass ``False``.
+
+    ``expected_dope_memory_eventbus``: the target
+    ``DOPE_MEMORY_EVENTBUS_ENABLED`` value the caller already confirmed (the
+    launcher, under the instance lock). A dope-memory start or restart whose
+    own read of the target envrc differs is blocked with
+    ``DOPE_MEMORY_EVENTBUS_CHANGED`` before anything is written, so the
+    sidecar starts with exactly the confirmed value.
     """
     op = operation.lower().strip()
     if op not in {"start", "stop", "restart", "status"}:
@@ -1660,24 +1682,40 @@ def run_lifecycle(
 
     eventbus_mode: Optional[bool] = None
     if "dope-memory" in selected and op in {"start", "restart"}:
+        eventbus_refusal: Optional[Tuple[str, str]] = None
         try:
             eventbus_mode = dr.read_dope_memory_eventbus_mode(target / ENVRC_FILENAME)
         except (OSError, UnicodeError, ValueError):
-            # Before mutable facts: invalid mode must not allocate leases, build
-            # images, create locks or overwrite runtime artifacts.
+            eventbus_refusal = (
+                "DOPE_MEMORY_EVENTBUS_INVALID",
+                f"Target {ENVRC_FILENAME}: {dr.DOPE_MEMORY_EVENTBUS_KEY} "
+                "must have exactly one literal true or false declaration",
+            )
+        else:
+            if (
+                expected_dope_memory_eventbus is not EVENTBUS_UNPINNED
+                and eventbus_mode is not expected_dope_memory_eventbus
+            ):
+                eventbus_refusal = (
+                    "DOPE_MEMORY_EVENTBUS_CHANGED",
+                    "Target dope-memory ingestion setting no longer "
+                    "matches the value the caller confirmed; no start "
+                    "applied. Review target envrc and reconnect explicitly.",
+                )
+        if eventbus_refusal is not None:
+            # Before mutable facts: an invalid or unconfirmed mode must not
+            # allocate leases, build images, create locks or overwrite
+            # runtime artifacts.
             return _blocked_result(
                 op,
                 dry_run=dry_run,
                 selected=selected,
                 blocking=[
                     {
-                        "code": "DOPE_MEMORY_EVENTBUS_INVALID",
+                        "code": eventbus_refusal[0],
                         "severity": "FAIL",
                         "service": "dope-memory",
-                        "message": (
-                            f"Target {ENVRC_FILENAME}: {dr.DOPE_MEMORY_EVENTBUS_KEY} "
-                            "must have exactly one literal true or false declaration"
-                        ),
+                        "message": eventbus_refusal[1],
                     }
                 ],
                 warnings=warnings,
