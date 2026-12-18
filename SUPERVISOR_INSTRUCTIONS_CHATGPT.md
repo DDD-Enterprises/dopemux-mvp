@@ -201,3 +201,7 @@ gh pr checks <PR_NUMBER>
 **Last Updated**: 2024-02-24
 **Maintainer**: dopemux team
 **Status**: Active development ✅
+
+## Cost-aware delegation
+
+Follow the [repository cost-aware delegation policy](AGENTS.md#cost-aware-delegation), including current model availability, bounded ownership, output verification, escalation, and direct execution when delegation is unsupported. Existing safety, permission, one-writer, and independent-audit gates remain binding.
