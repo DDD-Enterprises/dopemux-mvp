@@ -2,7 +2,7 @@
 
 > **TL;DR**: Shared code between services. Minimize dependencies, high test coverage, stable APIs.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 

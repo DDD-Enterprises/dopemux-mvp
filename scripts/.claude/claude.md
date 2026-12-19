@@ -2,7 +2,7 @@
 
 > **TL;DR**: Automation scripts with clear output and error handling. Organized by purpose. Use argparse, emit progress with emojis.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 

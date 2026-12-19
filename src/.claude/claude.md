@@ -2,7 +2,7 @@
 
 > **TL;DR**: Core `dopemux` package. Type hints required, Pydantic v2 for data, FastAPI patterns. Use Serena (`mcp__serena__*`) for symbol navigation before deep dives.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 
@@ -50,7 +50,7 @@ src/dopemux/
 
 Other top-level packages in `src/`: `conport`, `core`, `integrations`, `utils`, `dopemux_github_specialist`, `dopemux_pr_merge_specialist`, `dopemux_pr_steward` (console scripts in `pyproject.toml [project.scripts]`).
 
-> CLI conventions: see the root `.claude/CLAUDE.md` (Commands & Environment). Command files use `@click.group()` (not `@cli.group()`).
+> CLI conventions: see the root `.claude/claude.md` (Commands & Environment). Command files use `@click.group()` (not `@cli.group()`).
 > Imports within `commands/` use `..module` (parent package) not `.module`.
 
 ---

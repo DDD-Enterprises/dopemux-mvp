@@ -2,7 +2,7 @@
 
 > **TL;DR**: Build ADHD-friendly microservices. Register in `registry.yaml`, add `/health` endpoint, use FastAPI. Check existing services before creating new ones.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 

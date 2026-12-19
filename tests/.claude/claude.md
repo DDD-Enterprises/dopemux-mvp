@@ -2,7 +2,7 @@
 
 > **TL;DR**: pytest with AAA pattern. Fast unit tests (<100ms), slower integration. Use fixtures, mock external services. Coverage target 80%.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 
@@ -38,7 +38,7 @@ Note: `e2e/` directory does **not** exist.
 
 ## Running Tests
 
-Commands: see the root `.claude/CLAUDE.md` (Commands & Environment).
+Commands: see the root `.claude/claude.md` (Commands & Environment).
 
 ```bash
 # Direct pytest: use the repo venv (mise python 3.12)

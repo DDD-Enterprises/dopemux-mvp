@@ -2,7 +2,7 @@
 
 > **TL;DR**: Development and operational tools. Well-documented, standalone, with clear CLI interfaces.
 
-**Inherits**: root `.claude/CLAUDE.md`
+**Inherits**: root `.claude/claude.md`
 
 ---
 

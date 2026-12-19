@@ -61,7 +61,7 @@ make type-check        # mypy src/
 
 ## Authority map (AGENTS.md §6 is canonical)
 
-- Workflow transitions and task state: task-orchestrator (the `/dx:*` commands), not ConPort.
+- Workflow transitions: task-orchestrator (see the `/dx:*` command specs), not ConPort.
 - Decisions, progress and structured context: ConPort (Memory Trinity plane 1).
 - Chronicle and receipts: dope-memory (plane 2). Code and docs retrieval: dope-context (plane 3, read-only).
 - Code navigation: Serena. ADHD Engine: operator state, recommendations and hooks only; it never changes tasks.
@@ -85,11 +85,11 @@ make type-check        # mypy src/
 
 ### ConPort (when relevant and authorized)
 
-Tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. Task workflow state belongs to task-orchestrator, not ConPort.
+Common tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. Every ConPort tool takes `workspace_id`: pass the workspace root path (`<workspace_root>`). Workflow transitions belong to task-orchestrator, not ConPort.
 
 ## SuperClaude (legacy)
 
-Patterns: `.claude/modules/shared/superclaude-workflows.md` (last updated 2026-06-07; its command and agent counts are unverified). The PAL MCP surface is `pal-stdio`. The old `~/.claude/MCP_*.md` docs were retired to `~/.claude/_disabled/`.
+Patterns: `.claude/modules/shared/superclaude-workflows.md` (last changed 2026-06-07). It is stale: its command and agent counts are unverified, its ConPort tool names (for example `get_active_context`) are out of date, and its pointers to per-user `~/.claude/MCP_*.md` docs are obsolete. Where it disagrees, the ConPort list above and AGENTS.md §12 apply; PAL's MCP surfaces follow AGENTS.md §12.6.
 
 ## 🪝 Lifecycle Hooks
 
@@ -105,7 +105,7 @@ The project's `.claude/settings.json` registers 11 lifecycle hooks (`SessionStar
 
 **Planned/specification behavior**: focus-session timers, periodic save loops, automatic break prompts, and forced hyperfocus pauses are not proven wired in the observed Claude runtime.
 
-Hooks run outside the model's turn. If you want to change hook behavior, edit the dispatcher or `.claude/hooks/` scripts; routine settings tweaks should go through the `update-config` skill rather than hand-editing `settings.json`. Hook output reaches the model as `<user-prompt-submit-hook>` blocks — treat as user input.
+Hooks run outside the model's turn. If you want to change hook behavior, edit the shared core (`src/dopemux/runner_hooks/core.py`), `dopemux.claude.native_hooks` or the `.claude/hooks/` scripts; routine settings tweaks should go through the `update-config` skill rather than hand-editing `settings.json`. Hook output reaches the model as `<user-prompt-submit-hook>` blocks — treat as user input.
 
 ## 🧩 Plugin Skills (auto-use)
 
@@ -144,7 +144,7 @@ When you need comprehensive details, refer to:
 |---|---|---|
 | `conport` | `sse` | SSE — `GET /sse` |
 | `dope-memory`, `task-orchestrator` | `http` | Streamable HTTP — `POST /mcp` |
-| `pal-stdio`, `serena`, `dope-context` | `http` | Streamable HTTP — `POST /mcp` (user-level `~/.claude.json`, not in `.mcp.json`) |
+| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP — `POST /mcp` (not in the tracked `.mcp.json`) |
 
 In the tracked `.mcp.json`, `conport` and `dope-memory` are stdio bridge entries (`scripts/runner/dopemux-run.sh --fail-closed -- -m dopemux.mcp.http_stdio_bridge --server <name>`), and only `task-orchestrator` is a launcher entry (`${DOPEMUX_BIN:-dopemux} mcp launch task-orchestrator`). The backend transports above are unchanged.
 
@@ -181,7 +181,7 @@ logs → `./mcp_server_health_report.sh`
 no stream isolation; its events get promoted into canonical work_log) — the REQUIRED target is project-scoped
 (design §10.4, gate P-21, not yet implemented). `conport`, `dope-memory`
 are still **worktree-scoped** (one container per worktree) pending identity gates — expect N worktrees to
-cost 2N containers until those land (`serena` is one container bound to dopemux-mvp, not per worktree; the launcher entries reap idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton
+cost 2N containers until those land (`serena` is one container bound to dopemux-mvp, not per worktree; `dopemux mcp reap` (dry run by default; the Stop, SubagentStop and SessionEnd hooks run a bounded reap) cleans up idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton
 (§10.3). Never start fleet services outside `dopemux mcp` (no raw `docker compose up` / `docker run`). Full
 sharing-class table + command surface (`init`/`start`/`stop`/`doctor`/`launch`/`switch-project`/`reap`/`repair-config`/`status`/`ensure`/`up`/`down` and
 more implemented — see AGENTS.md §12.6; `switch-project` transitional; `reconcile` exists only as `leases reconcile` / `registry reconcile` / `control-plane reconcile`;
@@ -195,7 +195,7 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 `conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
-`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547) moved Claude Code onto the bridge: both catalogs set `claude_memory_route: bridge`, so the
+`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN, no recorded live run) moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the
 tracked `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal`
 (it reads `CLAUDECODE`; two runner markers refuse); a repo without
 `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs a `runner:claude`
