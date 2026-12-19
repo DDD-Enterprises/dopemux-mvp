@@ -2,7 +2,7 @@
 
 > **TL;DR**: pytest with AAA pattern. Fast unit tests (<100ms), slower integration. Use fixtures, mock external services. Coverage target 80%.
 
-**Inherits**: Root context (MCP tools, Do/Don't rules)
+**Inherits**: root `.claude/CLAUDE.md`
 
 ---
 
@@ -38,13 +38,9 @@ Note: `e2e/` directory does **not** exist.
 
 ## Running Tests
 
-Canonical runner is the Makefile (uv, frozen lockfile):
+Commands: see the root `.claude/CLAUDE.md` (Commands & Environment).
 
 ```bash
-make test              # uv run --frozen --extra test pytest tests
-make test-fast         # unit only, --maxfail=1, no coverage
-make test-integration  # syncs --extra services first
-
 # Direct pytest: use the repo venv (mise python 3.12)
 .venv/bin/python -m pytest tests/ -v
 
@@ -58,8 +54,6 @@ make test-integration  # syncs --extra services first
 # Skip slow tests
 .venv/bin/python -m pytest tests/ -m "not slow"
 ```
-
-`pytest.ini` overrides `[tool.pytest.ini_options]` in pyproject.toml (pytest warns and ignores the latter) — edit `pytest.ini`. Markers are strict (`--strict-markers`): register new ones there.
 
 ---
 

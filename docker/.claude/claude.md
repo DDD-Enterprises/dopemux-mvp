@@ -1,8 +1,8 @@
 # Docker Context
 
-> **TL;DR**: Multi-stage builds, non-root users, HEALTHCHECK required. Use compose files for different stacks. MCP servers in `mcp-servers/`.
+> **TL;DR**: Dockerfiles are mostly single-stage `python:3.11-slim` (multi-stage only in a few), HEALTHCHECK is the norm, prefer a non-root user. Use compose files for different stacks. MCP servers in `mcp-servers/`.
 
-**Inherits**: Root context (MCP tools, Do/Don't rules)
+**Inherits**: root `.claude/CLAUDE.md`
 
 ---
 
@@ -45,7 +45,7 @@ docker/
 ## Dockerfile Standards
 
 ```dockerfile
-FROM python:3.11-slim as base
+FROM python:3.11-slim
 RUN useradd --create-home app
 WORKDIR /app
 
@@ -63,9 +63,9 @@ CMD ["uvicorn", "main:app"]
 
 MCP server source is in `docker/mcp-servers-source/` (symlinked from `docker/mcp-servers/`).
 
-Do not keep a port/transport table here — it drifts. Authorities:
+MCP transport and fleet rules: AGENTS.md §12.
+
 - **Host ports**: `services/registry.yaml`
-- **Client transports/URLs**: `.mcp.json` and the transport table in root `.claude/claude.md` (AGENTS.md §12)
 - **MCP catalog**: `mcp_catalog.yaml`
 
 ---
