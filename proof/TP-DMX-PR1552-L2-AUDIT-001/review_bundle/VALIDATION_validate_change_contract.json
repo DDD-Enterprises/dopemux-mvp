@@ -1,0 +1,50 @@
+{
+  "findings": [],
+  "max_lane": "L2",
+  "model_audit_required": true,
+  "model_call_budget": {
+    "auditor": 1,
+    "implementer": 1
+  },
+  "notes": [],
+  "paths": [
+    {
+      "lane": "L2",
+      "path": ".claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "config/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "docker/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "scripts/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "services/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "shared/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "src/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/.claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": "tools/.claude/claude.md"
+    }
+  ],
+  "proof_only": false,
+  "status": "PASS"
+}

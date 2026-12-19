@@ -1,0 +1,197 @@
+{
+  "shard": "PR1552",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr": 1552,
+  "head_sha": "c78afccd3d30e8ccdf2bbb11130bfb2b6f991b82",
+  "base_sha": "77e0d7275de400f874192037ec3f5331b97a2788",
+  "nonce": "5d71d32a9c4ddd5d",
+  "sentinel": "AUDIT-PR1552-5d71d32a9c4ddd5d",
+  "manifest_sha256": "5142e8f8da2d6085935138cffae457df4fa518819813b7d61bbc92d592102823",
+  "manifest_fingerprint": "5142e8f8da2d6085",
+  "prompt_bytes": 116815,
+  "prompt_sha256": "02fcfc3d90feaa181a42e5c19835e379e3e0239f5254b694099f466da7ff1a62",
+  "subject_begin": "UNTRUSTED CANDIDATE",
+  "instruction_like_scan": "detected=False, match_count=0, truncated=False, categories=none",
+  "parts": [
+    {
+      "n": 1,
+      "label": "PR.diff (git diff base..head)",
+      "bytes": 20876,
+      "sha256": "8ee3374bbcfb0845971714f761b158013782c78d418289efa9e0e25ff84b5890"
+    },
+    {
+      "n": 2,
+      "label": ".claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 22236,
+      "sha256": "d32e754755e90eb67e1a7fee0e071f951d7a71890b4071e13f07e9592a722bc4"
+    },
+    {
+      "n": 3,
+      "label": "config/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 3513,
+      "sha256": "2a3c084968edf28a8eec3f81f76e8c626f784a1607c0f6800ac11fc017a1b589"
+    },
+    {
+      "n": 4,
+      "label": "docker/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 4317,
+      "sha256": "209f5cd819b112edb76d1d5fdbc6f4f951ead1525365e57482e09a35d63db6d1"
+    },
+    {
+      "n": 5,
+      "label": "scripts/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 4453,
+      "sha256": "fb55a86c559afb82c1881fd9b317b53e2bf3f6897439b93f08ad4908b4059f8c"
+    },
+    {
+      "n": 6,
+      "label": "services/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 3771,
+      "sha256": "47c3a82780032178c2ffd2485834ecba811715f81c3415875bb828e28858635c"
+    },
+    {
+      "n": 7,
+      "label": "shared/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 1371,
+      "sha256": "4ec8fe55622c47b4f8dc239127b4386c2d88300e086ba9945a84077890520fb5"
+    },
+    {
+      "n": 8,
+      "label": "src/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 4157,
+      "sha256": "9e040a879b8d1b0bf758a0cd5e2be84fb9b61b92166742e4a00ede0c745d83ff"
+    },
+    {
+      "n": 9,
+      "label": "tests/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 3215,
+      "sha256": "b0df70fd5066f2aafc29f4d687aea2618f2a9dc3d31004b6f5064db144ad8fb8"
+    },
+    {
+      "n": 10,
+      "label": "tools/.claude/claude.md at the PR head (whole file, new version)",
+      "bytes": 2426,
+      "sha256": "28480a09cd2a0db8e63434d09bd0494406b028a8583b69225c6559ba114d1699"
+    },
+    {
+      "n": 11,
+      "label": "AGENTS.md lines 109-125",
+      "bytes": 1586,
+      "sha256": "19e328f124ade5969da77bfc001cbde89875e7a073ffd9c72c96ef78b4c1de97"
+    },
+    {
+      "n": 12,
+      "label": "AGENTS.md lines 239-260",
+      "bytes": 1272,
+      "sha256": "649bab075b16e335361dea03633bf89d510c8aa735d2524af7743d9616cbc0d7"
+    },
+    {
+      "n": 13,
+      "label": "AGENTS.md lines 379-410",
+      "bytes": 4236,
+      "sha256": "cf622ae220861901eb124b85d2ef6892821da1713a87c5f2f0377ca92193db4a"
+    },
+    {
+      "n": 14,
+      "label": ".mcp.json (whole file)",
+      "bytes": 1273,
+      "sha256": "903f1aced151df1b7f6fb4cf393957dc70c89c21f3f6f58e5a3e5f7f53e13453"
+    },
+    {
+      "n": 15,
+      "label": ".claude/settings.json (whole file)",
+      "bytes": 7947,
+      "sha256": "4c0ee61801874f21d49b9b554f32226a6ac46e6376b752610dc62862365bbc42"
+    },
+    {
+      "n": 16,
+      "label": "docker/mcp-servers-source/conport/conport_mcp_stdio.py lines matching /^@mcp\\.tool\\(\\)/ (with 0 before, 1 after)",
+      "bytes": 1244,
+      "sha256": "a56e98d3e32d38d8d0a7b7ef6549731f5bb2b3cb9ffcfbe18b29f1ee30af3881"
+    },
+    {
+      "n": 17,
+      "label": "git ls-tree -r --name-only HEAD .claude/commands",
+      "bytes": 2323,
+      "sha256": "e1c49ba5bf4e77ac7d0167dfaa23da4f7c5ce9d2e113a6a21ddc392431273d44"
+    },
+    {
+      "n": 18,
+      "label": "git ls-tree --name-only HEAD .claude/modules/shared/",
+      "bytes": 304,
+      "sha256": "9fa4dbba7cd55ea3e55a8bc4e821f0ba8fcddba0f46d0778435002b2af445f45"
+    },
+    {
+      "n": 19,
+      "label": ".claude/modules/shared/superclaude-workflows.md lines 1-12",
+      "bytes": 521,
+      "sha256": "f046826ac8170ba0654824bf3c72fc75f20d2d2035b15859447609fee3e79fdd"
+    },
+    {
+      "n": 20,
+      "label": "git log -1 --format='%H %s' for 0be7bba78 and 24c8d2a53",
+      "bytes": 290,
+      "sha256": "df470514ea5090bddd89be2662959bf0fba67c545f4a3ed88a6df811a95eb836"
+    },
+    {
+      "n": 21,
+      "label": "git ls-tree -d --name-only HEAD services/",
+      "bytes": 545,
+      "sha256": "687d04a65d30c1f3c9c4e3159dc9a8f4e557bc6ca4a2cbc22c7d1c4c5bf3a55f"
+    },
+    {
+      "n": 22,
+      "label": "services/registry.yaml lines matching /^\\s*- name: (dope-memory|dope-context|task-orchestrator)\\s*$/ (with 0 before, 10 after)",
+      "bytes": 1078,
+      "sha256": "62cfb056aafe7b662456c167d1efa1b5c59c51453b6e43ede90b2200bf8d5e7b"
+    },
+    {
+      "n": 23,
+      "label": "mcp_catalog.yaml lines matching /reserved_port|dcp-readonly-facade|planned-active/ (with 3 before, 3 after)",
+      "bytes": 2288,
+      "sha256": "47605e364efd4243fe5730aab2eac8256f0c03926f6dc200fc4d938f5eed7321"
+    },
+    {
+      "n": 24,
+      "label": "git ls-tree --name-only HEAD config/",
+      "bytes": 397,
+      "sha256": "b9c2217bd03441debeef76ac5c23044d609bf8f153b2220c3f0a94d47b5d9bee"
+    },
+    {
+      "n": 25,
+      "label": "git ls-tree -d --name-only HEAD scripts/",
+      "bytes": 570,
+      "sha256": "890bceb7f03622c80ec5c06033ae2bbe343ff0679630794a7e72d978202b24cd"
+    },
+    {
+      "n": 26,
+      "label": "git ls-tree --name-only HEAD scripts/governed_execution/ scripts/runner/",
+      "bytes": 167,
+      "sha256": "b5f4748de3b69336781b743f19ad0f107dcd2c1a79b24ff220d49880da31965d"
+    },
+    {
+      "n": 27,
+      "label": "git ls-tree --name-only HEAD src/dopemux/commands/",
+      "bytes": 1174,
+      "sha256": "4e47ecb61fb42f0b78c2903b2f9b23115505e90615bf8d9e74259f07b0b186b8"
+    },
+    {
+      "n": 28,
+      "label": "Inventory of tracked Dockerfiles under docker/ at HEAD (computed from git show)",
+      "bytes": 1153,
+      "sha256": "cba55afe4dd6aae70cb041af12c694f9cb6df5daf87640cd33b532f0fc798661"
+    },
+    {
+      "n": 29,
+      "label": "Host facts on the implementer's machine (not in the repo), listed at build time",
+      "bytes": 999,
+      "sha256": "5e5a5abb23502c2af20ab8f465af36dbf8de75cd7aa5ca5b8f9c9dd36096efe4"
+    },
+    {
+      "n": 30,
+      "label": "services/registry.yaml: count of lines containing 'dcp' (case-insensitive)",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  ]
+}
