@@ -85,7 +85,7 @@ make type-check        # mypy src/
 
 ### ConPort (when relevant and authorized)
 
-Common tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. Every ConPort tool takes `workspace_id`: pass the workspace root path (`<workspace_root>`). Workflow transitions belong to task-orchestrator, not ConPort.
+Common tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. Each of these takes `workspace_id`; pass the workspace root path (`<workspace_root>`). Workflow transitions belong to task-orchestrator, not ConPort.
 
 ## SuperClaude (legacy)
 
@@ -195,7 +195,7 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 `conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
-`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN, no recorded live run) moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the
+`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN) moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the
 tracked `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal`
 (it reads `CLAUDECODE`; two runner markers refuse); a repo without
 `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs a `runner:claude`
