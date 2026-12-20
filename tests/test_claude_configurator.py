@@ -28,7 +28,7 @@ class TestClaudeConfigurator:
         assert dopemux_dir.exists()
 
         # Verify configuration files were created
-        assert (claude_dir / "claude.md").exists()
+        assert (claude_dir / "CLAUDE.md").exists()
         assert (claude_dir / "session.md").exists()
         assert (claude_dir / "context.md").exists()
         assert (claude_dir / "llms.md").exists()
@@ -43,7 +43,7 @@ class TestClaudeConfigurator:
         claude_dir = temp_project_dir / ".claude"
 
         # Check that JavaScript-specific content is in the files
-        claude_md_content = (claude_dir / "claude.md").read_text()
+        claude_md_content = (claude_dir / "CLAUDE.md").read_text()
         assert "JavaScript" in claude_md_content
         assert "TypeScript" in claude_md_content
 
@@ -56,7 +56,7 @@ class TestClaudeConfigurator:
         claude_dir = temp_project_dir / ".claude"
 
         # Check that Rust-specific content is in the files
-        claude_md_content = (claude_dir / "claude.md").read_text()
+        claude_md_content = (claude_dir / "CLAUDE.md").read_text()
         assert "Rust" in claude_md_content
         assert "cargo" in claude_md_content
 
@@ -66,7 +66,7 @@ class TestClaudeConfigurator:
 
         configurator.setup_project_config(temp_project_dir, template="python")
 
-        claude_md = temp_project_dir / ".claude" / "claude.md"
+        claude_md = temp_project_dir / ".claude" / "CLAUDE.md"
         content = claude_md.read_text()
 
         # Verify ADHD-specific content
@@ -469,7 +469,7 @@ class TestClaudeConfigurator:
         configurator.setup_project_config(temp_project_dir, template="rust")
 
         # Check multiple files contain template-specific content
-        claude_md = (temp_project_dir / ".claude" / "claude.md").read_text()
+        claude_md = (temp_project_dir / ".claude" / "CLAUDE.md").read_text()
         session_md = (temp_project_dir / ".claude" / "session.md").read_text()
         context_md = (temp_project_dir / ".claude" / "context.md").read_text()
         llms_md = (temp_project_dir / ".claude" / "llms.md").read_text()
@@ -488,7 +488,7 @@ class TestClaudeConfigurator:
 
         # Read all files
         files = {}
-        for filename in ["claude.md", "session.md", "context.md", "llms.md"]:
+        for filename in ["CLAUDE.md", "session.md", "context.md", "llms.md"]:
             files[filename] = (temp_project_dir / ".claude" / filename).read_text()
 
         # Verify JavaScript/TypeScript references throughout
@@ -801,8 +801,8 @@ class TestF2CreateMinimalClaudeMd:
         result = configurator.setup_project_config(temp_project_dir, role="developer")
 
         assert result is True
-        claude_md = temp_project_dir / ".claude" / "claude.md"
-        assert claude_md.exists(), "claude.md must be created when absent"
+        claude_md = temp_project_dir / ".claude" / "CLAUDE.md"
+        assert claude_md.exists(), "CLAUDE.md must be created when absent"
         content = claude_md.read_text()
         # Must contain the @import so the harness loads the persona.
         assert "@active-persona.md" in content
@@ -836,7 +836,7 @@ class TestF2CreateMinimalClaudeMd:
         configurator.setup_project_config(temp_project_dir, role="developer")
         configurator.setup_project_config(temp_project_dir, role="developer")
 
-        content = (temp_project_dir / ".claude" / "claude.md").read_text()
+        content = (temp_project_dir / ".claude" / "CLAUDE.md").read_text()
         assert content.count("DOPEMUX:ACTIVE-PERSONA:START") == 1
         assert content.count("DOPEMUX:ACTIVE-PERSONA:END") == 1
 
@@ -1019,7 +1019,7 @@ class TestF5AtImportSyntax:
 
         configurator.setup_project_config(temp_project_dir, role="developer")
 
-        content = (temp_project_dir / ".claude" / "claude.md").read_text()
+        content = (temp_project_dir / ".claude" / "CLAUDE.md").read_text()
         assert "@active-persona.md" in content
         assert "[active-persona.md](active-persona.md)" not in content
 

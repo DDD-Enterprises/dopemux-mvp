@@ -195,7 +195,7 @@ Governance, process, schema, prompt, proof, and authority-boundary packets requi
 
 ## 10a. Claude-Code Doctrine Alignment
 
-This file is the Codex-facing authority. The Claude-Code-facing companion is `.claude/claude.md`, which embeds a brief governance section and links to the full canonical module at `.claude/modules/shared/governance-principles.md`.
+This file is the Codex-facing authority. The Claude-Code-facing companion is `.claude/CLAUDE.md`, which embeds a brief governance section and links to the full canonical module at `.claude/modules/shared/governance-principles.md`.
 
 The canonical module elaborates the same Truth Order (§2), proof-and-finality regime (§9), and architecture-boundary discipline (§6) for Claude-Code sessions. It additionally covers:
 
@@ -211,7 +211,7 @@ When updating doctrine, keep these four files in sync:
 
 - `AGENTS.md` (this file) — Codex authority, Task Packet rules, PAL chains, proof bundle requirements
 - `.claude/PROJECT_INSTRUCTIONS.md` — supervisor hierarchy and project governance
-- `.claude/claude.md` — Claude-Code-facing summary + non-negotiables checklist
+- `.claude/CLAUDE.md` — Claude-Code-facing summary + non-negotiables checklist
 - `.claude/modules/shared/governance-principles.md` — full canonical doctrine, referenced by both
 
 ## 11. OpenCode Auto-Load Behavior (2026-06)

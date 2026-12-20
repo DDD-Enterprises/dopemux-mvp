@@ -25,6 +25,7 @@ import click
 from dopemux.ui.prompts import dopemux_prompt, dopemux_confirm
 from rich.panel import Panel
 
+from .claude_loader_path import CLAUDE_LOADER_NAME, find_claude_loader
 from .console import console
 from .profile_manager import ProfileManager, DopemuxProfile
 
@@ -162,6 +163,8 @@ class ProjectInitializer:
             return False
 
 
+        loader = find_claude_loader(self.workspace / ".claude")
+
         # Step 2: Create .dopemux/ structure
         console.logger.info(f"\n📁 Creating .dopemux/ directory...")
         self.dopemux_dir.mkdir(exist_ok=True)
@@ -178,7 +181,7 @@ class ProjectInitializer:
             console.logger.info(f"   Created: .dopemux/config.yaml")
 
         # Step 5: Install templates
-        self.install_templates()
+        self._install_templates(loader)
 
         # Step 6: Summary
         console.logger.info(f"\n✅ [success]Initialization complete![/success]")
@@ -196,6 +199,9 @@ class ProjectInitializer:
         Recursively copies template directory structure to workspace, preserving
         directory hierarchy. Skips files that already exist.
         """
+        self._install_templates(find_claude_loader(self.workspace / ".claude"))
+
+    def _install_templates(self, loader: Path | None) -> None:
         console.logger.info(f"\n📝 Installing templates...")
 
         # Locate templates directory relative to this file
@@ -215,8 +221,8 @@ class ProjectInitializer:
             rel_path = template_path.relative_to(templates_root)
             dest_path = self.workspace / rel_path
 
-            # Skip if file already exists
-            if dest_path.exists():
+            is_loader = rel_path == Path(".claude", CLAUDE_LOADER_NAME)
+            if (is_loader and loader is not None) or (not is_loader and dest_path.exists()):
                 continue
 
             # Create parent directories if needed
@@ -224,10 +230,17 @@ class ProjectInitializer:
 
             # Copy the template file
             try:
-                shutil.copy2(template_path, dest_path)
+                if is_loader:
+                    content = template_path.read_bytes()
+                    with dest_path.open("xb") as stream:
+                        stream.write(content)
+                else:
+                    shutil.copy2(template_path, dest_path)
                 template_count += 1
                 console.logger.info(f"   Created: {rel_path}")
             except (OSError, IOError) as e:
+                if is_loader:
+                    raise
                 logger.warning(f"Failed to copy template {rel_path}: {e}")
 
         if template_count > 0:

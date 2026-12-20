@@ -82,16 +82,19 @@ class TestHealthChecker:
         assert result.status == HealthStatus.CRITICAL
         assert "not initialized" in result.message
 
-    def test_check_dopemux_core_healthy(self, health_checker, temp_project_dir):
+    @pytest.mark.parametrize("loader_name", ["CLAUDE.md", "claude.md"])
+    def test_check_dopemux_core_healthy(self, health_checker, temp_project_dir, loader_name):
         (temp_project_dir / ".dopemux").mkdir()
         (temp_project_dir / ".claude").mkdir()
         (temp_project_dir / ".dopemux" / "config.json").touch()
         (temp_project_dir / ".claude" / "config.json").touch()
-        (temp_project_dir / ".claude" / "claude.md").touch()
+        loader = temp_project_dir / ".claude" / loader_name
+        loader.touch()
 
-        result = health_checker._check_dopemux_core()
+        result = health_checker._check_dopemux_core(detailed=True)
         assert result.status == HealthStatus.HEALTHY
         assert "Core configuration valid" in result.message
+        assert result.details["config_files_status"][str(loader)] is True
 
     def test_check_dopemux_core_missing_files(self, health_checker, temp_project_dir):
         (temp_project_dir / ".dopemux").mkdir()

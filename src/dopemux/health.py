@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 
 import psutil
 from rich.console import Console
+from .claude_loader_path import CLAUDE_LOADER_NAME, find_claude_loader
 from .console import console as default_console
 from rich.panel import Panel
 from rich.table import Table
@@ -133,13 +134,14 @@ class HealthChecker:
                 )
 
             # Check configuration files
-            config_files = [
-                dopemux_dir / "config.json",
-                claude_dir / "config.json",
-                claude_dir / "claude.md",
-            ]
+            loader = find_claude_loader(claude_dir)
+            config_files_status = {
+                path: path.exists()
+                for path in (dopemux_dir / "config.json", claude_dir / "config.json")
+            }
+            config_files_status[loader or claude_dir / CLAUDE_LOADER_NAME] = loader is not None
 
-            missing_files = [f for f in config_files if not f.exists()]
+            missing_files = [path for path, exists in config_files_status.items() if not exists]
 
             if missing_files:
                 details["missing_files"] = [str(f) for f in missing_files]
@@ -156,7 +158,7 @@ class HealthChecker:
                         "dopemux_dir_exists": dopemux_dir.exists(),
                         "claude_dir_exists": claude_dir.exists(),
                         "config_files_status": {
-                            str(f): f.exists() for f in config_files
+                            str(path): exists for path, exists in config_files_status.items()
                         },
                     }
                 )

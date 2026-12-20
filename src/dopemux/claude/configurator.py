@@ -5,7 +5,9 @@ Handles generation and management of project-specific Claude Code configurations
 with ADHD-optimized settings and templates.
 """
 
+import os
 import shutil
+import stat
 
 import logging
 
@@ -14,6 +16,11 @@ logger = logging.getLogger(__name__)
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from ..claude_loader_path import (
+    CLAUDE_LOADER_NAME,
+    CLAUDE_LOADER_NAMES,
+    find_claude_loader,
+)
 from ..config import ConfigManager
 from ..console import console
 
@@ -58,7 +65,7 @@ class ClaudeConfigurator:
                 files are NOT regenerated to avoid clobbering existing content;
                 instead the role's assembled guidelines are injected into a
                 dedicated, fully-owned ``.claude/active-persona.md`` file and an
-                idempotent reference block is added to an existing claude.md.
+                idempotent reference block is added to the project loader.
 
         Returns:
             For role activation: ``True`` if the persona was injected, ``False``
@@ -68,7 +75,9 @@ class ClaudeConfigurator:
         claude_dir = project_path / ".claude"
         dopemux_dir = project_path / ".dopemux"
 
-        # Create directories (always safe regardless of role)
+        loader = find_claude_loader(claude_dir)
+
+        # Create directories only after checking the loader entries.
         claude_dir.mkdir(exist_ok=True)
         dopemux_dir.mkdir(exist_ok=True)
 
@@ -76,10 +85,11 @@ class ClaudeConfigurator:
         # regenerate or overwrite doctrine files — they may already exist.
         # Inject the persona into its own owned file (clobber-free) and return.
         if role is not None:
-            return self._inject_persona(claude_dir, template, role)
+            return self._inject_persona(claude_dir, template, role, loader)
 
         # Generate Claude configuration files
-        self._create_claude_md(claude_dir, template)
+        if loader is None:
+            self._create_claude_md(claude_dir, template)
         self._create_session_md(claude_dir, template)
         self._create_context_md(claude_dir, template)
         self._create_llms_md(claude_dir, template)
@@ -94,7 +104,9 @@ class ClaudeConfigurator:
             f"[success]✓ Claude configuration setup complete for {template} project[/success]"
         )
 
-    def _inject_persona(self, claude_dir: Path, template: str, role: str) -> bool:
+    def _inject_persona(
+        self, claude_dir: Path, template: str, role: str, loader: Path | None
+    ) -> bool:
         """Inject role/persona guidelines without clobbering doctrine files.
 
         Strategy (clobber-free):
@@ -126,7 +138,7 @@ class ClaudeConfigurator:
             )
             # F1: When a role resolves to no persona, clear any stale owned
             # artifacts left by a prior activation so state stays honest.
-            self._clear_persona_artifacts(claude_dir)
+            self._clear_persona_artifacts(claude_dir, loader)
             return False
 
         instructions = manager.assemble_instructions(role=role, project_type=template)
@@ -140,8 +152,8 @@ class ClaudeConfigurator:
             f"{instructions}\n"
         )
 
-        # 2. Idempotently reference it from an existing claude.md (if present).
-        self._reference_persona_in_claude_md(claude_dir, role)
+        # 2. Idempotently reference it from the project loader.
+        self._reference_persona_in_claude_md(claude_dir, role, loader)
 
         console.print(
             f"[success]✓ Activated persona '{role}' "
@@ -149,99 +161,73 @@ class ClaudeConfigurator:
         )
         return True
 
-    def _reference_persona_in_claude_md(self, claude_dir: Path, role: str) -> None:
-        """Insert/replace the marker-bounded persona reference in claude.md.
+    @staticmethod
+    def _open_loader(path: str, flags: int) -> int:
+        """Open an existing loader without following a replacement symlink."""
+        fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError(f"Claude loader is not a regular file: {path}")
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
 
-        F2: When claude.md does not exist, create a minimal one that imports the
-        persona file via ``@active-persona.md`` so Claude Code actually loads it.
-        The minimal file is only created when absent; an existing claude.md is
-        never overwritten (clobber-free guarantee).
-
-        F5: Use ``@active-persona.md`` import syntax (not a Markdown link) so the
-        Claude Code harness actually loads the persona content at session start.
-        """
-        claude_md = claude_dir / "claude.md"
-        if not claude_md.exists():
-            # F2: create a minimal loader when no claude.md is present.
-            minimal = (
-                "# Project Instructions\n\n"
-                "> This file was created by `dopemux start --role` because no\n"
-                "> `.claude/claude.md` existed. Add project-specific doctrine here;\n"
-                "> the active-persona block below is managed automatically.\n\n"
-            )
-            block = (
-                f"{self.PERSONA_BLOCK_START}\n"
-                "## Active Persona & Guidelines\n\n"
-                f"Role **{role}** is active.\n\n"
-                f"@{self.ACTIVE_PERSONA_FILENAME}\n"
-                f"{self.PERSONA_BLOCK_END}\n"
-            )
-            claude_md.write_text(minimal + block)
-            return
-
-        # F5: emit @import (not a Markdown link) so the harness loads the file.
+    def _reference_persona_in_claude_md(
+        self, claude_dir: Path, role: str, loader: Path | None
+    ) -> None:
+        """Insert or replace the managed persona import in the project loader."""
         block = (
             f"{self.PERSONA_BLOCK_START}\n"
             "## Active Persona & Guidelines\n\n"
             f"Role **{role}** is active.\n\n"
             f"@{self.ACTIVE_PERSONA_FILENAME}\n"
             f"{self.PERSONA_BLOCK_END}"
-        )
+        ).encode("utf-8")
 
-        existing = claude_md.read_text()
-        start = existing.find(self.PERSONA_BLOCK_START)
-        end = existing.find(self.PERSONA_BLOCK_END)
+        if loader is None:
+            minimal = (
+                "# Project Instructions\n\n"
+                "> This file was created by `dopemux start --role` because no\n"
+                "> project loader existed. Add project-specific doctrine here.\n"
+                "> The active-persona block below is managed automatically.\n\n"
+            ).encode("utf-8")
+            with (claude_dir / CLAUDE_LOADER_NAME).open("xb") as stream:
+                stream.write(minimal + block + b"\n")
+            return
 
-        if start != -1 and end != -1 and end > start:
-            # Replace the existing managed block in place (idempotent).
-            end += len(self.PERSONA_BLOCK_END)
-            updated = existing[:start] + block + existing[end:]
-        else:
-            # No well-formed block. Strip any orphaned/partial markers first so
-            # a malformed prior state can't cause unbounded duplication on
-            # repeat activations, then append a fresh managed block. All
-            # non-marker doctrine is preserved.
-            cleaned = existing.replace(self.PERSONA_BLOCK_START, "").replace(
-                self.PERSONA_BLOCK_END, ""
-            )
-            updated = cleaned.rstrip() + "\n\n" + block + "\n"
+        self._update_managed_persona_block(loader, block)
 
-        claude_md.write_text(updated)
+    def _update_managed_persona_block(self, loader: Path, block: bytes = b"") -> None:
+        start_marker = self.PERSONA_BLOCK_START.encode("utf-8")
+        end_marker = self.PERSONA_BLOCK_END.encode("utf-8")
+        with open(loader, "r+b", opener=self._open_loader) as stream:
+            existing = stream.read()
+            start = existing.find(start_marker)
+            end = existing.find(end_marker)
+            if start != -1 and end > start:
+                updated = existing[:start] + block + existing[end + len(end_marker):]
+            else:
+                # Remove orphaned markers while keeping surrounding bytes intact.
+                updated = existing.replace(start_marker, b"").replace(end_marker, b"")
+                if block:
+                    updated += b"\n\n" + block + b"\n"
+            if updated != existing:
+                stream.seek(0)
+                stream.write(updated)
+                stream.truncate()
 
-    def _clear_persona_artifacts(self, claude_dir: Path) -> None:
-        """Remove owned persona artifacts so stale state is never left behind.
-
-        Called when a role resolves to no persona (F1).  Only touches files that
-        ``_inject_persona`` owns; doctrine files (claude.md, session.md, etc.)
-        are never removed.
-        """
-        # Remove the fully-owned active-persona file if it exists.
+    def _clear_persona_artifacts(self, claude_dir: Path, loader: Path | None) -> None:
+        """Remove the managed import and the owned persona file."""
+        if loader is not None:
+            self._update_managed_persona_block(loader)
         persona_file = claude_dir / self.ACTIVE_PERSONA_FILENAME
         if persona_file.exists():
             persona_file.unlink()
             logger.debug("Removed stale %s", self.ACTIVE_PERSONA_FILENAME)
 
-        # Scrub the managed block from claude.md (if present) so no reference
-        # to a non-existent persona file remains.
-        claude_md = claude_dir / "claude.md"
-        if claude_md.exists():
-            existing = claude_md.read_text()
-            start = existing.find(self.PERSONA_BLOCK_START)
-            end = existing.find(self.PERSONA_BLOCK_END)
-            if start != -1 and end != -1 and end > start:
-                end += len(self.PERSONA_BLOCK_END)
-                updated = existing[:start] + existing[end:]
-                claude_md.write_text(updated.rstrip() + "\n")
-            else:
-                # Strip any orphaned partial markers.
-                cleaned = existing.replace(self.PERSONA_BLOCK_START, "").replace(
-                    self.PERSONA_BLOCK_END, ""
-                )
-                if cleaned != existing:
-                    claude_md.write_text(cleaned)
-
     def _create_claude_md(self, claude_dir: Path, template: str) -> None:
-        """Create project-specific claude.md file."""
+        """Create a project loader at the canonical spelling."""
         config = self.config_manager.load_config()
         config.project_templates.get(template, {})
 
@@ -311,7 +297,8 @@ You are working on a **{template} project** with Dopemux ADHD optimizations enab
 **Style**: Supportive, clear, action-oriented
 """
 
-        (claude_dir / "claude.md").write_text(content)
+        with (claude_dir / CLAUDE_LOADER_NAME).open("x", encoding="utf-8") as stream:
+            stream.write(content)
 
     def _create_session_md(self, claude_dir: Path, template: str) -> None:
         """Create session.md for project session management."""
@@ -529,6 +516,11 @@ Multi-model AI configuration optimized for {template} development with ADHD acco
         for file_path in template_dir.rglob("*"):
             if file_path.is_file():
                 relative_path = file_path.relative_to(template_dir)
+                if (
+                    relative_path.parent == Path(".claude")
+                    and relative_path.name in CLAUDE_LOADER_NAMES
+                ):
+                    continue
                 target_path = project_path / relative_path
 
                 target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -819,7 +811,7 @@ Multi-model AI configuration optimized for {template} development with ADHD acco
             "dopemux_initialized": dopemux_dir.exists(),
             "claude_configured": claude_dir.exists(),
             "config_files": {
-                "claude.md": (claude_dir / "claude.md").exists(),
+                "claude.md": find_claude_loader(claude_dir) is not None,
                 "session.md": (claude_dir / "session.md").exists(),
                 "context.md": (claude_dir / "context.md").exists(),
                 "llms.md": (claude_dir / "llms.md").exists(),

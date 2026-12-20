@@ -1,8 +1,8 @@
 # Docker Context
 
-> **TL;DR**: New or edited Dockerfiles must run as a non-root user and include a HEALTHCHECK; some existing files do not yet. Most images are single-stage `python:3.11-slim` (multi-stage only in a few). Use compose files for different stacks. MCP servers in `mcp-servers/`.
+> **TL;DR**: New or edited Dockerfiles must run as a non-root user and include a HEALTHCHECK. Most existing Dockerfiles set no USER and some lack a HEALTHCHECK. These are gaps to address when editing those files. Most images are single-stage `python:3.11-slim` (multi-stage only in a few). Use compose files for different stacks. MCP servers in `mcp-servers/`.
 
-**Inherits**: root `.claude/claude.md`
+**Inherits**: root `.claude/CLAUDE.md`
 
 ---
 
