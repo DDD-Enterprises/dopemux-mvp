@@ -1,0 +1,12 @@
+command (run from an empty scratch folder, prompt on stdin):
+claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \{\"disableAllHooks\":\ true\,\ \"outputStyle\":\ \"default\"\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt
+claude_code_version: 2.1.353
+session_id: 73b6ac4e-e50a-4418-a834-9110738e6ebb
+started_at: 2026-12-19T23:31:27Z
+finished_at: 2026-12-19T23:33:23Z
+exit_code: 0
+cost_usd: 0.4364789
+duration_ms: 115117
+model_usage: ['claude-sonnet-5-5']
+gates: {"end_marker_last_line": "PASS", "exit_code_0": "PASS", "init_contained": "PASS", "manifest_echo": "PASS", "model_usage_only_requested": "PASS", "no_hook_events": "PASS", "no_tool_use": "PASS", "result_success": "PASS", "sentinel_present": "PASS", "verdict_line_valid": "PASS", "workdir_still_empty": "PASS"}
+route qualification: canaries C4 (2026-12-19, logged in) and C5 (final flags, outputStyle default) passed; the same gates are re-checked on this run's own init and result events (CHECK.json).

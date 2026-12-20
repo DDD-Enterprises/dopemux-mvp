@@ -1,0 +1,149 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.353",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.4364789,
+    "duration_ms": 115117,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 59640,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 19785
+    },
+    "thinking_tokens": 16174,
+    "sentinel_first_line": true,
+    "subject_parts_found": "32/32",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 1,
+    "LOW": 3,
+    "INFO": 1
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Machine-specific observation stated as a repository fact",
+      "location": ".claude/claude.md:92 - SuperClaude (legacy) section",
+      "evidence": [
+        {
+          "quote": "and its pointers to per-user `~/.claude/MCP_*.md` docs are obsolete.",
+          "match": "exact"
+        },
+        {
+          "quote": "~/.claude/MCP_*.md (top level): none",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Dockerfile gap is understated and the rule is now scoped to new or edited files",
+      "location": "docker/.claude/claude.md:3 - TL;DR",
+      "evidence": [
+        {
+          "quote": "New or edited Dockerfiles must run as a non-root user and include a HEALTHCHECK; some existing files do not yet.",
+          "match": "exact"
+        },
+        {
+          "quote": "docker/mcp-servers-source/conport/Dockerfile | 1 | FROM python:3.11-slim | yes | -",
+          "match": "exact"
+        },
+        {
+          "quote": "docker/mcp-servers-source/serena/Dockerfile | 1 | FROM python:3.11-slim | no | -",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "\"Both catalogs\" narrowed to one catalog",
+      "location": ".claude/claude.md:198 - Runner memory identity paragraph",
+      "evidence": [
+        {
+          "quote": "moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the",
+          "match": "exact"
+        },
+        {
+          "quote": "HEAD:AGENTS.md:466:- Claude Code on the bridge: both catalogs set `claude_memory_route: bridge`, so the tracked",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Debug sequence does not match the tracked entries for the memory servers",
+      "location": ".claude/claude.md:174 - Debug sequence, read against line 149",
+      "evidence": [
+        {
+          "quote": "**Debug sequence**: run `dopemux mcp launch <name>` by hand in the checkout (prints the",
+          "match": "exact"
+        },
+        {
+          "quote": "In the tracked `.mcp.json`, `conport` and `dope-memory` are stdio bridge entries ...",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "INFO",
+      "title": "AGENTS.md \u00a712.1 and the tracked `.mcp.json` describe different entry kinds",
+      "location": ".claude/claude.md:149 - MCP Transport and Setup Rules",
+      "evidence": [
+        {
+          "quote": "In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are",
+          "match": "exact"
+        },
+        {
+          "quote": "\"exec \\\"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\\\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \\\"$@\\\"\",",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 5,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

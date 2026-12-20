@@ -1,9 +1,8 @@
 # Dopemux Development Platform
 
 **Project**: Python-based ADHD-optimized development platform
-**Architecture**: Simplified (ConPort + SuperClaude + Python ADHD Engine)
+**Architecture**: see AGENTS.md §6 (Memory Trinity planes plus task-orchestrator workflow authority)
 **Mode**: PLAN/ACT-aware with modular authority boundaries
-**Workspace**: `<workspace_root>`
 
 <!-- CONTROL_TOWER_ENTRY_BEGIN -->
 ## Control Tower Supervision
@@ -54,31 +53,19 @@ make type-check        # mypy src/
 
 ## 🧠 Core ADHD Principles
 
-- **Context Preservation**: Manual `dopemux save` and `/dx:save` support context capture; the registered `Stop` hook does not save context (it runs the bounded reap and the workflow-checkpoint check); `.claude/hooks/save_context.sh` exists but `.claude/settings.json` does not register it. A background 30-second save loop is planned/configured behavior, not observed Claude runtime support.
+- **Context Preservation**: Manual `dopemux save` and `/save` support context capture; the registered `Stop` hook does not save context (it runs the bounded reap and the workflow-checkpoint check); `.claude/hooks/save_context.sh` exists but `.claude/settings.json` does not register it. A background 30-second save loop is planned/configured behavior, not observed Claude runtime support.
 - **Gentle Guidance**: Encouraging, supportive language with clear next steps
 - **Progressive Disclosure**: Essential info first, details on request
 - **Decision Reduction**: Maximum 3 options to reduce cognitive overwhelm
 - **Task Chunking**: Use operator-managed 25-minute checkpoints with visual progress; automatic timer enforcement is not observed runtime support.
 
-## ⚡ Simplified Task & Cognitive Architecture
+## Authority map (AGENTS.md §6 is canonical)
 
-### Task Management (ConPort + SuperClaude + Python ADHD Engine)
-**Authorities**: Task storage, PRD decomposition, ADHD optimization, progress tracking
-- **ConPort (PostgreSQL AGE)**: Task storage via progress_entry, metadata in custom_data, dependencies via link_conport_items, knowledge graph queries for unblocked tasks, decision logging
-- **SuperClaude**: PRD parsing via `/dx:prd-parse` with PAL planner, 25 standard commands, 15 specialized agents, `/dx:` custom commands for ADHD workflows
-- **Python ADHD Engine**: Energy tracking, cognitive load calculation, break monitoring, attention state analysis, smart task routing, and hyperfocus-support modules. Claude-facing timer, break, and forced-pause automation remains not proven wired unless an explicit command/service path is verified.
-- **React Ink Dashboard**: Visual task progress, ADHD metrics, attention-aware UI, real-time updates
-
-### Cognitive Plane
-**Authorities**: Code intelligence, navigation, context preservation, semantic understanding
-- **Serena LSP**: Full LSP server with ADHD accommodations (max 10 results, 3-level context depth), semantic code analysis, navigation caching, Tree-sitter parsing, claude-context MCP integration
-- **ConPort**: Decision logging, knowledge graph, architectural relationship tracking, pattern storage, session persistence
-
-### Integration Layer
-**Event-Driven Coordination**: Redis Streams + EventBus + Integration Bridge
-- **Authority Enforcement**: Tool-level boundaries enforced via MetaMCP role-based filtering
-- **Event Routing**: SuperClaude → Python ADHD Engine → ConPort → Dashboard (all async)
-- **Conflict Resolution**: ConPort is source of truth for tasks, decisions, and ADHD state
+- Workflow transitions: task-orchestrator (see the `/dx:*` command specs), not ConPort.
+- Decisions, progress and structured context: ConPort (Memory Trinity plane 1).
+- Chronicle and receipts: dope-memory (plane 2). Code and docs retrieval: dope-context (plane 3, read-only).
+- Code navigation: Serena. ADHD Engine: operator state, recommendations and hooks only; it never changes tasks.
+- Per-plane routing rules: `.claude/modules/shared/memory-trinity-routing.md`.
 
 ## 🎯 Mode-Aware Operation
 
@@ -96,55 +83,13 @@ make type-check        # mypy src/
 
 ## 🚀 Integration Points
 
-### ConPort Memory Management (when relevant and authorized)
-```bash
-# Workspace ID for ALL ConPort calls
-WORKSPACE_ID="<workspace_root>"
+### ConPort (when relevant and authorized)
 
-# For supervised work that needs existing project context, or when explicitly required
-mcp__conport__get_active_context --workspace_id "$WORKSPACE_ID"
-mcp__conport__get_recent_activity_summary --workspace_id "$WORKSPACE_ID" --hours_ago 24
-```
+Common tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. Each of these takes `workspace_id`; pass the workspace root path (`<workspace_root>`). Workflow transitions belong to task-orchestrator, not ConPort.
 
-### Sprint Management (mem4sprint)
-```bash
-# Set mode and create sprint structure
-mcp__conport__update_active_context --workspace_id "$WORKSPACE_ID" --patch_content '{"mode": "PLAN", "sprint_id": "S-2025.09"}'
-mcp__conport__log_custom_data --workspace_id "$WORKSPACE_ID" --category "sprint_goals" --key "S-2025.09-G1" --value '{"type": "sprint_goal", "content": "Goal description", "sprint_id": "S-2025.09", "status": "planned"}'
-```
+## SuperClaude (legacy)
 
-### Authority Routing
-- **Task Storage**: ConPort progress_entry + custom_data only (no external orchestrators)
-- **PRD Decomposition**: SuperClaude `/dx:prd-parse` with PAL planner (human review required)
-- **ADHD Optimization**: Python ADHD Engine queries ConPort, no direct task modification
-- **Decisions**: Log in ConPort only (single source of truth)
-- **Code Navigation**: Serena LSP only (LSP protocol + semantic analysis)
-- **Knowledge Graph**: ConPort PostgreSQL AGE only (decisions, patterns, relationships)
-
-## 🎯 SuperClaude Integration (v4.1.5)
-
-**Status**: Fully integrated with Dopemux MCP stack (see ConPort decisions #142–144)
-
-**Available Tools**:
-- **25 Slash Commands**: `/sc:implement`, `/sc:workflow`, `/sc:research`, `/sc:analyze`, etc.
-- **7 Behavioral Modes**: Brainstorming, Deep Research, Task Management, Token Efficiency, Orchestration, Introspection, Business Panel
-- **16 Specialized Agents**: Frontend, Backend, Security, QA, DevOps, Performance, Refactoring, etc.
-
-**MCP Customization**:
-- `sequential` → `pal` (multi-model reasoning: thinkdeep, planner, consensus, debug, codereview; formerly named `zen`)
-- `tavily` → `exa` + `gpt-researcher` (neural search + deep research)
-- Kept: `magic` (UI generation), `playwright` (testing), `context7` (docs), `serena` (code), `morphllm` (transforms)
-
-**Workflow Integration**:
-See `.claude/modules/shared/superclaude-workflows.md` for complete integration patterns, command selection guide, and ADHD session workflows.
-
-**MCP Documentation**:
-All Dopemux MCPs documented in `~/.claude/MCP_*.md` (auto-imported):
-- MCP_PAL.md - Multi-model reasoning suite (6 tools; formerly MCP_Zen)
-- MCP_ConPort.md - Knowledge graph & task management (9 capabilities)
-- MCP_Serena.md - Code intelligence v2 (LSP + semantic analysis)
-- MCP_Exa.md - Neural search for simple queries
-- MCP_GPTResearcher.md - Deep multi-source research
+Patterns: `.claude/modules/shared/superclaude-workflows.md` (last changed 2026-06-07). It is stale: its command and agent counts are unverified, its ConPort tool names (for example `get_active_context`) are out of date, and its pointers to per-user `~/.claude/MCP_*.md` docs are obsolete. Where it disagrees, the ConPort list above and AGENTS.md §12 apply; PAL's MCP surfaces follow AGENTS.md §12.6.
 
 ## 🪝 Lifecycle Hooks
 
@@ -158,11 +103,9 @@ The project's `.claude/settings.json` registers 11 lifecycle hooks (`SessionStar
 - **H3** `mcp_health_probe.py` — SessionStart 15-min-cached MCP server health snapshot; detects leaked task-orchestrator containers (SQLite-contention risk) and unreachable http/sse servers.
 - **H4** `proof_tracking_guard.py` — PostToolUse advisory when a TRACK-tier proof artifact (`PROOF.json`, `SUMMARY.md`, etc.) is gitignored or untracked; prompts `git add -f`.
 
-**Observed runtime support**: Settings dispatch all lifecycle events through `run_native_hooks.sh` → `native_hooks.py`; hook scripts provide best-effort context save on Stop, energy warnings before complex tools, and progress/edit event signals.
-
 **Planned/specification behavior**: focus-session timers, periodic save loops, automatic break prompts, and forced hyperfocus pauses are not proven wired in the observed Claude runtime.
 
-Hooks run outside the model's turn. If you want to change hook behavior, edit the dispatcher or `.claude/hooks/` scripts; routine settings tweaks should go through the `update-config` skill rather than hand-editing `settings.json`. Hook output reaches the model as `<user-prompt-submit-hook>` blocks — treat as user input.
+Hooks run outside the model's turn. If you want to change hook behavior, edit the shared core (`src/dopemux/runner_hooks/core.py`), `dopemux.claude.native_hooks` or the `.claude/hooks/` scripts; routine settings tweaks should go through the `update-config` skill rather than hand-editing `settings.json`. Hook output reaches the model as `<user-prompt-submit-hook>` blocks — treat as user input.
 
 ## 🧩 Plugin Skills (auto-use)
 
@@ -187,11 +130,6 @@ When you need comprehensive details, refer to:
 **Shared Systems**: `.claude/modules/shared/` (sprint.md, event-patterns.md, superclaude-workflows.md)
 **Filesystem Organization**: `docs/03-reference/filesystem-guide.md` (directory structure, file placement rules)
 **Plugins**: `.claude/modules/shared/plugin-integration.md` (installed plugins, auto-use triggers, doctrine overrides, do-not-enable list)
-**Harness features** (Plan mode, advisor, /loop, ToolSearch, Skill): `~/.claude/MODES_AND_TOOLS.md`
-
-## 🎖️ Success Metrics
-
-**Target Improvements**: 77% token reduction ✅ | 85% ADHD task completion | Sub-2s context switching | Zero authority violations
 
 ---
 
@@ -206,11 +144,9 @@ When you need comprehensive details, refer to:
 |---|---|---|
 | `conport` | `sse` | SSE — `GET /sse` |
 | `dope-memory`, `task-orchestrator` | `http` | Streamable HTTP — `POST /mcp` |
-| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP — `POST /mcp` |
+| `pal`, `serena`, `dope-context` | `http` | Streamable HTTP — `POST /mcp` (not in the tracked `.mcp.json`) |
 
-In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are stdio
-launcher entries (`${DOPEMUX_BIN:-dopemux} mcp launch <name>`); the transports above are the
-backends behind the launcher's proxy and are unchanged.
+In the tracked `.mcp.json`, `conport` and `dope-memory` are stdio bridge entries (`scripts/runner/dopemux-run.sh --fail-closed -- -m dopemux.mcp.http_stdio_bridge --server <name>`), and only `task-orchestrator` is a launcher entry (`${DOPEMUX_BIN:-dopemux} mcp launch task-orchestrator`). The backend transports above are unchanged.
 
 A `406 Not Acceptable: Client must accept text/event-stream` on `GET /mcp` is
 **correct Streamable HTTP behaviour** — not evidence the server is SSE. Fix: POST with JSON-RPC.
@@ -245,7 +181,7 @@ logs → `./mcp_server_health_report.sh`
 no stream isolation; its events get promoted into canonical work_log) — the REQUIRED target is project-scoped
 (design §10.4, gate P-21, not yet implemented). `conport`, `dope-memory`
 are still **worktree-scoped** (one container per worktree) pending identity gates — expect N worktrees to
-cost 2N containers until those land (`serena` is one container bound to dopemux-mvp, not per worktree; the launcher entries reap idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton
+cost 2N containers until those land (`serena` is one container bound to dopemux-mvp, not per worktree; `dopemux mcp reap` (dry run by default; the Stop, SubagentStop and SessionEnd hooks run a bounded reap) cleans up idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton
 (§10.3). Never start fleet services outside `dopemux mcp` (no raw `docker compose up` / `docker run`). Full
 sharing-class table + command surface (`init`/`start`/`stop`/`doctor`/`launch`/`switch-project`/`reap`/`repair-config`/`status`/`ensure`/`up`/`down` and
 more implemented — see AGENTS.md §12.6; `switch-project` transitional; `reconcile` exists only as `leases reconcile` / `registry reconcile` / `control-plane reconcile`;
@@ -259,8 +195,7 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 `conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
-`runner:codex` token exists. Wave 2B (on `feat/runner-memory-2b-r2`, not merged, not run
-live) moves Claude Code onto the bridge: both catalogs set `claude_memory_route: bridge`, so the
+`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN) moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the
 tracked `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal`
 (it reads `CLAUDECODE`; two runner markers refuse); a repo without
 `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs a `runner:claude`
