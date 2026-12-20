@@ -529,7 +529,7 @@ The fix mounts the parent directory (`/Users/hue/code`) instead of individual wo
 docker exec mcp-serena ls /workspaces/ui-build
 
 # Test file access from worktree
-docker exec mcp-serena cat /workspaces/ui-build/.claude/claude.md
+docker exec mcp-serena cat /workspaces/ui-build/.claude/CLAUDE.md
 ```
 
 **Affected Services:**

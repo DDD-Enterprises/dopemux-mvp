@@ -1,6 +1,6 @@
 import pathlib
 roots = [
-  ".claude/claude.md",
+  ".claude/CLAUDE.md",
   ".claude/context.md",
   "docs/02-how-to/mcp-setup-other-repos.md",
   "docs/03-reference/services/task-orchestrator.md",

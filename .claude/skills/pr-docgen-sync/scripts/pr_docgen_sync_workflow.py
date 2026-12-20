@@ -318,8 +318,8 @@ def _resolve_instruction_targets(repo_root: Path) -> List[str]:
         _select_existing_path(repo_root, INSTRUCTION_PATH_CANDIDATES["gemini"]),
         "GEMINI.md",
         ".github/copilot-instructions.md",
-        "docker/.claude/claude.md",
-        "services/.claude/claude.md",
+        "docker/.claude/CLAUDE.md",
+        "services/.claude/CLAUDE.md",
         "CHANGELOG.md",
         "README.md",
     ]

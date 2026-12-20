@@ -4,11 +4,6 @@ Integration tests for dopemux start --role fix (3A-1).
 Verifies:
 - setup_project_config accepts role= keyword without TypeError
 - Doctrine files (.claude/CLAUDE.md) are NOT clobbered when role is supplied
-
-Note: The doctrine-preservation test relies on macOS case-insensitive FS where
-.claude/CLAUDE.md == .claude/claude.md. On case-sensitive Linux CI, CLAUDE.md and
-claude.md are distinct files, making this test less sensitive to the guard; it still
-passes correctly here (darwin).
 """
 
 import shutil
@@ -103,12 +98,7 @@ def test_setup_project_config_accepts_role_without_crash(config_manager_minimal,
 
 def test_setup_project_config_role_preserves_doctrine(config_manager_minimal, tmp_project):
     """
-    When role= is supplied and .claude/CLAUDE.md already exists, the file must
-    be left byte-for-byte intact — not overwritten by the generic template generator.
-
-    On macOS (case-insensitive), .claude/CLAUDE.md == .claude/claude.md, so the
-    _create_claude_md call that unconditionally writes .claude/claude.md would destroy
-    the real doctrine. This guard is the clobber hazard the fix must prevent.
+    Role activation preserves existing doctrine and adds the managed import.
     """
     sentinel = "# SENTINEL DOCTRINE"
 
@@ -121,18 +111,12 @@ def test_setup_project_config_role_preserves_doctrine(config_manager_minimal, tm
     configurator = ClaudeConfigurator(config_manager_minimal)
     configurator.setup_project_config(tmp_project, role="developer")
 
-    # CLAUDE.md must still contain the sentinel
-    assert doctrine_file.read_text() == sentinel, (
-        "CLAUDE.md was clobbered by setup_project_config when role= was supplied"
-    )
-
-    # On case-insensitive FS, claude.md is the SAME file; verify the alias too
-    claude_md_lower = claude_dir / "claude.md"
-    # Path.resolve() will point to the same inode on case-insensitive FS
-    if claude_md_lower.resolve() == doctrine_file.resolve():
-        # Same file — already checked above
-        pass
-    else:
-        # Case-sensitive FS: CLAUDE.md and claude.md are distinct. The lower-case
-        # file may or may not have been created; what matters is CLAUDE.md is intact.
-        pass
+    content = doctrine_file.read_text()
+    start, separator, managed = content.partition(configurator.PERSONA_BLOCK_START)
+    assert start == sentinel + "\n\n"
+    assert separator
+    assert "@active-persona.md" in managed
+    assert managed.endswith(configurator.PERSONA_BLOCK_END + "\n")
+    assert [path.name for path in claude_dir.iterdir() if path.name.lower() == "claude.md"] == [
+        "CLAUDE.md"
+    ]
