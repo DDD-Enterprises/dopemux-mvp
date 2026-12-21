@@ -97,7 +97,7 @@ class ClaudeConfigurator:
             return self._inject_persona(claude_dir, template, role)
 
         # Generate Claude configuration files
-        self._create_claude_md(claude_dir, template)
+        self._create_claude_md(claude_dir, template, force=force)
         self._create_session_md(claude_dir, template)
         self._create_context_md(claude_dir, template)
         self._create_llms_md(claude_dir, template)
@@ -258,8 +258,21 @@ class ClaudeConfigurator:
                 if cleaned != existing:
                     claude_md.write_text(cleaned)
 
-    def _create_claude_md(self, claude_dir: Path, template: str) -> None:
-        """Create project-specific CLAUDE.md file."""
+    def _create_claude_md(self, claude_dir: Path, template: str, force: bool = False) -> None:
+        """Create project-specific CLAUDE.md file.
+
+        An existing doctrine file (``CLAUDE.md``, or a legacy ``claude.md``) is
+        hand-authored project doctrine, so it is kept unless ``force`` is set
+        (``dopemux init --force``).
+        """
+        target = resolve_doctrine_file(claude_dir)
+        if target.exists() and not force:
+            console.print(
+                f"[dim]Kept existing .claude/{target.name}; "
+                "use --force to regenerate it.[/dim]"
+            )
+            return
+
         config = self.config_manager.load_config()
         config.project_templates.get(template, {})
 
@@ -329,7 +342,7 @@ You are working on a **{template} project** with Dopemux ADHD optimizations enab
 **Style**: Supportive, clear, action-oriented
 """
 
-        resolve_doctrine_file(claude_dir).write_text(content)
+        target.write_text(content)
 
     def _create_session_md(self, claude_dir: Path, template: str) -> None:
         """Create session.md for project session management."""

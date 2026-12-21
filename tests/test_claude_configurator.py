@@ -1117,3 +1117,46 @@ class TestResolveDoctrineFile:
         content = (claude_dir / "claude.md").read_text()
         assert "# Doctrine" in content
         assert ClaudeConfigurator.PERSONA_BLOCK_START in content
+
+
+class TestSetupKeepsExistingDoctrine:
+    """``dopemux init`` (setup without a role) keeps an existing doctrine file unless forced.
+
+    With the doctrine file resolved to CLAUDE.md, the generic generator would otherwise
+    overwrite a hand-authored CLAUDE.md on a case-sensitive filesystem, where it used to
+    write a separate lowercase file (and macOS already lost it, since the two names are
+    one file there). ``force`` is the documented way to regenerate it.
+    """
+
+    SENTINEL = "# Hand-authored doctrine\n\nKeep me.\n"
+
+    def test_existing_claude_md_kept_without_force(self, config_manager, temp_project_dir):
+        claude_dir = temp_project_dir / ".claude"
+        claude_dir.mkdir()
+        (claude_dir / "CLAUDE.md").write_text(self.SENTINEL)
+
+        ClaudeConfigurator(config_manager).setup_project_config(temp_project_dir, template="python")
+
+        assert (claude_dir / "CLAUDE.md").read_text() == self.SENTINEL
+
+    def test_existing_legacy_claude_md_kept_without_force(self, config_manager, temp_project_dir):
+        claude_dir = temp_project_dir / ".claude"
+        claude_dir.mkdir()
+        (claude_dir / "claude.md").write_text(self.SENTINEL)
+
+        ClaudeConfigurator(config_manager).setup_project_config(temp_project_dir, template="python")
+
+        assert (claude_dir / "claude.md").read_text() == self.SENTINEL
+
+    def test_force_regenerates_existing_doctrine(self, config_manager, temp_project_dir):
+        claude_dir = temp_project_dir / ".claude"
+        claude_dir.mkdir()
+        (claude_dir / "CLAUDE.md").write_text(self.SENTINEL)
+
+        ClaudeConfigurator(config_manager).setup_project_config(
+            temp_project_dir, template="python", force=True
+        )
+
+        content = (claude_dir / "CLAUDE.md").read_text()
+        assert content != self.SENTINEL
+        assert "python project" in content
