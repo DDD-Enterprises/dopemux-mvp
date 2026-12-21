@@ -87,11 +87,23 @@ class TestHealthChecker:
         (temp_project_dir / ".claude").mkdir()
         (temp_project_dir / ".dopemux" / "config.json").touch()
         (temp_project_dir / ".claude" / "config.json").touch()
-        (temp_project_dir / ".claude" / "claude.md").touch()
+        (temp_project_dir / ".claude" / "CLAUDE.md").touch()
 
         result = health_checker._check_dopemux_core()
         assert result.status == HealthStatus.HEALTHY
         assert "Core configuration valid" in result.message
+
+    def test_check_dopemux_core_accepts_legacy_lowercase_doctrine(
+        self, health_checker, temp_project_dir
+    ):
+        (temp_project_dir / ".dopemux").mkdir()
+        (temp_project_dir / ".claude").mkdir()
+        (temp_project_dir / ".dopemux" / "config.json").touch()
+        (temp_project_dir / ".claude" / "config.json").touch()
+        (temp_project_dir / ".claude" / "claude.md").touch()  # legacy name
+
+        result = health_checker._check_dopemux_core()
+        assert result.status == HealthStatus.HEALTHY
 
     def test_check_dopemux_core_missing_files(self, health_checker, temp_project_dir):
         (temp_project_dir / ".dopemux").mkdir()

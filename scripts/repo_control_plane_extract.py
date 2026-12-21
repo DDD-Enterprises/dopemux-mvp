@@ -436,7 +436,7 @@ def extract_hooks(files: List[Path]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         elif ".taskx" in rp or "taskx" in txt.lower() or rp in {".taskxroot", ".taskx-pin"}:
             gname = "taskx_hooks"
             quick["taskx_related_paths"].append(rp)
-        elif rp.startswith(".claude/") or rp in {"AGENTS.md", "claude.md"}:
+        elif rp.startswith(".claude/") or rp in {"AGENTS.md", "CLAUDE.md", "claude.md"}:
             gname = "instruction_hooks"
             quick["instruction_files"].append(rp)
         elif "tmux" in rp.lower() or "start-" in rp.lower() or "bootstrap" in rp.lower():
@@ -1141,7 +1141,7 @@ def instruction_stubs(files: List[Path]) -> Tuple[Dict[str, Any], Dict[str, Any]
     refs = []
     for p in files:
         rp = rel(p)
-        if rp in {"AGENTS.md", "claude.md", ".claude/PROJECT_INSTRUCTIONS.md", ".claude/PRIMER.md"} or rp.startswith(".claude/"):
+        if rp in {"AGENTS.md", "CLAUDE.md", "claude.md", ".claude/PROJECT_INSTRUCTIONS.md", ".claude/PRIMER.md"} or rp.startswith(".claude/"):
             txt = read_text(p)
             if not txt:
                 continue

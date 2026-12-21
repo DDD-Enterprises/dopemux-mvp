@@ -2,7 +2,7 @@
 
 > **TL;DR**: Pydantic settings with env var binding. profiles/ for ADHD. Validate early, fail fast.
 
-**Inherits**: root `.claude/claude.md`
+**Inherits**: root `.claude/CLAUDE.md`
 
 ---
 

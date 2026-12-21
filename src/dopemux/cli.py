@@ -776,6 +776,12 @@ def init(
         logger.error(f"Workspace directory creation failed: {e}")
     except Exception:
         logger.error("Unexpected error creating workspace directory", exc_info=True)
+    # A CLAUDE.md that exists before this run is the user's and is kept unless
+    # --force. One that init_project() installs from the shipped template during
+    # this run may be replaced by the generated instructions below. A legacy
+    # lowercase claude.md is a different file on a case-sensitive filesystem, where
+    # Claude Code never loads it, so it does not count; it is left untouched.
+    had_doctrine = (workspace / ".claude" / "CLAUDE.md").exists()
     success = init_project(workspace, profile, force)
 
     if not success:
@@ -786,7 +792,9 @@ def init(
 
     try:
         configurator = ClaudeConfigurator(config_manager)
-        configurator.setup_project_config(workspace, template or "python", force=force)
+        configurator.setup_project_config(
+            workspace, template or "python", force=force or not had_doctrine
+        )
     except (ClaudeConfigError, ProfileValidationError) as e:
         logger.error(f"Project configuration setup failed: {e}")
     except Exception:

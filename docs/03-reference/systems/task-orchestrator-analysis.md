@@ -111,7 +111,7 @@ Total: ~20,000 lines across 72 files
 }
 ```
 
-**Current Usage**: Referenced in `.claude/claude.md` as dependency analysis tool, used FIRST in workflow planning.
+**Current Usage**: Referenced in `.claude/CLAUDE.md` as dependency analysis tool, used FIRST in workflow planning.
 
 #### NOT Exposed But Available (37+ Tools from Legacy Implementation)
 
