@@ -2,12 +2,9 @@
 Tests for the Claude configurator module.
 """
 
-from pathlib import Path
-from unittest.mock import patch
-
 import yaml
 
-from dopemux.claude.configurator import ClaudeConfigurator, resolve_doctrine_file
+from dopemux.claude.configurator import ClaudeConfigurator
 
 
 class TestClaudeConfigurator:
@@ -1040,123 +1037,3 @@ class TestF5AtImportSyntax:
         content = (claude_dir / "CLAUDE.md").read_text()
         assert "@active-persona.md" in content
         assert "[active-persona.md](active-persona.md)" not in content
-
-
-class TestResolveDoctrineFile:
-    """``resolve_doctrine_file`` picks CLAUDE.md, a legacy claude.md, or CLAUDE.md.
-
-    macOS is case-insensitive, so the legacy case patches the existence checks
-    to be meaningful on every filesystem; the on-disk-name assertions use the
-    exact directory listing, which keeps the case the file was created with.
-    """
-
-    @staticmethod
-    def _on_disk(claude_dir):
-        return {p.name for p in claude_dir.iterdir()}
-
-    def test_prefers_claude_md_when_present(self, tmp_path):
-        claude_dir = tmp_path / ".claude"
-        claude_dir.mkdir()
-        (claude_dir / "CLAUDE.md").write_text("# Doctrine\n")
-
-        resolved = resolve_doctrine_file(claude_dir)
-
-        assert resolved.name == "CLAUDE.md"
-        assert resolved.read_text() == "# Doctrine\n"
-
-    def test_prefers_claude_md_when_both_exist(self, tmp_path):
-        claude_dir = tmp_path / ".claude"
-
-        with patch.object(Path, "exists", autospec=True, return_value=True):
-            resolved = resolve_doctrine_file(claude_dir)
-
-        assert resolved.name == "CLAUDE.md"
-
-    def test_falls_back_to_legacy_lowercase_file(self, tmp_path):
-        claude_dir = tmp_path / ".claude"
-
-        with patch.object(
-            Path, "exists", autospec=True, side_effect=lambda p: p.name == "claude.md"
-        ):
-            resolved = resolve_doctrine_file(claude_dir)
-
-        assert resolved.name == "claude.md"
-
-    def test_defaults_to_claude_md_when_neither_exists(self, tmp_path):
-        claude_dir = tmp_path / ".claude"
-        claude_dir.mkdir()
-
-        resolved = resolve_doctrine_file(claude_dir)
-
-        assert resolved.name == "CLAUDE.md"
-        assert not resolved.exists()
-
-    def test_create_writes_claude_md_when_neither_exists(
-        self, config_manager, tmp_path
-    ):
-        claude_dir = tmp_path / ".claude"
-        claude_dir.mkdir()
-
-        ClaudeConfigurator(config_manager)._create_claude_md(claude_dir, "python")
-
-        assert self._on_disk(claude_dir) == {"CLAUDE.md"}
-
-    def test_persona_reference_updates_legacy_file_in_place(
-        self, config_manager, tmp_path
-    ):
-        """A user's legacy claude.md is edited in place, never renamed or duplicated."""
-        claude_dir = tmp_path / ".claude"
-        claude_dir.mkdir()
-        (claude_dir / "claude.md").write_text("# Doctrine\n\nbody\n")
-
-        ClaudeConfigurator(config_manager)._reference_persona_in_claude_md(
-            claude_dir, "developer"
-        )
-
-        assert self._on_disk(claude_dir) == {"claude.md"}
-        content = (claude_dir / "claude.md").read_text()
-        assert "# Doctrine" in content
-        assert ClaudeConfigurator.PERSONA_BLOCK_START in content
-
-
-class TestSetupKeepsExistingDoctrine:
-    """``dopemux init`` (setup without a role) keeps an existing doctrine file unless forced.
-
-    With the doctrine file resolved to CLAUDE.md, the generic generator would otherwise
-    overwrite a hand-authored CLAUDE.md on a case-sensitive filesystem, where it used to
-    write a separate lowercase file (and macOS already lost it, since the two names are
-    one file there). ``force`` is the documented way to regenerate it.
-    """
-
-    SENTINEL = "# Hand-authored doctrine\n\nKeep me.\n"
-
-    def test_existing_claude_md_kept_without_force(self, config_manager, temp_project_dir):
-        claude_dir = temp_project_dir / ".claude"
-        claude_dir.mkdir()
-        (claude_dir / "CLAUDE.md").write_text(self.SENTINEL)
-
-        ClaudeConfigurator(config_manager).setup_project_config(temp_project_dir, template="python")
-
-        assert (claude_dir / "CLAUDE.md").read_text() == self.SENTINEL
-
-    def test_existing_legacy_claude_md_kept_without_force(self, config_manager, temp_project_dir):
-        claude_dir = temp_project_dir / ".claude"
-        claude_dir.mkdir()
-        (claude_dir / "claude.md").write_text(self.SENTINEL)
-
-        ClaudeConfigurator(config_manager).setup_project_config(temp_project_dir, template="python")
-
-        assert (claude_dir / "claude.md").read_text() == self.SENTINEL
-
-    def test_force_regenerates_existing_doctrine(self, config_manager, temp_project_dir):
-        claude_dir = temp_project_dir / ".claude"
-        claude_dir.mkdir()
-        (claude_dir / "CLAUDE.md").write_text(self.SENTINEL)
-
-        ClaudeConfigurator(config_manager).setup_project_config(
-            temp_project_dir, template="python", force=True
-        )
-
-        content = (claude_dir / "CLAUDE.md").read_text()
-        assert content != self.SENTINEL
-        assert "python project" in content

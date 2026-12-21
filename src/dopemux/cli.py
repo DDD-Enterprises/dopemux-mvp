@@ -113,7 +113,6 @@ _LITELLM_IMPORT_ERROR: Optional[BaseException] = None
 from .pm.writes import PMWriteConfig
 from .adhd import AttentionMonitor, ContextManager, TaskDecomposer
 from .claude import ClaudeConfigurator, ClaudeLauncher, InstructionManager
-from .claude.configurator import resolve_doctrine_file
 from .ux.launcher_wizard import start_wizard
 from .claude_config import ClaudeConfig, ClaudeConfigError
 from .config import ConfigManager
@@ -777,10 +776,12 @@ def init(
         logger.error(f"Workspace directory creation failed: {e}")
     except Exception:
         logger.error("Unexpected error creating workspace directory", exc_info=True)
-    # A doctrine file that exists before this run is the user's and is kept unless
+    # A CLAUDE.md that exists before this run is the user's and is kept unless
     # --force. One that init_project() installs from the shipped template during
-    # this run may be replaced by the generated instructions below.
-    had_doctrine = resolve_doctrine_file(workspace / ".claude").exists()
+    # this run may be replaced by the generated instructions below. A legacy
+    # lowercase claude.md is a different file on a case-sensitive filesystem, where
+    # Claude Code never loads it, so it does not count; it is left untouched.
+    had_doctrine = (workspace / ".claude" / "CLAUDE.md").exists()
     success = init_project(workspace, profile, force)
 
     if not success:
