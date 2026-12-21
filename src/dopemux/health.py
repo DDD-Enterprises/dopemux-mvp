@@ -133,10 +133,12 @@ class HealthChecker:
                 )
 
             # Check configuration files
+            from dopemux.claude.configurator import resolve_doctrine_file
+
             config_files = [
                 dopemux_dir / "config.json",
                 claude_dir / "config.json",
-                claude_dir / "claude.md",
+                resolve_doctrine_file(claude_dir),  # CLAUDE.md or legacy claude.md
             ]
 
             missing_files = [f for f in config_files if not f.exists()]

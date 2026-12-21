@@ -344,7 +344,7 @@ These directories are automatically shared across instances:
 /workspace/.claude/     # Claude Code session state
 ├── session.md         # Session persistence
 ├── context.md         # Context management
-└── claude.md          # Project instructions
+└── CLAUDE.md          # Project instructions
 ```
 
 ### 🎯 **How It Works**

@@ -5,10 +5,12 @@ Verifies:
 - setup_project_config accepts role= keyword without TypeError
 - Doctrine files (.claude/CLAUDE.md) are NOT clobbered when role is supplied
 
-Note: The doctrine-preservation test relies on macOS case-insensitive FS where
-.claude/CLAUDE.md == .claude/claude.md. On case-sensitive Linux CI, CLAUDE.md and
-claude.md are distinct files, making this test less sensitive to the guard; it still
-passes correctly here (darwin).
+Note: The configurator resolves the doctrine file as CLAUDE.md first, so the
+doctrine-preservation test behaves the same on case-insensitive macOS (where
+.claude/CLAUDE.md == .claude/claude.md) and on case-sensitive Linux CI (where the
+two names are distinct files and no lowercase sibling may be created). The
+persona activation may append its marker-bounded block; doctrine text before it
+must stay intact.
 """
 
 import shutil
@@ -103,12 +105,13 @@ def test_setup_project_config_accepts_role_without_crash(config_manager_minimal,
 
 def test_setup_project_config_role_preserves_doctrine(config_manager_minimal, tmp_project):
     """
-    When role= is supplied and .claude/CLAUDE.md already exists, the file must
-    be left byte-for-byte intact — not overwritten by the generic template generator.
+    When role= is supplied and .claude/CLAUDE.md already exists, its doctrine must
+    be kept — not overwritten by the generic template generator. Only the managed
+    persona block (marker-bounded) may be appended after it.
 
-    On macOS (case-insensitive), .claude/CLAUDE.md == .claude/claude.md, so the
-    _create_claude_md call that unconditionally writes .claude/claude.md would destroy
-    the real doctrine. This guard is the clobber hazard the fix must prevent.
+    On macOS (case-insensitive), .claude/CLAUDE.md == .claude/claude.md, so an
+    unconditional _create_claude_md call would destroy the real doctrine. This guard
+    is the clobber hazard the fix must prevent.
     """
     sentinel = "# SENTINEL DOCTRINE"
 
@@ -121,18 +124,15 @@ def test_setup_project_config_role_preserves_doctrine(config_manager_minimal, tm
     configurator = ClaudeConfigurator(config_manager_minimal)
     configurator.setup_project_config(tmp_project, role="developer")
 
-    # CLAUDE.md must still contain the sentinel
-    assert doctrine_file.read_text() == sentinel, (
+    # CLAUDE.md must still contain the sentinel, ahead of any managed block
+    content = doctrine_file.read_text()
+    doctrine_text = content.split(ClaudeConfigurator.PERSONA_BLOCK_START)[0]
+    assert doctrine_text.strip() == sentinel, (
         "CLAUDE.md was clobbered by setup_project_config when role= was supplied"
     )
 
-    # On case-insensitive FS, claude.md is the SAME file; verify the alias too
+    # On case-insensitive FS, claude.md is the SAME file (already checked above).
+    # On case-sensitive FS, CLAUDE.md and claude.md are distinct and no lowercase
+    # sibling may have been created.
     claude_md_lower = claude_dir / "claude.md"
-    # Path.resolve() will point to the same inode on case-insensitive FS
-    if claude_md_lower.resolve() == doctrine_file.resolve():
-        # Same file — already checked above
-        pass
-    else:
-        # Case-sensitive FS: CLAUDE.md and claude.md are distinct. The lower-case
-        # file may or may not have been created; what matters is CLAUDE.md is intact.
-        pass
+    assert not claude_md_lower.exists() or claude_md_lower.samefile(doctrine_file)

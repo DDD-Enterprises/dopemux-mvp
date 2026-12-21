@@ -89,7 +89,7 @@ Common tools: `get_context`, `update_context`, `get_recent_activity` (parameter 
 
 ## SuperClaude (legacy)
 
-Patterns: `.claude/modules/shared/superclaude-workflows.md` (last changed 2026-06-07). It is stale: its command and agent counts are unverified, its ConPort tool names (for example `get_active_context`) are out of date, and its pointers to per-user `~/.claude/MCP_*.md` docs are obsolete. Where it disagrees, the ConPort list above and AGENTS.md §12 apply; PAL's MCP surfaces follow AGENTS.md §12.6.
+Patterns: `.claude/modules/shared/superclaude-workflows.md` (last changed 2026-06-07). It is stale: its command and agent counts are unverified, its ConPort tool names (for example `get_active_context`) are out of date, and its pointers to per-user `~/.claude/MCP_*.md` docs name files that are not part of the repository and may not exist on a given machine, so agents must not rely on them as tool contracts. Where it disagrees, the ConPort list above and AGENTS.md §12 apply; PAL's MCP surfaces follow AGENTS.md §12.6.
 
 ## 🪝 Lifecycle Hooks
 
@@ -173,7 +173,9 @@ Guide: `docs/02-how-to/mcp-setup-other-repos.md`.
 
 **Debug sequence**: run `dopemux mcp launch <name>` by hand in the checkout (prints the
 `CODE: remedy` that `claude mcp list` hides) → `dopemux mcp doctor` → curl probe → tail docker
-logs → `./mcp_server_health_report.sh`
+logs → `./mcp_server_health_report.sh`. `conport` and `dope-memory` are stdio bridge entries in
+the tracked `.mcp.json`, so for them run that entry's bridge command by hand instead of
+`dopemux mcp launch` (`scripts/runner/dopemux-run.sh --fail-closed -- -m dopemux.mcp.http_stdio_bridge --server <name>`).
 
 **Sharing classes today**: `postgres-age`, `redis-primary`, `qdrant`, `dope-context`, `litellm`,
 `gpt-researcher`, `exa`, `desktop-commander`, bridges are host singletons (one process, shared).
@@ -195,7 +197,7 @@ or `unverified`. `dopemux mcp generate --agent-matrix --apply --output-dir <dir>
 `conport`/`dope-memory` entries only when both servers report `log` or `enforce` with
 identity-required writes (bound to the server's workspace: an omitted `workspace_id` or
 `instance_id` is filled from the server's binding, a mismatched workspace is rejected) and a
-`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN) moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the
+`runner:codex` token exists. Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547; live Claude Code use: UNKNOWN) moved Claude Code onto the bridge: both catalogs (`mcp_catalog.yaml` and `src/dopemux/mcp/default_catalog.yaml`) set `claude_memory_route: bridge`, so the
 tracked `.mcp.json` runs `conport` and `dope-memory` through the bridge with no `--principal`
 (it reads `CLAUDECODE`; two runner markers refuse); a repo without
 `scripts/runner/dopemux-run.sh` keeps direct entries. Claude Code then needs a `runner:claude`
