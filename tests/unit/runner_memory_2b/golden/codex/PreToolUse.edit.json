@@ -1,0 +1,7 @@
+{
+  "case": "codex-PreToolUse.edit",
+  "event": "PreToolUse",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": ""
+}

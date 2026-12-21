@@ -1,0 +1,7 @@
+{
+  "case": "claude-PermissionRequest",
+  "event": "PermissionRequest",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

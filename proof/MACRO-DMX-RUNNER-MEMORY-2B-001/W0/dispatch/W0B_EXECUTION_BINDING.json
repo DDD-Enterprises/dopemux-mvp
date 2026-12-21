@@ -1,0 +1,119 @@
+{
+  "schema_version": "dopemux.governed_execution.execution_binding.v2",
+  "macro_id": "MACRO-DMX-RUNNER-MEMORY-2B-001",
+  "stage": "dispatch",
+  "authority": "NONE",
+  "authority_refs": {
+    "task_packet_ref": "task-packets/MACRO-DMX-RUNNER-MEMORY-2B-001/WORKSTREAMS/W0B/TASK_PACKET.json",
+    "operator_gate_refs": [
+      "AUTHORIZE_MACRO_DMX_RUNNER_MEMORY_2B_001_EXECUTION=YES, recorded in proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/AUTHORIZATION.md"
+    ]
+  },
+  "policy_refs": {
+    "dcp_route_decision_ref": "NOT_RUN",
+    "dcp_status": "NOT_RUN",
+    "dcp_risk_class": "NOT_RUN",
+    "task_orchestrator_state_ref": "NOT_RUN",
+    "universal_router_recommendation_ref": "NOT_RUN",
+    "audit_broker_certification_ref": "NOT_RUN",
+    "context_packet_ref": "NOT_RUN"
+  },
+  "delivery": {
+    "risk_lane": "L3"
+  },
+  "selection": {
+    "runner": "claude-code-desktop",
+    "runner_availability": "PROVEN",
+    "model": "claude-opus-5-5",
+    "effort": "xhigh",
+    "connector": "desktop-app",
+    "configured_identity": "claude-opus-5-5",
+    "response_claimed_identity": "claude-opus-5-5",
+    "provider_attested_identity": "UNKNOWN",
+    "containment_evidence": []
+  },
+  "constraints": {
+    "allowed_actions": [
+      "read",
+      "edit",
+      "validate",
+      "commit"
+    ],
+    "forbidden_actions": [
+      "merge",
+      "activate",
+      "force_push",
+      "history_rewrite",
+      "mark_ready",
+      "sign",
+      "push",
+      "open_pr",
+      "credential_write"
+    ],
+    "stop_conditions": [
+      "any repository write outside the files listed in W0B L01",
+      "advisor call or delegation",
+      "any keychain command other than the two R07 checks run by the probe inside an MCP child",
+      "any edit of a home-directory config",
+      "a probe record holds a value outside the R05 allowance",
+      "a session touches a path outside the temporary project",
+      "workstream cap exceeded: 180 min excluding operator wait, 400 tool uses; per runner one session plus one retry with a named cause, at most 10 model turns"
+    ],
+    "custody_constraints": [
+      "mutation only inside .worktrees/runner-memory-2b on plan/runner-memory-2b"
+    ],
+    "context_constraints": [
+      "live prompts use only W0_PROMPT.txt and synthetic files in a temporary project"
+    ]
+  },
+  "justification": {
+    "why_runner": "supervisor session; the packet routes W0B here because live sessions on six other accounts stay with the supervisor",
+    "why_model": "packet pins claude-opus-5-5: secret sanitizing for a public repo and the classing that drives J01",
+    "why_effort": "session effort observed via $CLAUDE_EFFORT=xhigh",
+    "alternatives_considered": [
+      {
+        "route": "delegating W0B to a child",
+        "disposition": "rejected",
+        "reason": "packet C03 forbids delegation in this workstream"
+      }
+    ],
+    "cost_latency_tradeoff": "UNKNOWN (no current price evidence recorded)",
+    "evidence": [
+      "task-packets/MACRO-DMX-RUNNER-MEMORY-2B-001/ISSUANCE.md",
+      "proof/MACRO-DMX-RUNNER-MEMORY-2B-001/W0/dispatch/AUTHORIZATION.md"
+    ]
+  },
+  "audit": {
+    "effective_required": true,
+    "effective_requirement_sources": [
+      "delivery:L3",
+      "macro:AUDIT-RUNNER-MEMORY-2B-001"
+    ],
+    "upstream_obligations": [],
+    "selected_auditor_binding": "NOT_RUN"
+  },
+  "fallback": {
+    "allowed": false,
+    "trigger": "NOT_RUN",
+    "binding": {
+      "runner": "NOT_RUN",
+      "model": "NOT_RUN",
+      "effort": "NOT_RUN"
+    }
+  },
+  "recorded_at": "2026-11-05T15:51:12Z",
+  "runner_version": "UNKNOWN",
+  "effort_requested": "xhigh",
+  "effort_observed": "xhigh",
+  "auth_profile_ref": "UNKNOWN",
+  "network_posture": "no-network-mutation",
+  "containment_posture": "worktree-scoped",
+  "fallback_outcome": {
+    "fallback_used": false,
+    "fallback_reason": "not triggered"
+  },
+  "response_claimed_model": "claude-opus-5-5",
+  "provider_attested_model": "UNKNOWN",
+  "independence_class": "UNKNOWN",
+  "qualification_receipt_ref": "NOT_RUN"
+}

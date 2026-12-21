@@ -1,0 +1,1 @@
+warning: --disallowed-tools "browser", "computer", "create_file", "delete_file", "edit_file", "find", "load_skill", "ls", "multi_edit", "notebook_edit" name no tool, so they remove nothing

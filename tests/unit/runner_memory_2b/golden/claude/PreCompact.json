@@ -1,0 +1,7 @@
+{
+  "case": "claude-PreCompact",
+  "event": "PreCompact",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

@@ -1,0 +1,135 @@
+{
+  "head_sha": "5aba6b54caf7c5bc73e89cddbb3da94ef1d81009",
+  "checks": [
+    {
+      "name": "Analyze (javascript-typescript)",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352498/job/148932791591"
+    },
+    {
+      "name": "Analyze (python)",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352498/job/148932791774"
+    },
+    {
+      "name": "Analyze (ruby)",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352498/job/148932791385"
+    },
+    {
+      "name": "CodeQL",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/148933097580"
+    },
+    {
+      "name": "PR Steward / final readiness",
+      "result": "FAIL",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482403430"
+    },
+    {
+      "name": "checks",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352580/job/148932791535"
+    },
+    {
+      "name": "identity-check",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352517/job/148932791280"
+    },
+    {
+      "name": "identity-check",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482343598/job/148932761619"
+    },
+    {
+      "name": "independent embedded audit",
+      "result": "FAIL",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482350102/job/148932783324"
+    },
+    {
+      "name": "preflight",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352512/job/148932791426"
+    },
+    {
+      "name": "recheck",
+      "result": "FAIL",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482358330/job/148932811797"
+    },
+    {
+      "name": "\ud83d\udc85 Code Quality & Linting",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792270"
+    },
+    {
+      "name": "\ud83d\udcca CI Pipeline Summary",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148934002511"
+    },
+    {
+      "name": "\ud83d\udcca Scoped Coverage",
+      "result": "NOT_RUN",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932793480"
+    },
+    {
+      "name": "\ud83d\udcda Documentation Check",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792399"
+    },
+    {
+      "name": "\ud83d\udd0d Audit Proof Validator (--all)",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792285"
+    },
+    {
+      "name": "\ud83d\udd0d Extractor Lint",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792357"
+    },
+    {
+      "name": "\ud83d\udd12 Security Review",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792309"
+    },
+    {
+      "name": "\ud83d\udd17 Integration Tests",
+      "result": "NOT_RUN",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932793638"
+    },
+    {
+      "name": "\ud83d\uddfa\ufe0f Model Routing Consistency",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792125"
+    },
+    {
+      "name": "\ud83d\udee1\ufe0f Clobber Guard",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352484/job/148932791271"
+    },
+    {
+      "name": "\ud83e\uddea Auditor Router",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792288"
+    },
+    {
+      "name": "\ud83e\uddea Extractor Full",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792096"
+    },
+    {
+      "name": "\ud83e\uddea Extractor Smoke",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932792282"
+    },
+    {
+      "name": "\ud83e\uddea Installer Smoke",
+      "result": "NOT_RUN",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932793356"
+    },
+    {
+      "name": "\ud83e\uddea Unit Tests",
+      "result": "PASS",
+      "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/48482352501/job/148932791873"
+    }
+  ]
+}

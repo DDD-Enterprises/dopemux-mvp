@@ -4,7 +4,6 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-import yaml
 
 from dopemux.mcp import fleet_catalog
 
@@ -617,17 +616,13 @@ def test_catalog_pal_entry_is_health_only_and_quarantined():
     assert fleet_catalog.validate_catalog_personality_contract(catalog) == []
 
 
-def test_catalog_gpt_researcher_notes_non_contractual_messages_surface():
-    """Transport truth, P0 claim 12 (GPTR-TRANSPORT-TRUTH)."""
+def test_catalog_gpt_researcher_uses_streamable_http():
+    """GPTR contractual transport is streamable HTTP on :3009/mcp."""
     gptr = fleet_catalog.load_root_catalog(REPO_ROOT)["servers"]["gpt-researcher"]
 
-    assert gptr["transport"] == "stdio"
-    surfaces = gptr.get("aux_surfaces") or []
-    assert any(
-        surface["url"] == "http://localhost:3009/messages"
-        and surface["contractual"] is False
-        for surface in surfaces
-    )
+    assert gptr["transport"] == "http"
+    assert gptr["url"] == "http://localhost:3009/mcp"
+    assert gptr["management_model"] == "compose-service"
 
 
 def test_catalog_marks_conport_admin_tools_operator_only():
@@ -700,9 +695,9 @@ def test_opencode_jsonc_parity_over_managed_section():
     assert errors == []
 
 
-def test_copilot_proxy_config_parity():
-    """Committed mcp-proxy-config.copilot.yaml == fresh catalog render (whole file)."""
-    errors = fleet_catalog.validate_copilot_proxy_config_parity(REPO_ROOT)
+def test_grok_config_parity():
+    """Tracked .grok/config.toml (when present) matches the catalog renderer; passes while absent."""
+    errors = fleet_catalog.validate_grok_config_toml_parity(REPO_ROOT)
 
     assert errors == []
 
@@ -726,31 +721,8 @@ def test_opencode_managed_mcp_renders_only_read_safe_direct_servers():
     servers = fleet_catalog.render_opencode_mcp_servers(catalog)
 
     assert set(servers) == {"pal-stdio"}
-    assert servers["pal-stdio"]["type"] == "local"
-    assert servers["pal-stdio"]["command"][0] == "docker"
-
-
-def test_copilot_proxy_config_drops_dead_hand_authored_servers():
-    """The regenerated copilot yaml must not resurrect hand-authored drift entries."""
-    catalog = fleet_catalog.load_root_catalog(REPO_ROOT)
-
-    rendered = fleet_catalog.render_copilot_proxy_config(catalog)
-    servers = yaml.safe_load(rendered)["mcpServers"]
-
-    assert set(servers) == {
-        "conport",
-        "dope-context",
-        "dope-memory",
-        "gpt-researcher",
-        "pal-stdio",
-        "serena",
-        "task-orchestrator",
-    }
-    for dead in ("mas-sequential-thinking", "conport-admin", "gpt-researcher_wrapped", "pal"):
-        assert dead not in servers
-    assert servers["conport"]["type"] == "sse"
-    assert servers["pal-stdio"]["type"] == "stdio"
-    assert servers["dope-memory"]["type"] == "http"
+    assert servers["pal-stdio"]["type"] == "remote"
+    assert servers["pal-stdio"]["url"] == "http://localhost:3003/mcp"
 
 
 # ---- P1 fleet control plane: catalog-v2 compiler contract ------------------

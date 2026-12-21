@@ -2,7 +2,7 @@
 
 > **TL;DR**: Build ADHD-friendly microservices. Register in `registry.yaml`, add `/health` endpoint, use FastAPI. Check existing services before creating new ones.
 
-**Inherits**: Root context (MCP tools, Do/Don't rules)
+**Inherits**: root `.claude/claude.md`
 
 ---
 
@@ -40,9 +40,12 @@ Host ports from `registry.yaml` (verify there before relying on them):
 |---------|-----------|---------|
 | conport | 3004 HTTP / 3005 MCP (SSE) | Knowledge graph, memory (source: `docker/mcp-servers-source/conport/`) |
 | dopecon-bridge | 3016 | Event routing |
-| task-orchestrator | 8000 | ADHD-aware task mgmt (the MCP singleton is separate, `:7890`) |
+| task-orchestrator | 8000 | ADHD-aware task mgmt (the MCP singleton is separate, `:7890`: a Kotlin task-orchestrator jar serves it, see AGENTS.md §12.6 and `mcp_catalog.yaml` `reserved_port: 7890`) |
 | adhd-engine | 3025 (8095 in-container) | Energy / attention / cognitive-load engine |
 | serena | 3006 | LSP code intelligence |
+| dope-memory | 3020 | Chronicle and working-context (Memory Trinity plane 2) |
+| dope-context | 3010 | AST-aware semantic code and docs search (Memory Trinity plane 3, read-only) |
+| dcp-readonly-facade | none in `registry.yaml` | DCP read-only facade; `mcp_catalog.yaml` lists it as `planned-active` with no url or port yet |
 
 ---
 
@@ -88,7 +91,7 @@ services/
 ├── dopecon-bridge/       # Event routing
 ├── adhd_engine/          # ADHD engine
 ├── dope-context/, dope-memory/, serena/, dcp-readonly-facade/, ...
-└── (~21 service dirs total — `ls services/`; ConPort source is in docker/mcp-servers-source/)
+└── (22 service dirs total — `ls -d services/*/`, includes `shared/`; ConPort source is in docker/mcp-servers-source/)
 ```
 
 Always check existing services before creating duplicates.

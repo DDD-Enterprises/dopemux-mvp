@@ -1,0 +1,17 @@
+{
+  "event": "PreToolUse.mcp",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-5.6-luna",
+    "permission_mode": "bypassPermissions",
+    "session_id": "<ID>",
+    "tool_input": {},
+    "tool_name": "mcp__w0_probe__probe_ping",
+    "tool_use_id": "<ID>",
+    "transcript_path": "<HOME>/.codex/<SESSION_PATH>.jsonl",
+    "turn_id": "<ID>"
+  },
+  "runner": "codex"
+}

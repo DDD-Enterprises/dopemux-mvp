@@ -1,0 +1,165 @@
+PR 1547 local validation at 3c01004b6dfe6fee1536b6d84fcc786500724a99 (2026-12-15T16:55:43Z)
+$ <repo .venv python> scripts/governance/validate_change_contract.py --base f8fb9ab53360482dab00369493a593fe81f6fa47 --head 3c01004b6dfe6fee1536b6d84fcc786500724a99
+status=PASS
+max_lane=L2
+model_audit_required=True
+proof_only=False
+paths=3
+  [L2] src/dopemux/mcp/launcher.py
+  [L2] tests/unit/runner_memory_2b/test_k5_bridge_api_only_before_start.py
+  [L2] tests/unit/test_mcp_launcher.py
+exit=0
+
+$ git diff --check f8fb9ab53360482dab00369493a593fe81f6fa47 3c01004b6dfe6fee1536b6d84fcc786500724a99
+
+exit=0
+
+$ uvx flake8 --extend-ignore=E501,W503,W504,E203 src/dopemux/mcp/launcher.py tests/unit/runner_memory_2b/test_k5_bridge_api_only_before_start.py tests/unit/test_mcp_launcher.py   (at the head; the same command on the files that exist at main, in the main-baseline worktree)
+head: 125 reports; main: 125 reports; line/column ignored
+  head: tests/unit/test_mcp_launcher.py: E128 continuation line under-indented for visual indent
+  head: tests/unit/test_mcp_launcher.py: E128 continuation line under-indented for visual indent
+  head: tests/unit/test_mcp_launcher.py: E128 continuation line under-indented for visual indent
+  head: tests/unit/test_mcp_launcher.py: E128 continuation line under-indented for visual indent
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E225 missing whitespace around operator
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ','
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E231 missing whitespace after ':'
+  head: tests/unit/test_mcp_launcher.py: E302 expected 2 blank lines, found 3
+  head: tests/unit/test_mcp_launcher.py: E303 too many blank lines (3)
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: E306 expected 1 blank line before a nested definition, found 0
+  head: tests/unit/test_mcp_launcher.py: F402 import 'os' from line 11 shadowed by loop variable
+reports at the head that are not at main: none
+
+$ <repo .venv python> -m mypy src/dopemux/mcp/launcher.py   (at the head and at main; line numbers ignored)
+head: Found 383 errors in 35 files (checked 1 source file)
+main: Found 383 errors in 35 files (checked 1 source file)
+errors at the head that are not at main: none
+
+privacy scan of added lines (home path; email outside RFC 2606/6761 reserved example domains): CLEAN
+reserved-domain placeholders seen (not personal data): []
+
+full make test (uv run --frozen --extra test pytest tests -p no:cacheprovider -rfE -q --timeout=300), Claude Code terminal:
+baseline head=0be7bba7883c7ed3decbc11218ad17b9752f2b02 start=2026-12-15T16:34:10Z CLAUDECODE=1
+baseline exit=1 end=2026-12-15T16:44:16Z
+22 failed, 11214 passed, 32 skipped, 3 warnings, 3 errors in 589.16s (0:09:49)
+subject head=3c01004b6dfe6fee1536b6d84fcc786500724a99 start=2026-12-15T16:44:16Z CLAUDECODE=1
+subject exit=1 end=2026-12-15T16:54:29Z
+22 failed, 11228 passed, 32 skipped, 3 warnings, 3 errors in 602.85s (0:10:02)
+new=       0 fixed=       0
+failures at the head that are not at main:
+(none)
+failures at main that pass at the head:
+(none)

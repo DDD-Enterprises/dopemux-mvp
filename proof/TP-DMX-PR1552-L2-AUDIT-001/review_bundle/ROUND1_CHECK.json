@@ -1,0 +1,225 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.353",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.4180289,
+    "duration_ms": 106660,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 58535,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 18382
+    },
+    "thinking_tokens": 13618,
+    "sentinel_first_line": true,
+    "subject_parts_found": "30/30",
+    "verdict_consistent": true
+  },
+  "verdict": "FAIL",
+  "counts": {
+    "BLOCKING": 1,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 6,
+    "LOW": 2,
+    "INFO": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "BLOCKING",
+      "title": "Non-root and HEALTHCHECK requirement downgraded",
+      "location": "docker/.claude/claude.md:3 - TL;DR",
+      "evidence": [
+        {
+          "quote": "-> **TL;DR**: Multi-stage builds, non-root users, HEALTHCHECK required. Use compose files for different stacks. MCP servers in `mcp-servers/`.",
+          "match": "exact"
+        },
+        {
+          "quote": "...HEALTHCHECK is the norm, prefer a non-root user. Use compose files for different stacks...",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "New references use the wrong letter case for the root file",
+      "location": "tests/.claude/claude.md:41 - also the \"Inherits\" line in all eight nested files and src/.claude/claude.md:53",
+      "evidence": [
+        {
+          "quote": "**Inherits**: root `.claude/CLAUDE.md`",
+          "match": "exact"
+        },
+        {
+          "quote": "Commands: see the root `.claude/CLAUDE.md` (Commands & Environment).",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "ConPort workspace_id convention removed",
+      "location": ".claude/claude.md:deleted - ConPort section, new lines 86-88",
+      "evidence": [
+        {
+          "quote": "-# Workspace ID for ALL ConPort calls",
+          "match": "exact"
+        },
+        {
+          "quote": "-WORKSPACE_ID=\"<workspace_root>\"",
+          "match": "exact"
+        },
+        {
+          "quote": "async def get_context(workspace_id: str) -> str:",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "MEDIUM",
+      "title": "Referenced SuperClaude module names a missing tool and retired docs",
+      "location": ".claude/claude.md:92 - SuperClaude (legacy)",
+      "evidence": [
+        {
+          "quote": "Patterns: `.claude/modules/shared/superclaude-workflows.md` (last updated 2026-06-07; its command and agent counts are unverified). ...",
+          "match": "exact"
+        },
+        {
+          "quote": "1. Session Start    /sc:load                    \u2192 ConPort: get_active_context",
+          "match": "exact"
+        },
+        {
+          "quote": "**For MCP tool contracts** (ConPort, Serena, PAL, Exa, GPT-Researcher): see `~/.claude/MCP_*.md` (auto-imported).",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "MEDIUM",
+      "title": "User-level MCP setup presented as repository fact",
+      "location": ".claude/claude.md:147 - transport table, and line 92",
+      "evidence": [
+        {
+          "quote": "| `pal-stdio`, `serena`, `dope-context` | `http` | Streamable HTTP \u2014 `POST /mcp` (user-level `~/.claude.json`, not in `.mcp.json`) |",
+          "match": "exact"
+        },
+        {
+          "quote": "...The PAL MCP surface is `pal-stdio`. The old `~/.claude/MCP_*.md` docs were retired to `~/.claude/_disabled/`.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F6",
+      "severity": "MEDIUM",
+      "title": "\"Not run live\" caveat dropped without supporting evidence",
+      "location": ".claude/claude.md:198 - Wave 2B",
+      "evidence": [
+        {
+          "quote": "Wave 2B (merged: #1533 `0be7bba78`, follow-up fix #1547) moved Claude Code onto the bridge: both catalogs set `claude_memory_route: bridge`, so the",
+          "match": "exact"
+        },
+        {
+          "quote": "-`runner:codex` token exists. Wave 2B (on `feat/runner-memory-2b-r2`, not merged, not run",
+          "match": "exact"
+        },
+        {
+          "quote": "...feat(runner-memory): Wave 2B hooks track and runner memory identity (draft, audit NOT_RUN) (#1533)",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F7",
+      "severity": "MEDIUM",
+      "title": "Authority map attributes task state to the /dx:* commands",
+      "location": ".claude/claude.md:64 - Authority map",
+      "evidence": [
+        {
+          "quote": "- Workflow transitions and task state: task-orchestrator (the `/dx:*` commands), not ConPort.",
+          "match": "exact"
+        },
+        {
+          "quote": "116: - Workflow transitions: task-orchestrator.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F8",
+      "severity": "LOW",
+      "title": "ConPort tool list is a subset but reads as complete",
+      "location": ".claude/claude.md:88 - ConPort tools",
+      "evidence": [
+        {
+          "quote": "Tools: `get_context`, `update_context`, `get_recent_activity` (parameter `hours`), `log_decision`, `log_progress`, `save_custom_data`, `get_custom_data`, `search_content`. ...",
+          "match": "exact"
+        },
+        {
+          "quote": "async def get_decisions(workspace_id: Optional[str] = None, limit: int = 10) -> str:",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F9",
+      "severity": "LOW",
+      "title": "Unchanged \"launcher entries\" wording no longer matches the new paragraph",
+      "location": ".claude/claude.md:184 - Sharing classes",
+      "evidence": [
+        {
+          "quote": "...not per worktree; the launcher entries reap idle or removed worktrees); ConPort's ruled end-state is **project-scoped**, never host-singleton",
+          "match": "exact"
+        },
+        {
+          "quote": "...and only `task-orchestrator` is a launcher entry (`${DOPEMUX_BIN:-dopemux} mcp launch task-orchestrator`). ...",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 9,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

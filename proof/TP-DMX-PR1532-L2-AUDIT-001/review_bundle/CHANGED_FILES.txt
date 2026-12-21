@@ -1,0 +1,15 @@
+compose.yml
+docker/mcp-servers-source/gptr-mcp/Dockerfile
+docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py
+docker/mcp-servers-source/pal-stdio/Dockerfile
+docker/mcp-servers-source/pal/pal_streamable_http.py
+mcp-proxy-config.copilot.yaml
+mcp_catalog.yaml
+opencode.jsonc
+scripts/ensure_pal_stdio.sh
+src/dopemux/mcp/default_catalog.yaml
+src/dopemux/mcp/fleet_catalog.py
+tests/arch/test_mcp_fleet_catalog_contract.py
+tests/docker/test_gptr_mcp_dockerfile.py
+tests/test_mcp_pal_runtime_contract.py
+tests/unit/test_mcp_fleet_catalog.py

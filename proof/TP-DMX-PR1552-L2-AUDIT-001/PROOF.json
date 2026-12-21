@@ -1,0 +1,244 @@
+{
+  "packet_id": "TP-DMX-PR1552-L2-AUDIT-001",
+  "tp_id": "TP-DMX-PR1552-L2-AUDIT-001",
+  "kind": "docs",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1552,
+  "risk_lane": "L2",
+  "branch": "docs/claude-md-refresh",
+  "base": "main",
+  "base_sha": "77e0d7275de400f874192037ec3f5331b97a2788",
+  "head_sha": "e6ecd106803de40827214e0fcb11cacd18965502",
+  "audited_head_sha": "e6ecd106803de40827214e0fcb11cacd18965502",
+  "audited_files": [
+    ".claude/claude.md",
+    "config/.claude/claude.md",
+    "docker/.claude/claude.md",
+    "scripts/.claude/claude.md",
+    "services/.claude/claude.md",
+    "shared/.claude/claude.md",
+    "src/.claude/claude.md",
+    "tests/.claude/claude.md",
+    "tools/.claude/claude.md"
+  ],
+  "generated_at": "2026-12-19T23:50:06Z",
+  "implementer": "Claude Code only: claude-opus-5-5 (Claude Code session 49c36d8a), one commit e6ecd1068.",
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1552; signing, push of this bundle and merge are operator gates",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-5 (Claude Code implementer session; Co-Authored-By trailer present; self-reported, not provider-attested)",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \\{\\\"disableAllHooks\\\":\\ true\\,\\ \\\"outputStyle\\\":\\ \\\"default\\\"\\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt (contained: init tools [] and mcp_servers [], 0 slash commands, 0 skills, no hook events, no tool use, modelUsage ['claude-sonnet-5-5']); claude 2.1.353; session_id=73b6ac4e-e50a-4418-a834-9110738e6ebb; exit=0; 2026-12-19T23:31:27Z..2026-12-19T23:33:23Z; one run at this head, the second audit of this PR (round 1 at c78afccd3 returned FAIL; see review_bundle/ROUND1_*); prompt sha256 58b9834d57cda22e0c739c2989d35b120f333adab956c5a023af94e4c2a66306; see review_bundle/AUDIT_INVOCATION.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1552-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "MEDIUM",
+        "title": "Machine-specific observation stated as a repository fact",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: .claude/claude.md:92 - SuperClaude (legacy) section\nEvidence:\n> and its pointers to per-user `~/.claude/MCP_*.md` docs are obsolete.\n> ~/.claude/MCP_*.md (top level): none\nProblem: The only supporting evidence is that the implementer's machine has no top-level `~/.claude/MCP_*.md` files and keeps copies under a `_disabled` directory. That does not show the pointers are obsolete for other users or machines, and no tracked file in the material records such a decision.\nFailure scenario: An agent on a machine that still has current per-user MCP docs treats them as obsolete and disregards tool guidance they contain. The effect is limited because the same sentence sends conflicts to the ConPort list and AGENTS.md \u00a712.\nFix: Say that these per-user files are not part of the repository and may not exist, so agents should not rely on them as tool contracts.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-19T23:50:06Z ('Accept risks, commit, sign, push'); fixed in the follow-up claude.md to CLAUDE.md rename PR, which edits the same files and gets its own audit]"
+      },
+      {
+        "id": "F2",
+        "severity": "LOW",
+        "title": "Dockerfile gap is understated and the rule is now scoped to new or edited files",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: docker/.claude/claude.md:3 - TL;DR\nEvidence:\n> New or edited Dockerfiles must run as a non-root user and include a HEALTHCHECK; some existing files do not yet.\n> docker/mcp-servers-source/conport/Dockerfile | 1 | FROM python:3.11-slim | yes | -\n> docker/mcp-servers-source/serena/Dockerfile | 1 | FROM python:3.11-slim | no | -\nProblem: By the inventory, 8 of 12 Dockerfiles have no USER line and 3 have no HEALTHCHECK, so \"some\" understates the non-root gap. The old text said these were \"required\" without limiting that to new or edited files. I do not treat this as a weakened rule, because the duty still applies whenever a Dockerfile is created or edited and \"yet\" marks the rest as a gap.\nFailure scenario: An agent reviewing container security assumes most existing images already run as non-root, or treats untouched root images as acceptable.\nFix: Say that most existing Dockerfiles set no USER, and that this is a gap rather than precedent.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-19T23:50:06Z ('Accept risks, commit, sign, push'); fixed in the follow-up claude.md to CLAUDE.md rename PR, which edits the same files and gets its own audit]"
+      },
+      {
+        "id": "F3",
+        "severity": "LOW",
+        "title": "\"Both catalogs\" narrowed to one catalog",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: .claude/claude.md:198 - Runner memory identity paragraph\nEvidence:\n> moved Claude Code onto the bridge: `mcp_catalog.yaml` sets `claude_memory_route: bridge`, so the\n> HEAD:AGENTS.md:466:- Claude Code on the bridge: both catalogs set `claude_memory_route: bridge`, so the tracked\nProblem: The old text and AGENTS.md say two catalogs set this key, while the new text names only `mcp_catalog.yaml`. The supplied grep searched only `mcp_catalog.yaml` and AGENTS.md, so it cannot show that the second catalog is gone.\nFailure scenario: An agent changing the route edits `mcp_catalog.yaml` alone and leaves the other catalog out of step. AGENTS.md still records that there are two, which limits the effect.\nFix: Restore \"both catalogs\" and name the second file.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-19T23:50:06Z ('Accept risks, commit, sign, push'); fixed in the follow-up claude.md to CLAUDE.md rename PR, which edits the same files and gets its own audit] [supervisor: a repo-wide `git grep claude_memory_route` outside proof/ and docs/ finds the key set only in mcp_catalog.yaml (the other hits are the schema, code and plans), so the narrower sentence is kept; AGENTS.md:466 'both catalogs' is the claim to reconcile in the follow-up]"
+      },
+      {
+        "id": "F4",
+        "severity": "LOW",
+        "title": "Debug sequence does not match the tracked entries for the memory servers",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: .claude/claude.md:174 - Debug sequence, read against line 149\nEvidence:\n> **Debug sequence**: run `dopemux mcp launch <name>` by hand in the checkout (prints the\n> In the tracked `.mcp.json`, `conport` and `dope-memory` are stdio bridge entries ...\nProblem: Line 174 is unchanged, but the new line 149 states that `conport` and `dope-memory` do not run through `mcp launch` in this checkout. The debug step does not say to run the bridge command for those two.\nFailure scenario: An agent debugging a failed `conport` connection runs `dopemux mcp launch conport`, which exercises a different path and may not show the bridge's refusal, such as a missing `runner:claude` token.\nFix: Add that for `conport` and `dope-memory` in this checkout, the agent should run the `.mcp.json` bridge command by hand.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-19T23:50:06Z ('Accept risks, commit, sign, push'); fixed in the follow-up claude.md to CLAUDE.md rename PR, which edits the same files and gets its own audit]"
+      },
+      {
+        "id": "F5",
+        "severity": "INFO",
+        "title": "AGENTS.md \u00a712.1 and the tracked `.mcp.json` describe different entry kinds",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: .claude/claude.md:149 - MCP Transport and Setup Rules\nEvidence:\n> In a dopemux-rendered `.mcp.json`, `conport`, `dope-memory` and `task-orchestrator` are\n> \"exec \\\"$(git rev-parse --show-toplevel)/scripts/runner/dopemux-run.sh\\\" --fail-closed -- -m dopemux.mcp.http_stdio_bridge \\\"$@\\\"\",\nProblem: The new line matches the tracked `.mcp.json`. AGENTS.md \u00a712.1 still describes all three as launcher entries for rendered files, which a reader could apply to the tracked file.\nFailure scenario: None from this change, since runtime configuration outranks documentation and the new text follows it.\nFix: No change needed in this PR; AGENTS.md \u00a712.1 could be clarified separately.\nConfidence: high\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-19T23:50:06Z; no change in this PR; AGENTS.md section 12.1 can be clarified separately]"
+      }
+    ],
+    "fixes_applied": [
+      "round 1 audit of c78afccd3 (FAIL): F1 BLOCKING Non-root and HEALTHCHECK requirement downgraded - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F2 MEDIUM New references use the wrong letter case for the root file - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F3 MEDIUM ConPort workspace_id convention removed - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F4 MEDIUM Referenced SuperClaude module names a missing tool and retired docs - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F5 MEDIUM User-level MCP setup presented as repository fact - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F6 MEDIUM \"Not run live\" caveat dropped without supporting evidence - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F7 MEDIUM Authority map attributes task state to the /dx:* commands - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F8 LOW ConPort tool list is a subset but reads as complete - fixed in e97e32566",
+      "round 1 audit of c78afccd3 (FAIL): F9 LOW Unchanged \"launcher entries\" wording no longer matches the new paragraph - fixed in e97e32566",
+      "e6ecd1068 narrowed the round-1 F3 fix (the workspace_id rule covers the listed ConPort tools; workspace_summary takes user_id) and dropped an unverified clause from the F6 caveat"
+    ],
+    "remaining_risks": [
+      "The unsupported \"obsolete\" statement about per-user MCP docs (F1).",
+      "The removed `sequential` \u2192 `pal` and `tavily` \u2192 `exa` + `gpt-researcher` mappings may still matter to anyone following the legacy SuperClaude patterns; the material does not show whether another file records them.",
+      "The removed Serena limits (10 results, 3-level depth) may or may not be recorded in `.claude/modules/cognitive-plane/serena-lsp.md`, which was not supplied.",
+      "From general knowledge rather than the material: the Dockerfile template's `curl` health check would fail on `python:3.11-slim` unless `curl` is installed. Those lines predate this change.",
+      "The #1533 commit subject reads \"draft, audit NOT_RUN\", so \"merged\" should not be read as \"audited\".",
+      "Claims the auditor could not verify from the material: `superclaude-workflows.md` was \"last changed 2026-06-07\"; no date is supplied. | That file's \"command and agent counts are unverified\"; only its first 12 lines are shown, and they contain no counts. | Whether the ConPort server behind the bridge exposes the same tools as `conport_mcp_stdio.py`, and whether it accepts the workspace root path as `workspace_id` in every worktree. | Whether the `/dx:*` command specs describe task-orchestrator transitions; only their file names are shown. | \"ADHD Engine ... never changes tasks\" as runtime behavior; AGENTS.md states it only as an authority boundary. | That the Stop, SubagentStop and SessionEnd hooks run a bounded reap, and that Stop saves no context; `core.py` and `native_hooks.py` contents are not shown. | That `dopemux save` exists and captures context. | That hook output reaches the model as `<user-prompt-submit-hook>` blocks (kept in a changed line). | That #1533 and #1547 are ancestors of the head; `git log -1` shows subjects only, though the tracked bridge configuration is consistent with a merge. | \"model-free\" for `benchmark.py` and \"AST-aware\" for dope-context. | That `dcp-readonly-facade` has no `url` or port in any catalog lines beyond the extract. | Existence of `memory-trinity-routing.md` is confirmed by the listing, but its routing content is not shown.",
+      "supervisor: the tracked instruction files are named lowercase claude.md; on case-sensitive file systems (Linux, cloud sessions) Claude Code may not load them (untested). The owner chose to fix this in a separate PR after #1552 (rename, init template, configurator.py, test resource, live references, Linux CI name check).",
+      "supervisor: auditor and implementer are both Anthropic models in Claude Code (Sonnet in a separate zero-tool print session; Opus in the implementer session). docs/ops/embedded-audit.md allows this route at L2; it is not cross-family.",
+      "supervisor: closed-book audit; repository facts reached the auditor only through the extracts listed in review_bundle/CONTEXT_FILES.txt, collected by AUDIT_PROMPT_BUILDER.py at the audited head.",
+      "supervisor: re-audit findings F1-F4 (wording) are accepted risks scheduled for the follow-up rename PR, which edits the same nine files and gets its own audit; F5 needs no change here."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "prior_audits": [
+    {
+      "head_sha": "c78afccd3d30e8ccdf2bbb11130bfb2b6f991b82",
+      "verdict": "FAIL",
+      "counts": {
+        "BLOCKING": 1,
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 6,
+        "LOW": 2,
+        "INFO": 0
+      },
+      "prompt_sha256": "02fcfc3d90feaa181a42e5c19835e379e3e0239f5254b694099f466da7ff1a62",
+      "raw_stream_sha256": "b1c813f2987a9d5fb0367bdbeb182fb87b7e8beaf3a10676701877c6c021a858",
+      "report": "proof/TP-DMX-PR1552-L2-AUDIT-001/review_bundle/ROUND1_AUDITOR_REPORT.md",
+      "resolution": "all findings fixed in e97e32566 and e6ecd1068; re-audited at e6ecd1068"
+    }
+  ],
+  "budget_exception": {
+    "rule": "AGENTS.md section 5 evidence economy: L2 = 1 implementer + one final independent auditor",
+    "auditor_calls": 2,
+    "reason": "round 1 returned FAIL at c78afccd3",
+    "approved_by": "operator",
+    "approval_text": "Fix all 9, re-audit once",
+    "approved_at": "2026-12-19 (session transcript)"
+  },
+  "auditor_run": {
+    "claude_code_version": "2.1.353",
+    "session_id": "73b6ac4e-e50a-4418-a834-9110738e6ebb",
+    "launched": "2026-12-19T23:31:27Z",
+    "stream_end": "2026-12-19T23:33:23Z",
+    "attempts": 1,
+    "verdict": "PASS_WITH_RISKS",
+    "validation_status": "validation_status: NOT_RUN. A reviewer could run `git grep -n claude_memory_route` across the whole tree, `git merge-base --is-ancestor 0be7bba78 e6ecd106803de40827214e0fcb11cacd18965502`, and a tool listing through the `conport` bridge entry.",
+    "reported_cost_usd": 0.4364789,
+    "input_tokens": 60291,
+    "output_tokens": 19785,
+    "init_model": "claude-sonnet-5-5",
+    "model_usage": [
+      "claude-sonnet-5-5"
+    ],
+    "prompt_sha256": "58b9834d57cda22e0c739c2989d35b120f333adab956c5a023af94e4c2a66306",
+    "subject_manifest_sha256": "d2197d4bd97df1cca0cd467e7d3b88a447a42eba7247d825ef9d119ff3c66492",
+    "raw_stream_sha256": "0247be1f61ff49d13deae5aac0ab29fe02a606f5c4c5b8fea1bbaf095a939a4a",
+    "sentinel_echoed_first_line": true,
+    "gates": {
+      "exit_code_0": "PASS",
+      "init_contained": "PASS",
+      "no_hook_events": "PASS",
+      "no_tool_use": "PASS",
+      "result_success": "PASS",
+      "model_usage_only_requested": "PASS",
+      "workdir_still_empty": "PASS",
+      "sentinel_present": "PASS",
+      "end_marker_last_line": "PASS",
+      "verdict_line_valid": "PASS",
+      "manifest_echo": "PASS"
+    }
+  },
+  "corroborating_audits": {
+    "codex": {
+      "role": "advisory only",
+      "result": "GitHub review bot completed on e6ecd1068: no findings"
+    },
+    "copilot": {
+      "role": "advisory only",
+      "result": "NOT_RUN (no Copilot review on this PR; none on #1547, #1542 or #1533 either)"
+    },
+    "agy": {
+      "result": "NOT_RUN: AGY 1.6.1 could not be contained on this host (2026-12-19 canaries; tools ran always-proceed)"
+    }
+  },
+  "fallback_auditor_approval": {
+    "approved_by": "operator",
+    "route_approval_text": "2",
+    "route_approved_at": "2026-12-19 (session transcript)",
+    "route_question": "AGY cannot be contained; which audit route for the Phase 0 package and PR #1552? (2 = contained Claude Code CLI with Sonnet)",
+    "approval_source": "user messages in Claude Code session 49c36d8a (local session transcript, kept off-repo)",
+    "exact_model": "claude-sonnet-5-5",
+    "recorded_auditor_model": "sonnet",
+    "why_not_agy": "agy 1.6.1 bare --print, --settings overrides and a locked saved-settings file all still ran write, shell and web tools always-proceed (canaries P1-P4); the owner's settings were restored byte for byte; no content was sent",
+    "bounded_input": "sealed prompt only (trusted task, checks and output contract, whole PR diff, full new versions of the nine files, read-only extracts at the head, host facts, trusted scanner result, nonce sentinel); no checkout, no repository access, no tools, no MCP servers",
+    "no_secret_constraints": "prompt built from git objects of the repository plus a host-facts list in ~ form; secret-pattern and email scan of added lines: 0 hits; trusted instruction-like scanner: 0 matches; every review_bundle file scanned for home paths and email addresses by PROOF_ASSEMBLER.py",
+    "acceptance_approval_text": "Accept risks, commit, sign, push",
+    "acceptance_approved_at": "2026-12-19T23:50:06Z",
+    "acceptance_question": "Re-audit PASS_WITH_RISKS (1 MEDIUM, 3 LOW, 1 INFO, all wording): accept the risks and commit, sign and push the proof; fix the wording now and re-audit; or hold?"
+  },
+  "operator_decisions": [
+    "2026-12-19: the owner asked for the CLAUDE.md updates and a PR ('yes apply updates and pr').",
+    "2026-12-19: after AGY failed containment, the owner chose the contained Claude Code CLI with Sonnet for both audits ('2').",
+    "2026-12-19: the owner chose to mark #1552 ready for review before the audit so bot reviews land first, and to put the claude.md to CLAUDE.md rename in a separate PR after #1552.",
+    "2026-12-19: after the round-1 FAIL, the owner chose 'Fix all 9, re-audit once': a second auditor call, recorded as a budget exception.",
+    "2026-12-19T23:50:06Z: the owner accepted re-audit findings F1-F5 as risks (wording fixes go to the follow-up rename PR) and approved committing the proof, signing and pushing ('Accept risks, commit, sign, push').",
+    "Signature, push of this bundle and merge: operator."
+  ],
+  "validations": [
+    {
+      "name": "git diff --check",
+      "command": "git diff --check 77e0d7275 e6ecd1068",
+      "result": "git diff --check exit=0"
+    },
+    {
+      "name": "change contract",
+      "command": "scripts/governance/validate_change_contract.py --base <base> --head <head> --format json --allowlist <the nine files>",
+      "result": "PASS; max_lane L2; model_audit_required True; model_call_budget {'auditor': 1, 'implementer': 1}; findings 0"
+    },
+    {
+      "name": "secret and email patterns on added lines",
+      "command": "grep over '+' lines of the diff (tokens, keys, private keys, emails)",
+      "result": "0 hits"
+    },
+    {
+      "name": "trusted instruction-like scanner",
+      "command": "python -m scripts.audit.pal_clink_runner --build-prompt",
+      "result": "detected=False, match_count=0"
+    }
+  ],
+  "evidence": {
+    "report": "proof/TP-DMX-PR1552-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "prompt": "proof/TP-DMX-PR1552-L2-AUDIT-001/review_bundle/AUDIT_PROMPT.txt",
+    "stream": "proof/TP-DMX-PR1552-L2-AUDIT-001/review_bundle/CLAUDE_STREAM_FILTERED.ndjson",
+    "checks": "proof/TP-DMX-PR1552-L2-AUDIT-001/review_bundle/CHECK.json",
+    "custody": "proof/TP-DMX-PR1552-L2-AUDIT-001/review_bundle/CUSTODY.md"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "verdict": "PASS_WITH_RISKS",
+  "subject_sha256": "d2274334fd158b655bbaafcf04eda0dad6b8f20c80ae73aee88a33327efbd4f8",
+  "head": "34f5abbc8174b88d9d7c43183b1fca59f3634d50",
+  "findings": [
+    {
+      "id": "B-1",
+      "severity": "LOW",
+      "file": "AGENTS.md",
+      "quote": "Use the existing supervisor-issued MacroPacket for L2/L3",
+      "problem": "Section 3 is the path-selection authority, and claude.md says it wins conflicts with general process wording. 'Existing' can be read as requiring a MacroPacket only when one was already issued. The next sentence limits a new MacroPacket to coordinating two or more genuine workstreams and says not to invent workstreams to qualify a routine task, so a new single-owner L2 change can look like it sits in neither path. The audit still holds: the same section says this is not a lane reclassification and that the highest classification and any required audit still govern; evidence-economy.md keeps L2 audit required and names the classifier (no L1 rule, default L2) as the delivery gate; PROJECT_INSTRUCTIONS.md and the Control Tower block say supervised work starts with a MacroPacket.",
+      "fix": "State that L2/L3 always starts on a supervisor-issued MacroPacket and its frozen-head audit, including single-owner work, and that two genuine workstreams apply only once a MacroPacket is issued.",
+      "blocking": false
+    },
+    {
+      "id": "B-2",
+      "severity": "LOW",
+      "file": "docs/03-reference/governance/model-routing.md",
+      "quote": "implementation and judgment always operate under approved task-packet constraints with proof captured",
+      "problem": "Anti-pattern 6 now matches section 3, but \u00a71 still says implementation always needs a packet and proof, the stage table still limits implementer_standard to scoped edits from an approved packet, and \u00a78 still says every substantive run must record the actual route plus proof fields. Those sections disagree with the routine L0/L1 no-packet compact result. They are stricter than section 3, so they do not open a bypass: the edited anti-pattern says a cheaper model never makes work routine, and anti-pattern 2 still requires one independent final frozen-head audit for L2/L3.",
+      "fix": "Scope \u00a71, the implementer_standard row, and \u00a78 to supervised work, and point routine L0/L1 at the section 3 compact result while keeping delivery-route audit requirements.",
+      "blocking": false
+    },
+    {
+      "id": "B-3",
+      "severity": "INFO",
+      "file": "out/DMX-AUTHORITY-SERIES-MASTER.md",
+      "quote": "every non-trivial repo-changing task must have a strict Task Packet, a fresh dedicated worktree",
+      "problem": "Left unchanged on purpose. The line still states the pre-change rule as a Workflow invariant, which contradicts section 3 if read as current policy. Acceptable: the file is a historical analysis snapshot, and AGENTS.md \u00a72 ranks historical, generated, and uploaded docs below repo authority. It is outside the seven doctrine files and does not weaken a gate.",
+      "fix": "Optional one-line historical banner that AGENTS.md section 3 governs path selection. Not required to keep the gates.",
+      "blocking": false
+    },
+    {
+      "id": "B-4",
+      "severity": "INFO",
+      "file": "AGENTS.md",
+      "quote": "No proof means incomplete.",
+      "problem": "This closer sits directly after the supervised proof list and is not itself scoped, while the previous paragraph says routine local work uses the section 3 compact result. governance-principles.md repeats the same closer after acknowledging the compact result. A reader can treat a valid routine result as incomplete. The compact-result rule and the supervised bundle both remain.",
+      "fix": "Change the closer to: For supervised repo-changing work, missing this proof means incomplete.",
+      "blocking": false
+    }
+  ],
+  "checks": {
+    "1": "PASS \u2014 Full operator gates (merge, mark ready, close, force-push, history rewrite, credentials or permissions, activate, publish, migrate, production, accept security residual risk) remain in AGENTS.md \u00a79, the PROJECT_INSTRUCTIONS.md workflow contract, and governance-principles.md Evidence Economy; L2/L3 independent audit remains in AGENTS.md \u00a74 item 14, \u00a75, and \u00a79.1 plus evidence-economy.md; the routine path says it is not a waiver, and evidence-economy.md says it does not waive publication, CI, signer, audit, or operator requirements.",
+    "2": "PASS \u2014 Section 3 limits the routine path to already-authorized genuine L0/L1, forbids using it for contracts, governance, authority, permissions, shared state, CI trust, or production, and keeps the highest classification and required audit in force; the new model-routing.md anti-pattern 6 and embedded-audit.md review-bundle sentences preserve delivery-route audits and say a cheaper model never makes work routine; the classifier excerpt has no L1 rule and defaults unmatched paths to L2.",
+    "3": "FAIL \u2014 Edited section-3 carve-outs agree, but model-routing.md \u00a71, the implementer_standard row, and \u00a78 still require a packet and run proof for implementation (B-2); inside the seven files, PROJECT_INSTRUCTIONS.md 'Every non-trivial change must include' is only an evidence checklist, and the scan lines for model-routing.md and embedded-audit.md are already replaced; other scan hits are claim-labeling, plan-challenge, or packet-content rules, and the only path contradiction outside the seven files is the historical out/ line in B-3.",
+    "4": "PASS \u2014 A-1 now says 'supervised work only' and points routine L0/L1 at the section 3 compact result; A-2 now says 'For supervised repo-changing work, also produce the full proof bundle' and gives routine work that compact result; A-3's model-routing and embedded-audit lines are scoped to supervised work, with 'a cheaper model never makes work routine' and 'any audit its delivery route requires still applies'; the out/ line was left unchanged and stays non-authoritative; G-1..G-3 wording is not in this packet, and the seven POST files show the routine-versus-supervised split those fixes were described as producing.",
+    "5": "PASS \u2014 ../AGENTS.md#3-default-behavior from .claude/, ../../../AGENTS.md#3-default-behavior from docs/03-reference/governance/ and from .claude/modules/shared/, ../../AGENTS.md#3-default-behavior from docs/ops/, and modules/shared/governance-principles.md#supervisor-macropacket-and-team-lead-doctrine all match existing files and the headings ## 3. Default Behavior and ## Supervisor MacroPacket and Team Lead Doctrine.",
+    "6": "PASS \u2014 Merged .claude/claude.md keeps origin/main's ConPort get_active_context and get_recent_activity_summary command lines, takes the section 3 routine-path paragraph, and the edited Markdown has no conflict markers or broken fences.",
+    "7": "PASS \u2014 No further removed gate or broken port; B-1 and B-4 are wording risks only, and the classifier excerpt confirms evidence-economy.md's claim that no rule maps to L1 and unmatched paths are L2."
+  },
+  "auditor_model": "grok-4.7"
+}

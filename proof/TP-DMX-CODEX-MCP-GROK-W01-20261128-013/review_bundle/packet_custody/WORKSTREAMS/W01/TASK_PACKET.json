@@ -1,0 +1,54 @@
+{
+  "id": "TP-DMX-CODEX-MCP-GROK-W01-20261128-013",
+  "project": "dopemux-mvp",
+  "target": "One authorized same-session Grok final continuation at frozen0daee07f0 with terminal-neutral test subprocess output; independently rerun all9checks and reconsider F2; preserve prior verdicts.",
+  "invariants": [
+    "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release.",
+    "No source changes; preserve011NEEDS_SUPERVISOR and012FAIL with consumed attempts. Exactly1new same-session invocation max16turns/900s; no retry/provider/API/credit fallback.",
+    "Use isolated original Grok runtime; unchanged read-only source/sandbox; protected login symlink only, never copy credential values.",
+    "W02 remains held until actual passing independent verdict, exact source and all required checks. Only corrected thread PRRT_kwDOPyIw9869EW1V may resolve after publication.",
+    "Return on audit FAIL/NEEDS_SUPERVISOR, source/control drift, quota/tool/route failure or unknown hosted mutation."
+  ],
+  "depends_on": [],
+  "repo_binding": {
+    "project_id": "dopemux-mvp",
+    "repo_marker": ".dopetaskroot",
+    "origin_hint": "DDD-Enterprises/dopemux-mvp",
+    "require_identity_match": true
+  },
+  "series": {
+    "id": "MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013",
+    "base_branch": "main",
+    "parent_tp_id": "MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013",
+    "final_packet": false
+  },
+  "execution": {
+    "agent": "codex",
+    "branch": "fix/codex-mcp-repair-20261127",
+    "base_branch": "main"
+  },
+  "commit": {
+    "message": "proof(audit): bind independent Grok audit to MCP restart correction",
+    "allowlist": [
+      "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/"
+    ],
+    "verify": [
+      "Exact source/head/control hashes and isolated tool/sandbox/account metadata",
+      "Bounded full MCP and memory tests; audit status and signature/prefix closure; actual hosted CI/review receipts"
+    ]
+  },
+  "pr": {
+    "title": "fix(mcp): restore authenticated Codex memory connections",
+    "body": "Latest user approved authorizes one same-session Grok continuation01a22298-692f-78f3-a9df-5c4d615b45f6 at unchanged0daee07f0e3970d835f385b42d313135b9aa27af, terminal-neutral subprocess harness, max16turns/900s. Preserve011NEEDS_SUPERVISOR and012FAIL and spent attempts. Auditor independently reconsiders F2 against ANSI proof and reruns all9checks. Only passing audit allows preapproved signed proof/source nonforce publication and corrected-thread resolution. No source edits, fallback, merge or final-head security release.",
+    "base": "main"
+  },
+  "steps": [
+    {
+      "id": "W01-S1",
+      "task": "One authorized same-session Grok final continuation at frozen0daee07f0 with terminal-neutral test subprocess output; independently rerun all9checks and reconsider F2; preserve prior verdicts.",
+      "validation": [
+        "Own packet/binding/TO admission, actual independent verdict and exact subject, no fallback, required validations and canonical hosted gate."
+      ]
+    }
+  ]
+}

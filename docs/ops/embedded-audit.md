@@ -319,7 +319,7 @@ The proof object must conform to `schemas/proof/embedded_audit.schema.json` and 
 
 ## Review Bundle
 
-Every non-trivial implementer run must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete.
+Every supervised implementer run (see [AGENTS.md section 3](../../AGENTS.md#3-default-behavior)) must create `proof/<PACKET_ID>/review_bundle/` as the single upload/review unit. If it is not present, proof is incomplete. Authorized routine L0/L1 work has no packet and returns the section 3 compact result; any audit its delivery route requires still applies.
 
 Loose `/tmp` artifacts must be copied into the review bundle or explicitly listed as excluded with a reason. The review bundle must not include secrets, tokens, credentials, private keys, raw auth headers, or local machine-sensitive files.
 

@@ -23,7 +23,14 @@
 # ADR-MCPINT-001 metadata (rendered by MCPINT-FND-CODEGEN-005; data-only here):
 #   agents:      per-agent exposure matrix, or the string "none" for infra/PM-sync
 #                entries with no agent matrix row. ADR-MCPINT-002 constrains when
-#                the generator may honor a row (codex full-sequenced gate).
+#                the generator may honor a row. For codex, `full` rows are released
+#                to the gated in-repo .codex/config.toml write (conport and
+#                dope-memory, through the authenticating stdio route);
+#                `full-sequenced` rows appear in the preview only. Wave 2B adds the
+#                `grok` and `commandcode` keys (`full` for conport and dope-memory,
+#                `none` for every other server) and makes copilot's conport and
+#                dope-memory rows `full`; there is no `agy` key and opencode's rows
+#                are unchanged.
 #   tools:       pointer into the committed mcp_tool_surfaces.json snapshot
 #                (snapshot_key + schema_version). Tool names live ONLY there.
 #   admin_tools: operator-only tools excluded from workflow docs and non-Claude
@@ -49,6 +56,13 @@ defaults:
     - conport
     - dope-memory
     - task-orchestrator
+
+# How Claude Code reaches the memory servers (conport, dope-memory) in the generated
+# .mcp.json. `direct` renders the `dopemux mcp launch` entries; `bridge` renders the
+# authenticating stdio bridge with no principal (the bridge reads the CLAUDECODE
+# marker), and only where the checkout has scripts/runner/dopemux-run.sh. Read from
+# this file only, never from keychain or server state.
+claude_memory_route: bridge
 
 # Profile-selected tool plane (ADR-DMX-MCPPROF-001). No implicit `all` profile.
 # Profiles are exposure projections; they do not change service authority.
@@ -170,11 +184,9 @@ servers:
   # ---------- Singletons (live in ~/.claude.json) ----------
 
   pal:
-    # Transport truth (P0 claim 11, ADR-MCPINT-001 §4): the pal-http wrapper is a
-    # health/lifecycle shim only — /mcp, /sse, /messages all 404. pal-stdio
-    # (docker exec) is the sole PAL MCP surface. This entry is quarantined from
-    # generated configs until PAL-HTTP-RETROFIT is decided (wire-or-retire).
-    # The url below is the health endpoint, kept for doctor/health probing.
+    # Legacy pal-http wrapper image. pal-stdio now owns :3003 as streamable HTTP.
+    # This entry stays quarantined (agents: none). Default compose uses profile
+    # `legacy-pal` so it does not bind 3003.
     scope: singleton
     transport: http
     plane: reasoning
@@ -189,7 +201,7 @@ servers:
     tools:
       snapshot_key: pal
       schema_version: 1
-    description: "PAL http wrapper — health/lifecycle shim only (no MCP endpoint; P0 claim 11). Use pal-stdio for PAL tools. Retrofit decision: PAL-HTTP-RETROFIT."
+    description: "Legacy PAL HTTP wrapper (profile legacy-pal). Use pal-stdio on :3003 for PAL tools."
 
   serena:
     scope: singleton
@@ -208,6 +220,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: serena
@@ -231,6 +245,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: dope-context
@@ -256,15 +272,14 @@ servers:
 
   gpt-researcher:
     scope: singleton
-    transport: stdio
+    transport: http
     plane: research
     authority_role: deep-research
     lifecycle: active
-    management_model: docker-exec
+    management_model: compose-service
     identity_scope: external-provider
     follow_on_decision: none
-    command: docker
-    args: ["exec", "-i", "dopemux-mcp-gptr-mcp", "python", "/app/server.py"]
+    url: "http://localhost:3009/mcp"
     docker_compose_service: gptr-mcp
     reserved_port: 3009  # gptr-mcp container binds ${GPT_RESEARCHER_PORT:-3009}
     requires_env: ["OPENAI_API_KEY"]
@@ -275,32 +290,26 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: gpt-researcher
       schema_version: 1
-    aux_surfaces:
-      # Transport truth (P0 claim 12, GPTR-TRANSPORT-TRUTH): the container also
-      # serves an SSE-style /messages endpoint on :3009. It is NOT the
-      # contractual agent transport — stdio docker-exec above is.
-      - url: "http://localhost:3009/messages"
-        protocol: sse
-        contractual: false
-        note: "Runtime-observed SSE-style endpoint (400 on wrong content-type, not 404); non-contractual per ADR-MCPINT-001 §4."
-    description: "Deep multi-source research (PR #575: gpt-researcher==0.14.8 pinned)"
+    description: "Deep multi-source research — streamable HTTP, one process"
 
   pal-stdio:
     scope: singleton
-    transport: stdio
+    transport: http
     plane: reasoning
     authority_role: reasoning-infrastructure
     lifecycle: operator-managed
-    management_model: docker-exec
+    management_model: compose-service
     identity_scope: singleton
     follow_on_decision: none
-    command: docker
-    args: ["exec", "-i", "mcp-pal-stdio", "/app/.venv/bin/python", "server.py"]
+    url: "http://localhost:3003/mcp"
     docker_compose_service: pal-stdio
+    reserved_port: 3003
     requires_env: ["OPENAI_API_KEY", "GEMINI_API_KEY", "CHEAPERINFERENCE_API_KEY"]
     agents:
       claude: full
@@ -308,11 +317,13 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: pal-stdio
       schema_version: 1
-    description: "PAL via Docker MCP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface (P0 claim 11)"
+    description: "PAL streamable HTTP (thinkdeep, planner, consensus, debug, codereview, precommit) — the sole PAL MCP surface"
 
   MCP_DOCKER:
     scope: singleton
@@ -331,6 +342,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     tools:
       snapshot_key: MCP_DOCKER
@@ -354,8 +367,9 @@ servers:
     description: "Leantime PM-sync bridge (http-sse; GET /sse + POST /messages/; SVC-LEANTIME-BRIDGE). Not an agent surface."
 
   dcp-readonly-facade:
-    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade,
-    # 12 tools — 3 deferred pending the REST→JSON-RPC bridge, DCP-FACADE-DCTX-BRIDGE).
+    # Universal read plane (ADR-MCPINT-002). Built (services/dcp-readonly-facade).
+    # The server registers 6 tools (src/mcp/server.py); its intended consumer is ChatGPT
+    # (ADR-DCP-MCP-RO-0009). It is not wired into any CLI runner's config.
     # planned-active: compose deploy + loopback-bound port land in MCPINT-IMP-FACADE-001;
     # url is added by that packet once a real listener exists.
     scope: singleton
@@ -372,8 +386,10 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
-    description: "DCP read-only facade — cross-plane READ projection for non-attributed agents (12 tools, 3 deferred; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
+    description: "DCP read-only facade — read projection of local repo state and proof bundles (6 registered tools; consumer ChatGPT; not wired to CLI runners; registry_v2 + route_manifest enforcement per ADR-DCP-MCP-RO-0009). Deployed by MCPINT-IMP-FACADE-001."
 
   # ---------- Host-level externals (managed: false — documented, not managed) ----------
 
@@ -393,6 +409,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     description: "Host-level MCP connector registry (list/search/suggest connectors). Not managed by this repo (PERIPH-MCP-REGISTRY)."
 
@@ -412,6 +430,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     description: "Host-level scheduled-tasks surface; designated scheduler for notifier daily-report + copilot-ingester follow-ups (PERIPH-SCHEDULED-TASKS, tool-placement-map §3)."
 
@@ -431,6 +451,8 @@ servers:
       opencode: none
       gemini: none
       copilot: none
+      grok: none
+      commandcode: none
       chatgpt: none
     tools:
       snapshot_key: context7
@@ -536,6 +558,8 @@ servers:
   conport:
     scope: per-worktree
     transport: sse
+    # Clients get a stdio `dopemux mcp launch` entry; `transport`/`url_template` describe the sidecar.
+    client: launcher
     plane: memory
     authority_role: structured-context-authority
     lifecycle: active
@@ -555,14 +579,16 @@ servers:
       - var: CONPORT_INFO_PORT
         base: 4004
     docker_compose_service: conport
-    requires_env: ["DOPEMUX_WORKSPACE_ID"]
+    requires_env: []
     optional_env: ["GEMINI_API_KEY", "VOYAGEAI_API_KEY", "OPENAI_API_KEY"]
     agents:
       claude: full
-      codex: full-sequenced
+      codex: full
       opencode: read-plane
       gemini: read-plane
-      copilot: read-plane
+      copilot: full
+      grok: full
+      commandcode: full
       chatgpt: facade
     tools:
       snapshot_key: conport
@@ -578,6 +604,8 @@ servers:
   dope-memory:
     scope: per-worktree
     transport: http
+    # Clients get a stdio `dopemux mcp launch` entry; `transport`/`url_template` describe the sidecar.
+    client: launcher
     plane: memory
     authority_role: chronicle-authority
     lifecycle: active
@@ -588,13 +616,15 @@ servers:
     port_var: DOPE_MEMORY_PORT
     default_port_base: 3020
     docker_compose_service: dope-memory
-    requires_env: ["DOPE_MEMORY_WORKSPACE_ID", "DOPE_MEMORY_INSTANCE_ID"]
+    requires_env: []
     agents:
       claude: full
-      codex: full-sequenced
+      codex: full
       opencode: read-plane
       gemini: read-plane
-      copilot: read-plane
+      copilot: full
+      grok: full
+      commandcode: full
       chatgpt: facade
     tools:
       snapshot_key: dope-memory
@@ -607,6 +637,8 @@ servers:
     scope: per-worktree
     state_scope: single_active_project
     transport: http
+    # Clients get a stdio `dopemux mcp launch` entry; `transport`/`url_template` describe the sidecar.
+    client: launcher
     plane: workflow
     authority_role: workflow-authority
     lifecycle: active
@@ -619,7 +651,7 @@ servers:
     port_var: TASK_ORCHESTRATOR_HTTP_PORT
     default_port_base: 7890
     doctor_args: ["--print-resolution"]
-    requires_env: ["TASK_ORCHESTRATOR_PROJECT_ROOT"]
+    requires_env: []
     env_template:
       DOPEMUX_WORKSPACE_ROOT: "${DOPEMUX_WORKSPACE_ROOT:-}"
       DOPEMUX_PROJECT_ROOT: "${DOPEMUX_PROJECT_ROOT:-}"
@@ -631,6 +663,8 @@ servers:
       opencode: read-plane
       gemini: read-plane
       copilot: read-plane
+      grok: none
+      commandcode: none
       chatgpt: facade
     tools:
       snapshot_key: task-orchestrator

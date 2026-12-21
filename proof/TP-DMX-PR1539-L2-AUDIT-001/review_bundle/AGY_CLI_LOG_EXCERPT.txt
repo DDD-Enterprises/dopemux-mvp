@@ -1,0 +1,8 @@
+Excerpt of custody cli-20261209_234548.log (sha256 1e9f12395991c52d357df1cce4ce9bec148153ab42cf3080d488eafa4e36fb30): model-identity lines only.
+The full log is not committed because it names the signed-in Google account.
+
+line 1: I1209 23:45:48.753725       1 resolver.go:85] Model ID gemini-4-neon-high not in local config, defaulting to CCPA
+line 2: I1209 23:45:48.753764       1 resolver.go:111] Model resolved via default
+line 58: I1209 23:45:48.807316       1 printmode.go:209] Print mode: starting (promptLength=9885, model="gemini-4-neon-high", conversationID="")
+line 87: I1209 23:45:49.390673       1 model_resolver.go:107] Resolving model gemini-4-neon-high
+line 88: I1209 23:45:49.390746       1 model_config_manager.go:379] Propagating selected model override to backend: label="Gemini 4 Neon (High)"

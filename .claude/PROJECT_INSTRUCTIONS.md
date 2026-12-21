@@ -120,9 +120,10 @@ safety-guidance packet.
 ────────────────────────────────────────────────────────────
 🔁 Workflow Contract (Supervisor MacroPacket)
 ════════════════════════════════════════════════════════════
-Every non-trivial design, implementation, investigation, repair, qualification,
-finality, or repo-changing execution request starts with one Supervisor MacroPacket.
-Mandatory operating hierarchy:
+Supervised work, as defined in [AGENTS.md section 3](../AGENTS.md#3-default-behavior),
+starts with one Supervisor MacroPacket. Authorized routine L0/L1 work follows the
+routine path there and needs no new MacroPacket, child, or binding.
+Operating hierarchy for supervised work:
 
 ```text
 OPERATOR
@@ -219,7 +220,9 @@ Unless a Task Packet specifies otherwise, use:
 Findings (evidence-based)
 Risks
 Decision
-Supervisor MacroPacket with scoped child Task Packets
+Supervisor MacroPacket with scoped child Task Packets (supervised work only;
+authorized routine L0/L1 work returns the compact result in
+[AGENTS.md section 3](../AGENTS.md#3-default-behavior) instead)
 Stop Conditions
 ────────────────────────────────────────────────────────────
 🧨 Final Rule

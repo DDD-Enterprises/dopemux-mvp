@@ -1,0 +1,1717 @@
+{
+ "source": "command-code dist/cli.mjs: slugify(projectPath) || \"root\" (Amendment 13)",
+ "command_code": "1.95.0",
+ "slugify": "2.2.1",
+ "transliterate": "1.6.0",
+ "generator": "import slugify from '@sindresorhus/slugify';\nimport {readFileSync} from 'node:fs';\nconst root = process.argv[2];\nconst ver = p => JSON.parse(readFileSync(`${root}/node_modules/${p}/package.json`, 'utf8')).version;\nconst fixed = [\n  '/Users/dev/code/dopemux-mvp/.worktrees/runner-memory-2b-r2', '/private/var/T/w0b-X_1',\n  '/Users/dev/myProject', '/x/ABCDef', '/x/APIs', '/x/HTML5Parser', '/x/v2API', '/x/fooBARBaz',\n  '/x/a&b', '/x/a^b', '/x/a`b', \"/x/don't stop\", \"/x/it's\", \"/x/a'b\", '/a/.b', '/a//b', '/x/a_-_b',\n  '/x/trailing-', '/-lead', '/', '', '&', '^', '/x/a b\\tc', \"/x/rock'n'roll\", '/x/ABC123def', '/x/abc123DEF',\n];\nlet s = 20261208;\nconst rnd = n => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; };\nconst alphabet = \"abcXYZ019/._-&^`' \\\\AbCdEfGHIjk\";\nconst random = Array.from({length: 400}, () => Array.from({length: 1 + rnd(24)}, () => alphabet[rnd(alphabet.length)]).join(''));\nconst cases = [...fixed, ...random].map(input => ({input, slug: slugify(input) || 'root'}));\nconsole.log(JSON.stringify({\n  source: 'command-code dist/cli.mjs: slugify(projectPath) || \"root\" (Amendment 13)',\n  command_code: ver('..'), slugify: ver('@sindresorhus/slugify'), transliterate: ver('@sindresorhus/transliterate'),\n  generator: readFileSync(process.argv[1], 'utf8'), cases}, null, 1));\n",
+ "cases": [
+  {
+   "input": "/Users/dev/code/dopemux-mvp/.worktrees/runner-memory-2b-r2",
+   "slug": "users-dev-code-dopemux-mvp-worktrees-runner-memory-2b-r2"
+  },
+  {
+   "input": "/private/var/T/w0b-X_1",
+   "slug": "private-var-t-w0b-x-1"
+  },
+  {
+   "input": "/Users/dev/myProject",
+   "slug": "users-dev-my-project"
+  },
+  {
+   "input": "/x/ABCDef",
+   "slug": "x-abc-def"
+  },
+  {
+   "input": "/x/APIs",
+   "slug": "x-apis"
+  },
+  {
+   "input": "/x/HTML5Parser",
+   "slug": "x-html-5-parser"
+  },
+  {
+   "input": "/x/v2API",
+   "slug": "x-v2-api"
+  },
+  {
+   "input": "/x/fooBARBaz",
+   "slug": "x-foo-bar-baz"
+  },
+  {
+   "input": "/x/a&b",
+   "slug": "x-a-and-b"
+  },
+  {
+   "input": "/x/a^b",
+   "slug": "x-ab"
+  },
+  {
+   "input": "/x/a`b",
+   "slug": "x-ab"
+  },
+  {
+   "input": "/x/don't stop",
+   "slug": "x-dont-stop"
+  },
+  {
+   "input": "/x/it's",
+   "slug": "x-its"
+  },
+  {
+   "input": "/x/a'b",
+   "slug": "x-a-b"
+  },
+  {
+   "input": "/a/.b",
+   "slug": "a-b"
+  },
+  {
+   "input": "/a//b",
+   "slug": "a-b"
+  },
+  {
+   "input": "/x/a_-_b",
+   "slug": "x-a-b"
+  },
+  {
+   "input": "/x/trailing-",
+   "slug": "x-trailing"
+  },
+  {
+   "input": "/-lead",
+   "slug": "lead"
+  },
+  {
+   "input": "/",
+   "slug": "root"
+  },
+  {
+   "input": "",
+   "slug": "root"
+  },
+  {
+   "input": "&",
+   "slug": "and"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "/x/a b\tc",
+   "slug": "x-a-b-c"
+  },
+  {
+   "input": "/x/rock'n'roll",
+   "slug": "x-rock-n-roll"
+  },
+  {
+   "input": "/x/ABC123def",
+   "slug": "x-abc-123def"
+  },
+  {
+   "input": "/x/abc123DEF",
+   "slug": "x-abc123-def"
+  },
+  {
+   "input": "c\\j^9cd0H",
+   "slug": "c-j9cd0-h"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "'9j\\dHcd\\",
+   "slug": "9j-d-hcd"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "f^Y.\\H9b^",
+   "slug": "f-y-h9b"
+  },
+  {
+   "input": "j90bd^ac-jY'--9.Y",
+   "slug": "j90bdac-j-y-9-y"
+  },
+  {
+   "input": "HbacHajff",
+   "slug": "hbac-hajff"
+  },
+  {
+   "input": "H.^-'^^9\\",
+   "slug": "h-9"
+  },
+  {
+   "input": "Yf9Yc0Hb9a\\fc0bac",
+   "slug": "yf9-yc0-hb9a-fc0bac"
+  },
+  {
+   "input": "9\\b-.-0ccf-jc0-^^",
+   "slug": "9-b-0ccf-jc0"
+  },
+  {
+   "input": "\\-cYd0Y0.'\\0YYf'f",
+   "slug": "c-yd0-y0-0-y-yf-f"
+  },
+  {
+   "input": "c.99\\ab0c\\^fa.b.'",
+   "slug": "c-99-ab0c-fa-b"
+  },
+  {
+   "input": "dd9.bbYf'b\\j^a.Hb",
+   "slug": "dd9-bb-yf-b-ja-hb"
+  },
+  {
+   "input": "dfY^.H0\\0H..Yf.ff",
+   "slug": "df-y-h0-0-h-yf-ff"
+  },
+  {
+   "input": "HH.-.9j.jbbb-99--",
+   "slug": "hh-9j-jbbb-99"
+  },
+  {
+   "input": "f'0^H0-\\ffY0H0ca'",
+   "slug": "f-0-h0-ff-y0-h0ca"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "0d90bY'dfjcb0b^Hf",
+   "slug": "0d90b-y-dfjcb0b-hf"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "'\\0b-\\b9j",
+   "slug": "0b-b9j"
+  },
+  {
+   "input": "ab.c-bf9b",
+   "slug": "ab-c-bf9b"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "9\\aajj.j\\",
+   "slug": "9-aajj-j"
+  },
+  {
+   "input": ".199-.cHY",
+   "slug": "199-c-hy"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "0a^'c'jf-",
+   "slug": "0a-c-jf"
+  },
+  {
+   "input": "fHjYcd^9Y",
+   "slug": "f-hj-ycd9-y"
+  },
+  {
+   "input": "fYa\\Y9j0H",
+   "slug": "f-ya-y9j0-h"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "0^jY.j9jY0^adHH0\\",
+   "slug": "0j-y-j9j-y0ad-hh-0"
+  },
+  {
+   "input": "j-^.cf.ac",
+   "slug": "j-cf-ac"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "H-''\\Yj'0j0^dHcYY",
+   "slug": "h-yj-0j0d-hc-yy"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "dc\\j\\9-c9HaYc0\\dH",
+   "slug": "dc-j-9-c9-ha-yc0-d-h"
+  },
+  {
+   "input": ".^df'-aj'",
+   "slug": "df-aj"
+  },
+  {
+   "input": "'^\\-da9jf",
+   "slug": "da9jf"
+  },
+  {
+   "input": "0f9-d9\\09Hb\\a.0H0",
+   "slug": "0f9-d9-09-hb-a-0-h0"
+  },
+  {
+   "input": "c\\Y'\\c00-",
+   "slug": "c-y-c00"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "caa9df\\aa",
+   "slug": "caa9df-aa"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "af0f9aHj-",
+   "slug": "af0f9a-hj"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "-cdj.Hac_",
+   "slug": "cdj-hac"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "f0fcjc0^-0Y9a.f'-",
+   "slug": "f0fcjc0-0-y9a-f"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "dH\\''^jb'YbajHa9Y",
+   "slug": "d-h-jb-ybaj-ha9-y"
+  },
+  {
+   "input": "fa-YbH0Yb",
+   "slug": "fa-yb-h0-yb"
+  },
+  {
+   "input": "c",
+   "slug": "c"
+  },
+  {
+   "input": "b^-b0jY9'",
+   "slug": "b-b0j-y9"
+  },
+  {
+   "input": "b0'd'YH^9Yd^.-b0'",
+   "slug": "b0-d-yh-9-yd-b0"
+  },
+  {
+   "input": "'0jfd-f^a\\dYcY'c0",
+   "slug": "0jfd-fa-d-yc-y-c0"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "\\cd^fja0^cYaH-b0d",
+   "slug": "cdfja0c-ya-h-b0d"
+  },
+  {
+   "input": "f^Yj\\\\cc^--'\\0'\\f",
+   "slug": "f-yj-cc-0-f"
+  },
+  {
+   "input": "d9H.a.\\Hjj^d^9cb.",
+   "slug": "d9-h-a-hjjd9cb"
+  },
+  {
+   "input": "a\\f.jHYYc",
+   "slug": "a-f-j-hy-yc"
+  },
+  {
+   "input": "'^bY-j'd.--H'b-\\9",
+   "slug": "b-y-j-d-h-b-9"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "Yjd.d\\^c.db-Y'^bb",
+   "slug": "yjd-d-c-db-y-bb"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "j\\HYH..jdHf0^d^\\j",
+   "slug": "j-hyh-jd-hf0d-j"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "f\\aHca.ca",
+   "slug": "f-a-hca-ca"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "9^^'H'.\\dH..Hb^d'",
+   "slug": "9-h-d-h-hbd"
+  },
+  {
+   "input": "H9^cY--j'aj0.dYc'",
+   "slug": "h9c-y-j-aj0-d-yc"
+  },
+  {
+   "input": "b-0a^d9ba",
+   "slug": "b-0ad9ba"
+  },
+  {
+   "input": "babf\\Hdf^^^f'c^HY",
+   "slug": "babf-hdff-c-hy"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "^c''Y'f'd",
+   "slug": "c-y-f-d"
+  },
+  {
+   "input": "0bcd.Hcb\\",
+   "slug": "0bcd-hcb"
+  },
+  {
+   "input": "b'.9jfH\\j0'0Yaj^a",
+   "slug": "b-9jf-h-j0-0-yaja"
+  },
+  {
+   "input": "jbH'9.Hca",
+   "slug": "jb-h-9-hca"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "c9d'bj0j.-\\-0j9f\\",
+   "slug": "c9d-bj0j-0j9f"
+  },
+  {
+   "input": ".^jcd0\\-0",
+   "slug": "jcd0-0"
+  },
+  {
+   "input": "Hc0IbYH9-.\\09Ya\\c",
+   "slug": "hc0-ib-yh-9-09-ya-c"
+  },
+  {
+   "input": "bb00-cf-\\jY\\aj.aj",
+   "slug": "bb00-cf-j-y-aj-aj"
+  },
+  {
+   "input": ".'a9dc'aH",
+   "slug": "a9dc-a-h"
+  },
+  {
+   "input": "'0dYH0H\\0\\ff.0Hj.",
+   "slug": "0d-yh-0-h-0-ff-0-hj"
+  },
+  {
+   "input": "Hc0..ad0900^dHYH9",
+   "slug": "hc0-ad0900d-hyh-9"
+  },
+  {
+   "input": "jYaaaaj00j'd.H\\\\'",
+   "slug": "j-yaaaaj00j-d-h"
+  },
+  {
+   "input": "jaYd-Y0\\0",
+   "slug": "ja-yd-y0-0"
+  },
+  {
+   "input": "bYjd^\\^Yabfaa.Yf'\\",
+   "slug": "b-yjd-yabfaa-yf"
+  },
+  {
+   "input": "'da\\-daa-",
+   "slug": "da-daa"
+  },
+  {
+   "input": "Yb0Yf'ajd",
+   "slug": "yb0-yf-ajd"
+  },
+  {
+   "input": "H-YdHc\\''",
+   "slug": "h-yd-hc"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "09f90H.Yj",
+   "slug": "09f90-h-yj"
+  },
+  {
+   "input": "cf.ccb.9b-9Y'acb\\",
+   "slug": "cf-ccb-9b-9-y-acb"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "b'\\d^\\-X\\",
+   "slug": "b-d-x"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "jaj-Yc^d^",
+   "slug": "jaj-ycd"
+  },
+  {
+   "input": "^\\9d''Yj^^",
+   "slug": "9d-yj"
+  },
+  {
+   "input": ".'-.fa-jHc-'\\fcad",
+   "slug": "fa-j-hc-fcad"
+  },
+  {
+   "input": ".a09\\9Ya9^b\\.0d\\9",
+   "slug": "a09-9-ya9b-0d-9"
+  },
+  {
+   "input": "jdb\\-'9ajacf^.j09",
+   "slug": "jdb-9ajacf-j09"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "cbc^c'9f\\'",
+   "slug": "cbcc-9f"
+  },
+  {
+   "input": "j0'--.fbaj^fY\\-a'",
+   "slug": "j0-fbajf-y-a"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "\\dH99d^b^\\.9'j'aj",
+   "slug": "d-h99db-9-j-aj"
+  },
+  {
+   "input": "0\\HYX-YH^",
+   "slug": "0-hyx-yh"
+  },
+  {
+   "input": "\\fjjH-0\\.",
+   "slug": "fjj-h-0"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "c",
+   "slug": "c"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": ".YHc\\^9Hc",
+   "slug": "y-hc-9-hc"
+  },
+  {
+   "input": "^\\'^^\\dc^dYcbjjjH",
+   "slug": "dcd-ycbjjj-h"
+  },
+  {
+   "input": "cfj'-faH\\Yd0..^'-",
+   "slug": "cfj-fa-h-yd0"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "'b'ja^0c\\\\c-'0-a-",
+   "slug": "b-ja0c-c-0-a"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": ".90Y9-'Yd.jY\\\\^0f",
+   "slug": "90-y9-yd-j-y-0f"
+  },
+  {
+   "input": ".Ha'0Yaj-c^.-cj99",
+   "slug": "ha-0-yaj-c-cj99"
+  },
+  {
+   "input": "0^HaH-bj'",
+   "slug": "0-ha-h-bj"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "c0HjH^'.b",
+   "slug": "c0-hj-h-b"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "^'Y-ac0YY",
+   "slug": "y-ac0-yy"
+  },
+  {
+   "input": "9'a0\\dcHc",
+   "slug": "9-a0-dc-hc"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "-dHaaj09j",
+   "slug": "d-haaj09j"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "9c\\f99^-9",
+   "slug": "9c-f99-9"
+  },
+  {
+   "input": "b0Ha00.bYHd.a.jYf",
+   "slug": "b0-ha00-b-y-hd-a-j-yf"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "^b.09f\\00j'Y9HHc'",
+   "slug": "b-09f-00j-y9-h-hc"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": ".9^-HfH'Y",
+   "slug": "9-hf-h-y"
+  },
+  {
+   "input": "\\a^^b0YY.",
+   "slug": "ab0-yy"
+  },
+  {
+   "input": "-fHaH0\\9j",
+   "slug": "f-ha-h0-9j"
+  },
+  {
+   "input": ".-\\'ba\\Yb^c\\bfjjf",
+   "slug": "ba-ybc-bfjjf"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "Yd9jb.9.9bY-j0c'f",
+   "slug": "yd9jb-9-9b-y-j0c-f"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "9f\\9j^cdH",
+   "slug": "9f-9jcd-h"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "\\^0Yc\\--^",
+   "slug": "0-yc"
+  },
+  {
+   "input": "\\b0dfcca.",
+   "slug": "b0dfcca"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "bb0^f09fbcYYdb0d'",
+   "slug": "bb0f09fbc-y-ydb0d"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "Afab99j^-",
+   "slug": "afab99j"
+  },
+  {
+   "input": "0\\cHa^0fY",
+   "slug": "0-c-ha0f-y"
+  },
+  {
+   "input": "ca.\\-jfd0fdcjfaj\\",
+   "slug": "ca-jfd0fdcjfaj"
+  },
+  {
+   "input": "bd^jj^aY^Yj\\Yad0f",
+   "slug": "bdjja-y-yj-yad0f"
+  },
+  {
+   "input": "aad'''cj\\j^a9djY0",
+   "slug": "aad-cj-ja9dj-y0"
+  },
+  {
+   "input": "YHY^cdYHHfYj-H^^.",
+   "slug": "yh-ycd-yh-hf-yj-h"
+  },
+  {
+   "input": "'0Y^'-YY\\999f^aY\\",
+   "slug": "0-y-yy-999fa-y"
+  },
+  {
+   "input": "cf\\\\Yb\\a'",
+   "slug": "cf-yb-a"
+  },
+  {
+   "input": "fd9aH\\\\j^",
+   "slug": "fd9a-h-j"
+  },
+  {
+   "input": "cc99dbdH^",
+   "slug": "cc99dbd-h"
+  },
+  {
+   "input": "bH.\\c'9a.",
+   "slug": "b-h-c-9a"
+  },
+  {
+   "input": "0..\\^9.'9fbdba9Ab",
+   "slug": "0-9-9fbdba9-ab"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "jj^-b'acj\\\\0c90'b",
+   "slug": "jj-b-acj-0c90-b"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "X\\bc\\d0b\\a^9d\\afb",
+   "slug": "x-bc-d0b-a9d-afb"
+  },
+  {
+   "input": "dacfd'fbb",
+   "slug": "dacfd-fbb"
+  },
+  {
+   "input": "\\Yc\\f0\\fj.jY.jcbd",
+   "slug": "yc-f0-fj-j-y-jcbd"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "-Y^a^Y.\\-",
+   "slug": "ya-y"
+  },
+  {
+   "input": "cd-^acc^H",
+   "slug": "cd-acc-h"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "''^^c\\-YHY\\0Yad-0",
+   "slug": "c-yhy-0-yad-0"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "d^ca.j\\ad-aHjac'Y",
+   "slug": "dca-j-ad-a-hjac-y"
+  },
+  {
+   "input": "Y^9fdHj9H9fjcd9a^",
+   "slug": "y9fd-hj9-h9fjcd9a"
+  },
+  {
+   "input": "cHf0.d0bdYbYd9000",
+   "slug": "c-hf0-d0bd-yb-yd9000"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "9^bf'jc0'9b-9H9cc",
+   "slug": "9bf-jc0-9b-9-h9cc"
+  },
+  {
+   "input": "^Y'Yd0--f\\f^0^c\\H",
+   "slug": "y-yd0-f-f0c-h"
+  },
+  {
+   "input": "HY-Y^-\\f0H0'jbdaa",
+   "slug": "hy-y-f0-h0-jbdaa"
+  },
+  {
+   "input": "bY\\YHd0bb",
+   "slug": "b-y-y-hd0bb"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "H-b^'-bca",
+   "slug": "h-b-bca"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "^99..9fd-",
+   "slug": "99-9fd"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "'^ca'f.0.",
+   "slug": "ca-f-0"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "-djj-dc9H",
+   "slug": "djj-dc9-h"
+  },
+  {
+   "input": "db0c\\9bd9",
+   "slug": "db0c-9bd9"
+  },
+  {
+   "input": "jHc'Hj'cd9ad'.a9f",
+   "slug": "j-hc-hj-cd9ad-a9f"
+  },
+  {
+   "input": "HfH9HHcca",
+   "slug": "hf-h9-h-hcca"
+  },
+  {
+   "input": "cf9Hac.9a",
+   "slug": "cf9-hac-9a"
+  },
+  {
+   "input": "\\jbf00f\\Y^b\\^'\\\\^",
+   "slug": "jbf00f-yb"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "\\9j0HYY-c",
+   "slug": "9j0-hyy-c"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "a\\bb^ca\\.",
+   "slug": "a-bbca"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "jYbdf9.0Y^Yf9009b",
+   "slug": "j-ybdf9-0-y-yf9009b"
+  },
+  {
+   "input": ".ab.f.fj'",
+   "slug": "ab-f-fj"
+  },
+  {
+   "input": "0-'^H\\\\\\c",
+   "slug": "0-h-c"
+  },
+  {
+   "input": "H.-00c^Hc",
+   "slug": "h-00c-hc"
+  },
+  {
+   "input": "bada'Y0^c",
+   "slug": "bada-y0c"
+  },
+  {
+   "input": "b-'0-'f'\\",
+   "slug": "b-0-f"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "YbY\\^bd0'j\\ja9d'-",
+   "slug": "yb-y-bd0-j-ja9d"
+  },
+  {
+   "input": "Y9-a9aHj\\",
+   "slug": "y9-a9a-hj"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "b0a'.'Yaa",
+   "slug": "b0a-yaa"
+  },
+  {
+   "input": "-9f^Y9^bc..c.H.ab",
+   "slug": "9f-y9bc-c-h-ab"
+  },
+  {
+   "input": "cjc00cY^a9",
+   "slug": "cjc00c-ya9"
+  },
+  {
+   "input": "dc'cf\\HH0'Yj^afY0",
+   "slug": "dc-cf-hh-0-yjaf-y0"
+  },
+  {
+   "input": "H^\\Hfdcb\\",
+   "slug": "h-hfdcb"
+  },
+  {
+   "input": "c",
+   "slug": "c"
+  },
+  {
+   "input": "\\9bj'-ac0",
+   "slug": "9bj-ac0"
+  },
+  {
+   "input": "-.Y0dcYd.",
+   "slug": "y0dc-yd"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "09f^'fb--",
+   "slug": "09f-fb"
+  },
+  {
+   "input": "YH&a^'c.d",
+   "slug": "yh-and-a-c-d"
+  },
+  {
+   "input": "c",
+   "slug": "c"
+  },
+  {
+   "input": ".bddf9jf-",
+   "slug": "bddf9jf"
+  },
+  {
+   "input": "Y^'\\fcHdc",
+   "slug": "y-fc-hdc"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "^^j\\H''jc",
+   "slug": "j-h-jc"
+  },
+  {
+   "input": "'aaac0djd",
+   "slug": "aaac0djd"
+  },
+  {
+   "input": "9jj.fd^^\\",
+   "slug": "9jj-fd"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "9cjY0'^Hfd\\90\\d0.",
+   "slug": "9cj-y0-hfd-90-d0"
+  },
+  {
+   "input": "jHba0b^-Y",
+   "slug": "j-hba0b-y"
+  },
+  {
+   "input": "dda.d9cdH9af-djY-",
+   "slug": "dda-d9cd-h9af-dj-y"
+  },
+  {
+   "input": "af^jjddbd",
+   "slug": "afjjddbd"
+  },
+  {
+   "input": "ad'cbY9HY",
+   "slug": "ad-cb-y9-hy"
+  },
+  {
+   "input": "c0bd.'ad9a.ffab-9",
+   "slug": "c0bd-ad9a-ffab-9"
+  },
+  {
+   "input": "f-9-'bY'H",
+   "slug": "f-9-b-y-h"
+  },
+  {
+   "input": "c",
+   "slug": "c"
+  },
+  {
+   "input": "^H-.c9H9d",
+   "slug": "h-c9-h9d"
+  },
+  {
+   "input": "\\bfHbfjc\\",
+   "slug": "bf-hbfjc"
+  },
+  {
+   "input": "0bf9\\abab",
+   "slug": "0bf9-abab"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "a'\\0\\'b9c",
+   "slug": "a-0-b9c"
+  },
+  {
+   "input": "'0Hd0-9c\\^b-^9b09",
+   "slug": "0-hd0-9c-b-9b09"
+  },
+  {
+   "input": "Y9db'^c-bd9\\9f9bd",
+   "slug": "y9db-c-bd9-9f9bd"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "'faY9-H^a^c.HY-9a",
+   "slug": "fa-y9-hac-hy-9a"
+  },
+  {
+   "input": "H09fYc0cf",
+   "slug": "h09f-yc0cf"
+  },
+  {
+   "input": "\\dYjH^b.b",
+   "slug": "d-yj-hb-b"
+  },
+  {
+   "input": "'^b9\\f.\\0",
+   "slug": "b9-f-0"
+  },
+  {
+   "input": "aH'9H^f^\\9^Hjdj\\'",
+   "slug": "a-h-9-hf-9-hjdj"
+  },
+  {
+   "input": "bba-^^^H\\faa-Yjb'",
+   "slug": "bba-h-faa-yjb"
+  },
+  {
+   "input": "'ffH9a-df",
+   "slug": "ff-h9a-df"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "Yc9'Y-dHb^'Hj .'-",
+   "slug": "yc9-y-d-hb-hj"
+  },
+  {
+   "input": "^\\a.Ya'H\\9Z-^^H\\d",
+   "slug": "a-ya-h-9-z-h-d"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "c0'f'j-bj",
+   "slug": "c0-f-j-bj"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "b99b^0^'-'.\\Y.'-H",
+   "slug": "b99b0-y-h"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "ccdbb0-bY.-bYf--.",
+   "slug": "ccdbb0-b-y-b-yf"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "^9jdfY\\-HHd^\\dYY.",
+   "slug": "9jdf-y-h-hd-d-yy"
+  },
+  {
+   "input": "H^.aaY-9\\-df0jffY",
+   "slug": "h-aa-y-9-df0jff-y"
+  },
+  {
+   "input": "'b9.cc'c'",
+   "slug": "b9-cc-c"
+  },
+  {
+   "input": "'0Ya.c0.'Ha-\\jf-Y",
+   "slug": "0-ya-c0-ha-jf-y"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "b.d^d0^\\f",
+   "slug": "b-dd0-f"
+  },
+  {
+   "input": "\\-\\0.9^.\\",
+   "slug": "0-9"
+  },
+  {
+   "input": "^'fjcYjHjca\\^Y.j9",
+   "slug": "fjc-yj-hjca-y-j9"
+  },
+  {
+   "input": "0'9^9dY-b\\d00ffHj",
+   "slug": "0-99d-y-b-d00ff-hj"
+  },
+  {
+   "input": ".H^9Hd.\\H\\9cHf\\\\d",
+   "slug": "h9-hd-h-9c-hf-d"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "H'af0df9\\9'fa'fdH",
+   "slug": "h-af0df9-9-fa-fd-h"
+  },
+  {
+   "input": "dc'9b'0b'Y'\\jfYYd",
+   "slug": "dc-9b-0b-y-jf-y-yd"
+  },
+  {
+   "input": "\\-HY\\cf0d",
+   "slug": "hy-cf0d"
+  },
+  {
+   "input": "9a.f-d\\.d",
+   "slug": "9a-f-d-d"
+  },
+  {
+   "input": "b'^0c9dH-Gf\\dHYb^",
+   "slug": "b-0c9d-h-gf-d-h-yb"
+  },
+  {
+   "input": "Ha-0-'cY0aa9-H.^a",
+   "slug": "ha-0-c-y0aa9-h-a"
+  },
+  {
+   "input": "Y-'a\\Xad0",
+   "slug": "y-a-xad0"
+  },
+  {
+   "input": "Y\\aj.Yc\\Hdb0^\\'.9",
+   "slug": "y-aj-yc-hdb0-9"
+  },
+  {
+   "input": "'-9b0.HcH",
+   "slug": "9b0-hc-h"
+  },
+  {
+   "input": "\\H0\\HaYjd'^H900aj",
+   "slug": "h0-ha-yjd-h900aj"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "bb.HdY\\.c",
+   "slug": "bb-hd-y-c"
+  },
+  {
+   "input": "\\0d\\0^dHa",
+   "slug": "0d-0d-ha"
+  },
+  {
+   "input": ".",
+   "slug": "root"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "-jcaHf/b9",
+   "slug": "jca-hf-b9"
+  },
+  {
+   "input": "\\'\\^j9\\^^HdY9b^'-",
+   "slug": "j9-hd-y9b"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": ".j-ja-H0090'jHY.b",
+   "slug": "j-ja-h0090-j-hy-b"
+  },
+  {
+   "input": "9ff'^d009c\\H-HjHc",
+   "slug": "9ff-d009c-h-hj-hc"
+  },
+  {
+   "input": "^0'd.bYb0aY-ab-0f",
+   "slug": "0-d-b-yb0a-y-ab-0f"
+  },
+  {
+   "input": "...\\c.0-9fb^.\\.-.",
+   "slug": "c-0-9fb"
+  },
+  {
+   "input": "9a\\dfY0'Y9c-.9\\.c",
+   "slug": "9a-df-y0-y9c-9-c"
+  },
+  {
+   "input": "b.'9jfff..0ab-f00",
+   "slug": "b-9jfff-0ab-f00"
+  },
+  {
+   "input": "9\\a^'fa\\d",
+   "slug": "9-a-fa-d"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "af90.aY'b9^^j\\^b^",
+   "slug": "af90-a-y-b9j-b"
+  },
+  {
+   "input": "999fY'f'j\\YHf\\\\'^",
+   "slug": "999f-y-f-j-y-hf"
+  },
+  {
+   "input": "-^adjcd0'.j'\\0b-0",
+   "slug": "adjcd0-j-0b-0"
+  },
+  {
+   "input": "\\-jfYfY.Yf'Yc\\jf.",
+   "slug": "jf-yf-y-yf-yc-jf"
+  },
+  {
+   "input": "-'f^jYbYH",
+   "slug": "fj-yb-yh"
+  },
+  {
+   "input": "\\fda9d-cY^90dc''.",
+   "slug": "fda9d-c-y90dc"
+  },
+  {
+   "input": "a^HYadfj.",
+   "slug": "a-h-yadfj"
+  },
+  {
+   "input": ".a'9.-d-9",
+   "slug": "a-9-d-9"
+  },
+  {
+   "input": "bHH-H.\\0H-j\\bdf0b",
+   "slug": "b-hh-h-0-h-j-bdf0b"
+  },
+  {
+   "input": "\\\\9Y^9HdYc-ff0aHd",
+   "slug": "9-y9-hd-yc-ff0a-hd"
+  },
+  {
+   "input": "H^Yac.jYabbajbf9j",
+   "slug": "h-yac-j-yabbajbf9j"
+  },
+  {
+   "input": "0.d^\\fYYc",
+   "slug": "0-d-f-y-yc"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "b.^9'jH.bd-aHd\\jd",
+   "slug": "b-9-j-h-bd-a-hd-jd"
+  },
+  {
+   "input": "9",
+   "slug": "9"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "^YHb.YX0bcH^j^^bd",
+   "slug": "y-hb-yx-0bc-hjbd"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "b",
+   "slug": "b"
+  },
+  {
+   "input": "bYaHfjHfb",
+   "slug": "b-ya-hfj-hfb"
+  },
+  {
+   "input": "cfcbH^H.^",
+   "slug": "cfcb-hh"
+  },
+  {
+   "input": "f",
+   "slug": "f"
+  },
+  {
+   "input": "d",
+   "slug": "d"
+  },
+  {
+   "input": "Y",
+   "slug": "y"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": ".b9'YHH-jfY0\\Hjbj",
+   "slug": "b9-yhh-jf-y0-hjbj"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "9f^''H^'H-cccj^0f",
+   "slug": "9f-h-h-cccj0f"
+  },
+  {
+   "input": ".cYfj.-cc",
+   "slug": "c-yfj-cc"
+  },
+  {
+   "input": "dacf9.09ffb\\a^cjf",
+   "slug": "dacf9-09ffb-acjf"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "YHHc'-Hdc9090.^Hb",
+   "slug": "yh-hc-hdc9090-hb"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "a^d9b\\^jffcacj'cf",
+   "slug": "ad9b-jffcacj-cf"
+  },
+  {
+   "input": "0\\.fc^HjH",
+   "slug": "0-fc-hj-h"
+  },
+  {
+   "input": "j-\\^bjYjb",
+   "slug": "j-bj-yjb"
+  },
+  {
+   "input": "\\a--'H^9Y9-9fa'fa",
+   "slug": "a-h9-y9-9fa-fa"
+  },
+  {
+   "input": "bfbc.'-.Y",
+   "slug": "bfbc-y"
+  },
+  {
+   "input": "ja.aa\\.a'",
+   "slug": "ja-aa-a"
+  },
+  {
+   "input": "b9'afaadd",
+   "slug": "b9-afaadd"
+  },
+  {
+   "input": "H9j^^^aH'",
+   "slug": "h9ja-h"
+  },
+  {
+   "input": "-",
+   "slug": "root"
+  },
+  {
+   "input": "\\",
+   "slug": "root"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "YH9-'f.b\\",
+   "slug": "yh-9-f-b"
+  },
+  {
+   "input": "^",
+   "slug": "root"
+  },
+  {
+   "input": "b-bf.aaf-",
+   "slug": "b-bf-aaf"
+  },
+  {
+   "input": "GHa\\aH9Yb",
+   "slug": "g-ha-a-h9-yb"
+  },
+  {
+   "input": "'0j^.\\jc^",
+   "slug": "0j-jc"
+  },
+  {
+   "input": "a",
+   "slug": "a"
+  },
+  {
+   "input": "0f^ajbj-HH\\abbH\\'",
+   "slug": "0fajbj-hh-abb-h"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "H",
+   "slug": "h"
+  },
+  {
+   "input": "fc.f\\dH.j9\\d9f\\0a",
+   "slug": "fc-f-d-h-j9-d9f-0a"
+  },
+  {
+   "input": "`",
+   "slug": "root"
+  },
+  {
+   "input": "b.dc^^\\b^^YcH9f.0",
+   "slug": "b-dc-b-yc-h9f-0"
+  },
+  {
+   "input": "a-cd-H.j-Y-\\HY^.d",
+   "slug": "a-cd-h-j-y-hy-d"
+  },
+  {
+   "input": "-.dc'c90cHfj9j90^",
+   "slug": "dc-c90c-hfj9j90"
+  },
+  {
+   "input": "Yb^9H^0\\Y",
+   "slug": "yb9-h0-y"
+  },
+  {
+   "input": "j",
+   "slug": "j"
+  },
+  {
+   "input": "aaa.'a.-0aa\\Y\\cd-",
+   "slug": "aaa-a-0aa-y-cd"
+  },
+  {
+   "input": "dfccY'^''b^bYc\\^f",
+   "slug": "dfcc-y-bb-yc-f"
+  },
+  {
+   "input": "bcY'0'-.a^b^adf\\c",
+   "slug": "bc-y-0-abadf-c"
+  },
+  {
+   "input": "'",
+   "slug": "root"
+  },
+  {
+   "input": "^affaH^Hc",
+   "slug": "affa-h-hc"
+  },
+  {
+   "input": "0",
+   "slug": "0"
+  },
+  {
+   "input": "-.--bbaa.&\\^Ya-bf",
+   "slug": "bbaa-and-ya-bf"
+  },
+  {
+   "input": "jYabYH0^fa-jYc^Yb",
+   "slug": "j-yab-yh-0fa-j-yc-yb"
+  },
+  {
+   "input": "bca9b'bY^",
+   "slug": "bca9b-b-y"
+  },
+  {
+   "input": "ca.bHd--cj0'kHj^-",
+   "slug": "ca-b-hd-cj0-k-hj"
+  }
+ ]
+}
