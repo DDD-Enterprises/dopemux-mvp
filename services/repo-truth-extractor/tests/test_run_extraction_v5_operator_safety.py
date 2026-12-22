@@ -352,6 +352,7 @@ def test_dry_run_output_omits_unknown_failure_spotlight(tmp_path: Path) -> None:
             "--step",
             "A0",
             "--dry-run",
+            "--skip-prescan",
             "--ui",
             "plain",
             "--run-id",
