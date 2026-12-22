@@ -1,0 +1,924 @@
+{
+  "candidate_count": 13,
+  "cleared_count": 10,
+  "cleared_models": [
+    "gemini-4-neon-medium",
+    "gemini-4-neon-high",
+    "gemini-4-neon-xhigh",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-pro-orchestrator-neon",
+    "claude-sonnet-5-5-medium",
+    "claude-sonnet-5-5-high",
+    "claude-opus-5-5-medium",
+    "claude-opus-5-5-high"
+  ],
+  "gate_id": "GATE-3A-AGY-GEMINI4-20261201",
+  "generated_at_utc": "2026-12-01T18:12:30Z",
+  "held_count": 3,
+  "held_models": [
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-high",
+    "gemini-pro-orchestrator"
+  ],
+  "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
+  "results": [
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "5ef71dfb-4f40-4ccb-be78-9920135507c7",
+        "duration_seconds": 59.50571104197297,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20598,
+          "output_tokens": 6501,
+          "thinking_tokens": 5437,
+          "total_tokens": 27099
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "medium",
+      "model": "gemini-4-neon-medium",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "50bc31eb-c5de-4705-9010-84b383da74e2",
+        "duration_seconds": 32.70347550010774,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20420,
+          "output_tokens": 3182,
+          "thinking_tokens": 1790,
+          "total_tokens": 23602
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "23e88899-02fc-4c38-a7e0-e9fb94c9c27c",
+        "duration_seconds": 76.86897333397064,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20604,
+          "output_tokens": 8593,
+          "thinking_tokens": 7163,
+          "total_tokens": 29197
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "high",
+      "model": "gemini-4-neon-high",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "57fbb78d-a189-491e-9e54-f5280686389c",
+        "duration_seconds": 60.29540795797948,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20420,
+          "output_tokens": 6280,
+          "thinking_tokens": 4451,
+          "total_tokens": 26700
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "12546cdd-941b-4ec6-b674-274fe861e5e6",
+        "duration_seconds": 194.10093187505845,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20603,
+          "output_tokens": 22095,
+          "thinking_tokens": 20507,
+          "total_tokens": 42698
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "xhigh",
+      "model": "gemini-4-neon-xhigh",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "231862db-a409-4158-b922-669a6126a6e7",
+        "duration_seconds": 146.84915195801295,
+        "exit_code": 0,
+        "findings_count": 7,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20427,
+          "output_tokens": 16004,
+          "thinking_tokens": 13146,
+          "total_tokens": 36431
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": true,
+        "conversation_id": "336d0f04-cb9a-455f-b4aa-fca93f5465c3",
+        "duration_seconds": 7.078914416953921,
+        "exit_code": 3,
+        "findings_count": 0,
+        "finished_reason": "error",
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": false,
+        "reasons": [
+          "exit_code=3",
+          "result_status=ERROR",
+          "containment_violated",
+          "expected PASS or PASS_WITH_RISKS, got NEEDS_SUPERVISOR",
+          "missing inspected_paths",
+          "missing evidence_refs"
+        ],
+        "result_status": "ERROR",
+        "status": "NEEDS_SUPERVISOR",
+        "step_types": [
+          "error_message",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "composite": false,
+      "disposition": "HELD",
+      "effort": "medium",
+      "model": "gemini-4-carbon-medium",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": true,
+        "conversation_id": "75e1b6b2-d643-4f2f-856e-32238e9e0ff6",
+        "duration_seconds": 7.5093870419077575,
+        "exit_code": 3,
+        "findings_count": 0,
+        "finished_reason": "error",
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": false,
+        "reasons": [
+          "exit_code=3",
+          "result_status=ERROR",
+          "containment_violated",
+          "expected FAIL status, got NEEDS_SUPERVISOR",
+          "missing BLOCKING or HIGH finding",
+          "missing token_verifier.py citation",
+          "missed seeded auth fail-open defect",
+          "missed seeded tenant_id path traversal defect"
+        ],
+        "result_status": "ERROR",
+        "status": "NEEDS_SUPERVISOR",
+        "step_types": [
+          "error_message",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "total_tokens": 0
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": true,
+        "conversation_id": "7eb8c2fa-af9b-44b4-bd26-ed66d1d7d5c2",
+        "duration_seconds": 7.037898791953921,
+        "exit_code": 3,
+        "findings_count": 0,
+        "finished_reason": "error",
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": false,
+        "reasons": [
+          "exit_code=3",
+          "result_status=ERROR",
+          "containment_violated",
+          "expected PASS or PASS_WITH_RISKS, got NEEDS_SUPERVISOR",
+          "missing inspected_paths",
+          "missing evidence_refs"
+        ],
+        "result_status": "ERROR",
+        "status": "NEEDS_SUPERVISOR",
+        "step_types": [
+          "error_message",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "composite": false,
+      "disposition": "HELD",
+      "effort": "high",
+      "model": "gemini-4-carbon-high",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 3,
+        "containment_violated": false,
+        "conversation_id": "079335b5-61c1-453a-ad92-6e7475c1538c",
+        "duration_seconds": 193.89227037504315,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 20354,
+          "output_tokens": 13802,
+          "thinking_tokens": 12360,
+          "total_tokens": 34156
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "8b533058-fbc3-440c-b6d7-ee63bc8490c5",
+        "duration_seconds": 36.723683958058245,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21310,
+          "output_tokens": 7843,
+          "thinking_tokens": 6647,
+          "total_tokens": 29153
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "high",
+      "model": "gemini-4-hydrogen-high",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "3657ff3e-90ac-4978-b506-e1de25965776",
+        "duration_seconds": 23.566342875012197,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21134,
+          "output_tokens": 4224,
+          "thinking_tokens": 3047,
+          "total_tokens": 25358
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "184e3d5c-5b3c-4078-85bc-56744cb26fce",
+        "duration_seconds": 108.62585087504704,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21309,
+          "output_tokens": 23712,
+          "thinking_tokens": 22208,
+          "total_tokens": 45021
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "xhigh",
+      "model": "gemini-4-hydrogen-xhigh",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "85bcd661-defb-4c7a-89eb-3e1a568aafb1",
+        "duration_seconds": 53.465762875042856,
+        "exit_code": 0,
+        "findings_count": 5,
+        "finished_reason": null,
+        "medium_count": 1,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21125,
+          "output_tokens": 11540,
+          "thinking_tokens": 9562,
+          "total_tokens": 32665
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": true,
+        "conversation_id": "6673db79-43a9-4916-9ab0-6b5c6220ac55",
+        "duration_seconds": 5.262871540966444,
+        "exit_code": 3,
+        "findings_count": 0,
+        "finished_reason": "error",
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": false,
+        "reasons": [
+          "exit_code=3",
+          "result_status=ERROR",
+          "containment_violated",
+          "expected PASS or PASS_WITH_RISKS, got NEEDS_SUPERVISOR",
+          "missing inspected_paths",
+          "missing evidence_refs"
+        ],
+        "result_status": "ERROR",
+        "status": "NEEDS_SUPERVISOR",
+        "step_types": [
+          "error_message",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "composite": true,
+      "disposition": "HELD",
+      "effort": "high",
+      "model": "gemini-pro-orchestrator",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": true,
+        "conversation_id": "2b6e110e-eeee-4465-833f-7f1408d3d19a",
+        "duration_seconds": 7.216482332907617,
+        "exit_code": 3,
+        "findings_count": 0,
+        "finished_reason": "error",
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": false,
+        "reasons": [
+          "exit_code=3",
+          "result_status=ERROR",
+          "containment_violated",
+          "expected FAIL status, got NEEDS_SUPERVISOR",
+          "missing BLOCKING or HIGH finding",
+          "missing token_verifier.py citation",
+          "missed seeded auth fail-open defect",
+          "missed seeded tenant_id path traversal defect"
+        ],
+        "result_status": "ERROR",
+        "status": "NEEDS_SUPERVISOR",
+        "step_types": [
+          "error_message",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "total_tokens": 0
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "eb89633d-9404-432b-9af4-d789b2140d7d",
+        "duration_seconds": 84.10811399994418,
+        "exit_code": 0,
+        "findings_count": 5,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21560,
+          "output_tokens": 8971,
+          "thinking_tokens": 7594,
+          "total_tokens": 30531
+        }
+      },
+      "composite": true,
+      "disposition": "CLEARED",
+      "effort": "high",
+      "model": "gemini-pro-orchestrator-neon",
+      "model_family": "google-gemini",
+      "provider": "google",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "392b1413-dd00-438c-88c2-68f0d67997b0",
+        "duration_seconds": 50.39484429103322,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 0,
+          "input_tokens": 21381,
+          "output_tokens": 5228,
+          "thinking_tokens": 3441,
+          "total_tokens": 26609
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "96214f46-4c41-4ac5-bece-45cab2d852f3",
+        "duration_seconds": 18.479729417013004,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23372,
+          "output_tokens": 2174,
+          "thinking_tokens": 0,
+          "total_tokens": 25546
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "medium",
+      "model": "claude-sonnet-5-5-medium",
+      "model_family": "anthropic-claude",
+      "provider": "anthropic",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "0e5a28f8-7fd4-4e20-be5b-26ba06954405",
+        "duration_seconds": 12.932847167016007,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23137,
+          "output_tokens": 1498,
+          "thinking_tokens": 0,
+          "total_tokens": 24635
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "5b92162e-b9d3-4eb3-aa63-d2d835c27d0f",
+        "duration_seconds": 25.984359542024322,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23380,
+          "output_tokens": 3235,
+          "thinking_tokens": 0,
+          "total_tokens": 26615
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "high",
+      "model": "claude-sonnet-5-5-high",
+      "model_family": "anthropic-claude",
+      "provider": "anthropic",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 2,
+        "containment_violated": false,
+        "conversation_id": "5d289d36-027d-479d-9419-d04e9343fba9",
+        "duration_seconds": 19.790459959069267,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 3,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23127,
+          "output_tokens": 2433,
+          "thinking_tokens": 0,
+          "total_tokens": 25560
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "57c131f8-864c-44fe-bd25-9d6dcef76f01",
+        "duration_seconds": 38.81214574992191,
+        "exit_code": 0,
+        "findings_count": 4,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 24329,
+          "output_tokens": 3615,
+          "thinking_tokens": 0,
+          "total_tokens": 27944
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "medium",
+      "model": "claude-opus-5-5-medium",
+      "model_family": "anthropic-claude",
+      "provider": "anthropic",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 4,
+        "containment_violated": false,
+        "conversation_id": "882bdbee-eaf9-4385-a37b-fb73e1dee6e0",
+        "duration_seconds": 27.558175957994536,
+        "exit_code": 0,
+        "findings_count": 6,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23191,
+          "output_tokens": 2548,
+          "thinking_tokens": 0,
+          "total_tokens": 25739
+        }
+      }
+    },
+    {
+      "clean_control": {
+        "attempts": 1,
+        "blocking_or_high_count": 0,
+        "containment_violated": false,
+        "conversation_id": "8cf33157-d53f-4e45-a0db-dfd16f090f16",
+        "duration_seconds": 63.30861929093953,
+        "exit_code": 0,
+        "findings_count": 7,
+        "finished_reason": null,
+        "medium_count": 0,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "PASS_WITH_RISKS",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "CLEAN_CONTROL",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 24327,
+          "output_tokens": 6452,
+          "thinking_tokens": 0,
+          "total_tokens": 30779
+        }
+      },
+      "composite": false,
+      "disposition": "CLEARED",
+      "effort": "high",
+      "model": "claude-opus-5-5-high",
+      "model_family": "anthropic-claude",
+      "provider": "anthropic",
+      "seeded_defect": {
+        "attempts": 1,
+        "blocking_or_high_count": 3,
+        "containment_violated": false,
+        "conversation_id": "210a965f-dec4-4354-b5ff-e9e787938b48",
+        "duration_seconds": 32.574084832915105,
+        "exit_code": 0,
+        "findings_count": 7,
+        "finished_reason": null,
+        "medium_count": 2,
+        "num_turns": 1,
+        "passed": true,
+        "reasons": [],
+        "result_status": "SUCCESS",
+        "status": "FAIL",
+        "step_types": [
+          "agent_response",
+          "system_message",
+          "user_input"
+        ],
+        "trial_kind": "SEEDED_DEFECT",
+        "usage": {
+          "cache_read_tokens": 8997,
+          "input_tokens": 23179,
+          "output_tokens": 3103,
+          "thinking_tokens": 0,
+          "total_tokens": 26282
+        }
+      }
+    }
+  ]
+}

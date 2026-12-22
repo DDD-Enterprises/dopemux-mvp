@@ -485,6 +485,35 @@ def audit_identity_errors(
             "embedded_audit.auditor_model"
         )
 
+    _AGY_DECLARED_MODEL_FAMILIES: dict[str, str] = {
+        "gemini-4-neon-medium": "google-gemini",
+        "gemini-4-neon-high": "google-gemini",
+        "gemini-4-neon-xhigh": "google-gemini",
+        "gemini-4-carbon-medium": "google-gemini",
+        "gemini-4-carbon-high": "google-gemini",
+        "gemini-4-hydrogen-high": "google-gemini",
+        "gemini-4-hydrogen-xhigh": "google-gemini",
+        "gemini-pro-orchestrator": "google-gemini",
+        "gemini-pro-orchestrator-neon": "google-gemini",
+        "claude-sonnet-5-5-medium": "anthropic-claude",
+        "claude-sonnet-5-5-high": "anthropic-claude",
+        "claude-opus-5-5-medium": "anthropic-claude",
+        "claude-opus-5-5-high": "anthropic-claude",
+    }
+    expected_agy_family = _AGY_DECLARED_MODEL_FAMILIES.get(
+        str(auditor.get("model") or "")
+    )
+    if (
+        auditor.get("runner") == "agy"
+        and expected_agy_family is not None
+        and auditor.get("model_family") != expected_agy_family
+    ):
+        errors.append(
+            f"audit_identity_model_family_mismatch: AGY selector "
+            f"{auditor.get('model')!r} requires auditor.model_family "
+            f"== {expected_agy_family!r}, got {auditor.get('model_family')!r}"
+        )
+
     if risk_lane == "L3":
         if auditor.get("model_family") == implementer.get("model_family"):
             errors.append(

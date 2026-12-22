@@ -95,7 +95,10 @@ def _identity_for_audit(embedded: dict) -> dict:
     model = str(embedded["auditor_model"])
     identity["auditor"]["runner"] = tool
     identity["auditor"]["model"] = model
-    if tool == "agy" or model.startswith("gemini"):
+    if model.startswith(("claude-sonnet-5-5-", "claude-opus-5-5-")):
+        identity["auditor"]["model_family"] = "anthropic-claude"
+        identity["auditor"]["runtime_family"] = "agy" if tool == "agy" else tool
+    elif tool == "agy" or model.startswith("gemini"):
         identity["auditor"]["model_family"] = "google-gemini"
         identity["auditor"]["runtime_family"] = "agy"
     elif tool == "grok" or model.startswith("grok"):
@@ -1544,6 +1547,18 @@ def _opencode_kimi_audit(**overrides: Any) -> dict:
     return audit
 
 
+def _agy_gemini4_audit(model: str = "gemini-4-neon-high", **overrides: Any) -> dict:
+    audit = _local_embedded_audit(tool="agy")
+    audit["auditor_model"] = model
+    audit["invocation"] = (
+        f"agy --model {model} --sandbox --disable-slash-commands "
+        "--settings '<sealed-deny-all>' --input-format stream-json "
+        "--output-format stream-json --print-timeout 900s"
+    )
+    audit.update(overrides)
+    return audit
+
+
 def _skipped_audit(**overrides: Any) -> dict:
     audit = _local_embedded_audit(status="SKIPPED", tool="none")
     audit["auditor_model"] = "unknown"
@@ -1578,6 +1593,12 @@ PARITY_CORPUS: list[tuple[str, dict, bool]] = [
     ("opencode/kimi tool with wrong model", _opencode_kimi_audit(auditor_model="gemini"), False),
     ("opencode/kimi tool borrowed by grok", _opencode_kimi_audit(auditor_model="grok-4.5"), False),
     ("kimi model borrowed by grok-cli", _opencode_kimi_audit(auditor_tool="grok-cli"), False),
+    ("agy gemini-4-neon-high bound to agy", _agy_gemini4_audit("gemini-4-neon-high"), True),
+    ("agy claude-sonnet-5-5-high bound to agy", _agy_gemini4_audit("claude-sonnet-5-5-high"), True),
+    ("agy gemini-4-neon-high with wrong tool", _agy_gemini4_audit("gemini-4-neon-high", auditor_tool="gemini-cli"), False),
+    ("agy claude-sonnet-5-5-high with wrong tool", _agy_gemini4_audit("claude-sonnet-5-5-high", auditor_tool="claude-code-cli"), False),
+    ("retired agy gemini-4-argon-high rejected", _agy_gemini4_audit("gemini-4-argon-high"), False),
+    ("retired agy gemini-3.8-flash-medium rejected", _agy_gemini4_audit("gemini-3.8-flash-medium"), False),
     ("skipped diagnostic", _skipped_audit(), True),
     ("skipped without skip_reason", _skipped_audit(skip_reason=None), False),
     ("skipped with a live tool", _skipped_audit(auditor_tool="agy"), False),
@@ -1699,12 +1720,84 @@ def test_every_schema_conditional_is_exercised_by_the_corpus() -> None:
     the corpus is what proves the canonical engine is actually running.
     """
     conditionals = _schema().get("allOf", [])
-    assert len(conditionals) == 8, (
+    assert len(conditionals) == 9, (
         "The trusted schema's allOf set changed. Add parity fixtures covering the "
         "new conditional to PARITY_CORPUS, then update this count."
     )
     violating = [row for row in PARITY_CORPUS if row[2] is False]
     assert len(violating) >= len(conditionals)
+
+
+def test_agy_claude55_model_family_spoof_rejected_end_to_end(tmp_path: Path) -> None:
+    """Claude 5.5 on AGY must declare model_family='anthropic-claude', never 'google-gemini'."""
+    fixture = LocalAuditFixture(tmp_path)
+    embedded = _agy_gemini4_audit("claude-sonnet-5-5-high")
+    spoofed_identity = _identity_for_audit(embedded)
+    spoofed_identity["auditor"]["model_family"] = "google-gemini"
+    fixture.write_packet_bundle(packet_embedded=embedded)
+    fixture.write_and_sign_proof(embedded=embedded, audit_identity=spoofed_identity)
+    attestation = fixture.evaluate()
+    assert attestation["accepted"] is False
+    assert any(
+        r.startswith("audit_identity_model_family_mismatch:")
+        for r in attestation["reasons"]
+    )
+
+
+def test_agy_claude55_l3_same_family_as_claude_implementer_rejected(tmp_path: Path) -> None:
+    """Claude 5.5 on AGY cannot independently audit an anthropic-claude L3 implementer."""
+    fixture = LocalAuditFixture(tmp_path)
+    embedded = _agy_gemini4_audit("claude-sonnet-5-5-high")
+    identity = _identity_for_audit(embedded)
+    identity["implementer"] = {
+        "runner": "claude-code-cli",
+        "model": "claude-sonnet-5-5",
+        "model_family": "anthropic-claude",
+        "runtime_family": "claude-code",
+    }
+    fixture.write_packet_bundle(packet_embedded=embedded)
+    fixture.write_and_sign_proof(embedded=embedded, audit_identity=identity)
+    attestation = fixture.evaluate(risk_lane="L3")
+    assert attestation["accepted"] is False
+    assert any(
+        r.startswith("audit_model_family_not_independent:")
+        for r in attestation["reasons"]
+    )
+
+
+def test_agy_gemini4_and_claude55_l3_cross_family_accepted_end_to_end(tmp_path: Path) -> None:
+    """Gemini 4 on AGY audits Claude L3; Claude 5.5 on AGY audits Codex L3."""
+    gem_dir = tmp_path / "gem"
+    gem_dir.mkdir()
+    f_gem = LocalAuditFixture(gem_dir)
+    emb_gem = _agy_gemini4_audit("gemini-4-neon-high")
+    id_gem = _identity_for_audit(emb_gem)
+    id_gem["implementer"] = {
+        "runner": "claude-code-cli",
+        "model": "claude-sonnet-5-5",
+        "model_family": "anthropic-claude",
+        "runtime_family": "claude-code",
+    }
+    f_gem.write_packet_bundle(packet_embedded=emb_gem, packet_identity=id_gem)
+    f_gem.write_and_sign_proof(embedded=emb_gem, audit_identity=id_gem)
+    att_gem = f_gem.evaluate(risk_lane="L3")
+    assert att_gem["accepted"] is True, att_gem["reasons"]
+
+    cl_dir = tmp_path / "cl"
+    cl_dir.mkdir()
+    f_cl = LocalAuditFixture(cl_dir)
+    emb_cl = _agy_gemini4_audit("claude-sonnet-5-5-high")
+    id_cl = _identity_for_audit(emb_cl)
+    id_cl["implementer"] = {
+        "runner": "codex",
+        "model": "gpt-6.1-sol",
+        "model_family": "openai-gpt",
+        "runtime_family": "codex",
+    }
+    f_cl.write_packet_bundle(packet_embedded=emb_cl, packet_identity=id_cl)
+    f_cl.write_and_sign_proof(embedded=emb_cl, audit_identity=id_cl)
+    att_cl = f_cl.evaluate(risk_lane="L3")
+    assert att_cl["accepted"] is True, att_cl["reasons"]
 
 
 # ---------------------------------------------------------------------------

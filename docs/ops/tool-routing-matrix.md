@@ -17,7 +17,7 @@ prelude: Tool and model routing matrix for macro-packet, implementation, embedde
 | --- | --- | --- | --- |
 | Macro-packet authoring | GPT-5.5 Pro | human supervisor | Packet text, schema-valid generated packet, explicit allowlist. |
 | Repo implementation | Codex in dedicated branch/worktree | Claude Code implementer through the same packet | Repo identity, branch, diff, command outputs, exit codes, proof. |
-| Embedded audit | AGY/Antigravity Sonnet if invocation and model are locally proven | Claude Code Sonnet, Claude Code Opus, Gemini CLI; PAL MCP clink bridge if no direct Tier 1 route is available; Copilot no-tools only with explicit fallback | Invocation or handoff template, route evidence, exit code when available, auditor model, report path, findings, risks. |
+| Embedded audit | AGY CLI 1.5.21 sealed runner (`scripts/audit/agy_audit_runner.py`, default `gemini-4-neon-high`, escalate `gemini-4-carbon-high`; 13 Gate-3A-cleared selectors in `schemas/proof/embedded_audit.schema.json`) | Claude Code Sonnet/Opus, Grok CLI `grok-4.7`, OpenCode Kimi `kimi-k3`, Gemini CLI; PAL MCP clink bridge if no direct Tier 1 route is available; Copilot no-tools only with explicit fallback | Sealed invocation, route evidence, exit code, exact auditor model, report path, findings, risks, and L3 `model_family` independence proof. |
 | PR review intake | PR Steward check-only workflow | human PR steward | Harvested PR metadata, review item ledger, thread dispositions, CI triage, merge readiness. |
 | Second supervisor review | skipped when gates are READY | GPT-5.5 Pro acceptance reviewer | Gate evidence or escalation rationale. |
 
@@ -35,7 +35,7 @@ The host-side operator or runner must execute clink and save `PAL_CLINK_AUDIT_OU
 
 OBSERVED during this packet:
 
-- `agy --help` proves non-interactive print invocation flags (`--print`, `--prompt`) but does not expose a model-selection flag in the captured help.
+- `agy --help` (AGY CLI 1.5.21) proves `--model`, `--sandbox`, `--disable-slash-commands`, `--settings`, `--input-format stream-json`, `--output-format stream-json`, and `--print-timeout`; `agy models` lists available selectors (retired 2026-11-30 selectors `gemini-4-argon-*` and `gemini-3.8-flash-*` exit 1).
 - `claude --help` proves `-p/--print` and `--model <model>`, including aliases such as `sonnet` and `opus`.
 - `gemini --help` proves `-p/--prompt` and `--model`.
 - `gh auth status` can fail even when `gh` is installed; PR Steward must fail closed on unauthenticated GitHub state.
