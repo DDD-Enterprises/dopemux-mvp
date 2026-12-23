@@ -1,0 +1,46 @@
+PR.diff (git diff base..head)	sha256 abbad435e1e807e31752557003d2ea645a1fa4911e19209fe4a2e89aceb39e86	17271 bytes
+src/dopemux/litellm_fallbacks.py at the PR head (whole file, new version)	sha256 4de6705cd2f3fcf6e38fcb0b423e1a25205f363f80eb79ef155cf2e4201af73e	4617 bytes
+src/dopemux/litellm_trace_logger.py at the PR head (whole file, new version)	sha256 90758e35184599d9357a1a99e3157da86cf67518d821585deb9dff24b3322b67	24243 bytes
+src/dopemux/litellm_manager.py at the PR head (whole file, new version)	sha256 ce79c0bcb32b6ed4790a18607c056809bd027c1a468c5ec24e247ee7a9061e6f	24164 bytes
+src/dopemux/litellm_proxy.py at the PR head (whole file, new version)	sha256 51e9b045809325c78a4fe4373cf7b430f37ebb505cd2e1a3fcc82d74b754b67d	37531 bytes
+src/dopemux/cli.py at the PR head, lines 942-960	sha256 6f17d2eab7c7529ee76269e438d76d88de20523a5ac53f6dfc8c5cf116c14d61	526 bytes
+src/dopemux/cli.py at the PR head, lines 1040-1075	sha256 4fccea203356d4304e9a7d55ab92daee328a0d2abe202aaeb92ded993cf0aa15	1763 bytes
+src/dopemux/cli.py at the PR head, lines 1240-1760	sha256 2b96b5efe9cf435b34925f7e8af583f354e7ea92da348ee98fb2e9ba3c04b694	25902 bytes
+src/dopemux/cli.py at the PR head, lines 2200-2345	sha256 766381ab5d586e3b86675a4b5ea891e8653be599f923d46a3e7a950d47318123	7012 bytes
+src/dopemux/tmux/cli.py at the PR head, lines 920-1020	sha256 3ef0ee69f7f12d786f90e10c56487a19120f50b7ae623be797706c3de04a7cbd	5189 bytes
+src/dopemux/tmux/cli.py at the PR head, lines 1345-1445	sha256 2b30cc64a3d1de15599c69551c9487b15addddcdf8b7220638271f0ca444f933	5847 bytes
+src/dopemux/tmux/cli.py at the PR head, lines 1755-2130	sha256 40e0724b10d2d23223b2b6a6ef770c8b51ddd539f89891e7ddfde7a85f0fac06	19197 bytes
+src/dopemux/launchd_services.py at the PR head, lines 60-80	sha256 f7d7f6db42f6d63ae7adad495f14c9fe3a5674c514e891dd9e3169b436916e0a	1085 bytes
+src/dopemux/launchd_services.py at the PR head, lines 165-300	sha256 a26675e30232fb85d558d8c0bfed5e2176eecce52b4278838557ebd87c3ff824	4979 bytes
+src/dopemux/launchd_services.py at the PR head, lines 780-815	sha256 0604ad7cf6eca72fd62e5d70c2d54d9599f1cd5f88c7eff7acad2743d5305752	1286 bytes
+src/dopemux/agent_orchestrator.py at the PR head, lines 90-165	sha256 5ad0b77b879b9a4dbe47bcf0d8068d4960ee10e719f5e44b24d84e83c3217606	3914 bytes
+src/dopemux/agent_orchestrator.py at the PR head, lines 380-430	sha256 d529f9e3f1e676e3bba67609df825fe62599f2f12cdcb7d2019aafd4ffb0f043	2119 bytes
+src/dopemux/routing_config.py at the PR head, lines 343-537	sha256 12c995b5ea37ea7bc101b483e22517ccf4eaacb5648fbec3c25c0f6ec5ce5f29	9013 bytes
+src/dopemux/routing_config.py at the PR head, lines 700-777	sha256 df6c52880f95423ca4c11ea417c355f83c2ba63aff841960eddf16885bb3b1e9	2778 bytes
+tests/unit/test_tmux_alt_routing_launch.py at the PR head (whole file, new version)	sha256 cca325cfd14ec5ec13f7354e577681c21ca6460c92213b78400da988a229d167	2243 bytes
+tests/unit/test_litellm_unlisted_model_fallbacks.py at the PR head (whole file, new version)	sha256 df5cd5a1a860e6f9d02f593802ac5dbdaf0ac366fe20b6c4fdbdc12d7443df9f	12071 bytes
+tests/test_freeflow_trace_logger.py at the PR head (whole file, new version)	sha256 760ec1e000e0d1cf95821c74bbd1340bacc5ebb9ef640bd69ad6a92be541c425	13114 bytes
+tests/test_litellm_proxy.py at the PR head (whole file, new version)	sha256 68cbd30eb94c181c547b6778cb47c7fbbfb745a4cbde867650304e253ff2c58a	3216 bytes
+tests/test_litellm_manager.py at the PR head (whole file, new version)	sha256 dc38f1e032c4efa1ae6f1e62fc785df6db8bb6f14de39695fbd88458d3fe3cc1	20242 bytes
+tests/integration/test_start_crit_gaps.py at the PR head, lines 25-80	sha256 59de6368305cd93e65b2e90f3205e8e60affca2fbf7a65664677c2e966ee9d4e	2479 bytes
+tests/integration/test_start_crit_gaps.py at the PR head, lines 225-320	sha256 3a43cee0dc1161c94f830d4bfa9fb90dc9e15e6cbc1d55fe245f5c4dd7be79c3	4557 bytes
+tests/test_litellm_manager_integration.py at the PR head, lines 60-100	sha256 5437dd4f45a4b2c5b057cfdda81e957af5871e76b22fd598a980a1089311e86e	1571 bytes
+tests/test_litellm_manager_integration.py at the PR head, lines 365-400	sha256 6d8e93ca241191e560307f03b5bfab48aa662a90857c16bb3957e0914850ed09	1208 bytes
+docs/03-reference/dx-command-authoring.md at the PR head, lines 20-55	sha256 4f9434233cb23ee0f2b560cbaf79dbe53d0dca8590d193f29c21dd96f03eef5c	2333 bytes
+docs/01-tutorials/quick-launch-commands.md at the PR head, lines 195-235	sha256 43e271e1f8d6c0094a5f81af367e36d7512e1c8db88aebd5bba88d3948ed3caa	999 bytes
+compose.yml at the PR head, lines 363-400	sha256 9c089d4df856caa765506c505f1903c14b135648804cbeffde84aa424e8ce225	1480 bytes
+docker/mcp-servers-source/litellm/entrypoint.sh at the PR head (whole file, new version)	sha256 abd63b956b44a904ff021d3be00e2b0e2e205c59da36271078f3a5d51a6e3486	1108 bytes
+docker/mcp-servers-source/litellm/litellm.config.yaml at the PR head, lines 85-122	sha256 77870b9d60f86ba1fd06e8447d06e40e318d7fbad1fc342ba7bb6b9b34235e6d	1057 bytes
+every 0.0.0.0 occurrence under src, scripts, docker, config, templates and compose files	sha256 af73d718f02cf2cf7a0e608f8969542b73acd33665ee43a6e40d968b43f154c8	5564 bytes
+LiteLLM process launch sites (command lists and shell invocations) under src, scripts, docker, compose	sha256 ce0abae8b975d602bcce180f690b0e5c0fb15c382ea0fdb5de701b93e5cb1153	1819 bytes
+consumers of port 4000 / proxy URLs / host.docker.internal under src, scripts, docker, compose, services	sha256 491f90d0f3c54c0a701aad0bc68b0a15452550277654df00f262f0002705267b	4482 bytes
+every 'callbacks' / success_callback / failure_callback mention under src, scripts, config, templates	sha256 13a033d266960097482e27d30519a2ba610ee020b8707729575a65740c80ad6f	1133 bytes
+references to the trace logger module, class, instance or callback path in all tracked code, config and YAML	sha256 cf8d5ba78c5608dc9d6ac9c1b84ea894bcf2502f3595d77171fac75dbdae17a9	1360 bytes
+repair_saved_config and repair_saved_fallbacks references	sha256 52df9b0b00f3b09f5895e08c253b55233d1dc7dae73c651268b95321e193897d	1602 bytes
+LiteLLM config files loaded from disk (yaml.safe_load / config paths) under src	sha256 6ef910cdc33c9bf6d44b37cd6c9b7601f38888ba24dd504113004309408b35a4	3621 bytes
+LiteLLMManager / LiteLLMProxyManager / start_instance constructions and calls under src	sha256 e88094ca2c766cee738e2f2ba3ac28c43345ddbf9898087c49c04b3a3b428d86	1052 bytes
+litellm version constraints	sha256 f4ef6186ab0abfe709e91348e447a5166b7c136596b5b9144e998279735d0704	46 bytes
+installed LiteLLM 1.88.6 (third-party library, not part of the PR) litellm/utils.py lines 1260-1290	sha256 7bda94a8162d33d4254afc7bb8c59ddb9c7a121e5bce5b79ffcb655f1e1882bb	1291 bytes
+installed LiteLLM 1.88.6 (third-party library, not part of the PR) litellm/utils.py lines 1800-1826	sha256 9447d3ec9f7c50d891268071dd7146c7bc1e729db0b25979fbf86da0896e5c14	1376 bytes
+PR body as published (written by the implementer)	sha256 7bde795243f7ef5c646745af7a994c50f9763d677b6c80ba1be5de08db4a8b66	1287 bytes
+git log --format='%h %s%n%b' base..head (commit messages, written by the implementers)	sha256 75b34a68cbfe73018970a473a14191324aa34b93abaa0a5e5575de548b933883	615 bytes
