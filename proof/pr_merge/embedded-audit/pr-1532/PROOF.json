@@ -1,0 +1,64 @@
+{
+  "packet_id": "TP-DMX-PR1532-L2-AUDIT-002",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1532,
+  "head_sha": "35a0088f7a31a082633000147b0787bf020da0ce",
+  "generated_at": "2026-12-06T03:04:25Z",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.7",
+    "invocation": "grok spawn_subagent security-engineer isolation=worktree independent-audit of pinned SHA 35a0088f7a31a082633000147b0787bf020da0ce; subagent_id=01a2494a-375f-7471-832c-900b07821572; duration_ms=319006; no product-code edits",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1532-L2-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "LOW",
+        "title": "gptr-mcp listen port still follows GPT_RESEARCHER_PORT",
+        "status": "OPEN",
+        "body": "docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py:21 uses MCP_SERVER_PORT (default 3009) as the listen port. compose.yml gptr-mcp still sets MCP_SERVER_PORT=${GPT_RESEARCHER_PORT:-3009} while publishing 127.0.0.1:${GPT_RESEARCHER_PORT:-3009}:3009 and health-checking localhost:3009/health. Default 3009 works. A non-default GPT_RESEARCHER_PORT strands /mcp. PAL received an explicit MCP_SERVER_PORT=3003 pin in d1904d5c1; gptr did not."
+      }
+    ],
+    "fixes_applied": [
+      "DEFAULT_MCP_SERVICES pal replaced with pal-stdio",
+      "leftover mcp-pal stopped before pal-stdio binds 3003",
+      "ensure_pal_stdio.sh default URL derived from PAL_STDIO_PORT and DELETE of probe session",
+      "pal_streamable_http.py session_idle_timeout=1800",
+      "Codex P2 pal-stdio container port pin applied in d1904d5c1"
+    ],
+    "remaining_risks": [
+      "No live docker compose build/up or MCP initialize against running pal-stdio / gptr-mcp in this audit; new entrypoints are static-tested only.",
+      "Leftover docker-exec PAL/GPTR callers outside the candidate diff: scripts/mcp_health_check.sh, scripts/pal/run_pal_chain.py, scripts/utilities/fix_mcp_config.py.",
+      "PAL server.py shared mutable TOOLS across HTTP sessions.",
+      "PAL workflow handlers do sync provider I/O on one Uvicorn loop.",
+      "Legacy pal profile still publishes ${PAL_PORT:-3003}:3003 without 127.0.0.1 if enabled.",
+      "Unauthenticated streamable HTTP on localhost and dopemux-network (fleet-typical).",
+      "LOW F1 remains OPEN: gptr-mcp listen port still follows GPT_RESEARCHER_PORT."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "truncated": false,
+      "matches": []
+    }
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "grok-cli",
+      "model": "grok-4.6",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.7",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "medium"
+    },
+    "independence": "PROVEN"
+  }
+}

@@ -27,9 +27,8 @@ ADHD-optimized context preservation and restoration for python development.
 ### Attention State Based
 
 **Focused State (python)**:
-- Show comprehensive python documentation
-- Include multiple implementation approaches
-- Provide detailed code explanations
+- Link to relevant python documentation
+- Lead with the answer; add detail on request
 - Show related patterns and best practices
 
 **Scattered State (python)**:

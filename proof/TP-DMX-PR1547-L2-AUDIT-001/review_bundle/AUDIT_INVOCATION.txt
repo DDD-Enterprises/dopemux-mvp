@@ -1,0 +1,19 @@
+PR #1547 embedded audit (TP-DMX-PR1547-L2-AUDIT-001), audited head 3c01004b6dfe6fee1536b6d84fcc786500724a99, base f8fb9ab53360482dab00369493a593fe81f6fa47 (the merge-base with main; main 0be7bba78 has the same tree)
+
+Prompt: built by AUDIT_PROMPT_BUILDER.py over the whole PR diff `git diff f8fb9ab53..3c01004b6` (10328 bytes, sha256 a470f1d0cb79f6ef14b42ce555f78afcce0eed2902a0317729e006df2aff21f4;
+3 files), the changed-file list, a header (defect, fix as the implementer describes it, validation summary, seven checks), a JSON
+output contract given before and after the diff, read-only CONTEXT blocks of unchanged code at the head (CONTEXT_FILES.txt lists
+them with sha256), and a random END_NONCE the auditor must echo. Prompt 136808 bytes, sha256 a238b33ec36363261b88c7b57ec540e32db1eb74f8806e36f93ec26f5bee39aa.
+AUDIT_PROMPT_WITHOUT_DIFF_AND_CONTEXT.txt is that prompt with the diff and each context block replaced by a pointer and its sha256;
+both are rebuilt from git objects. The sealed dir held only the prompt and its inputs.
+
+The header says "Lane: L3"; that was the team lead's estimate before the change-contract validator ran. The validator reports
+max_lane=L2 for all three paths, so this packet is L2; the audit was asked to hold the stricter L3 standard.
+
+RUN: grok 1.0.112 (87734434fd21) [stable] -m grok-4.7 --effort high, contained; head=3c01004b6dfe6fee1536b6d84fcc786500724a99
+  grok -m grok-4.7 --effort high --sandbox workspace --cwd <sealed dir> --system-prompt-override "$(cat GROK_SYSTEM_PROMPT.txt)" --disallowed-tools "$(cat GROK_DISALLOWED_TOOLS.txt)" --deny "Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt > audit.jsonl 2> audit.err < /dev/null
+  wrapper exit=0; started 2026-12-15T14:52:40Z, ended 2026-12-15T15:01:28Z; session_id=01a27a30-ffa3-7250-9ef5-e3cde35b935a; input tokens 54889
+  echoed END_NONCE, subject_sha256 and head all match.
+Tool probe (content-free prompt, same flags, same grok version): init.tools == [], 0 tool_use, answered {"probe":"ok"} (GROK_PROBE_RAW.txt).
+No size probe: the prompt is 136808 bytes, well inside earlier verified Grok deliveries (1.2 MB for PR 1533 J04), and the echoed
+end nonce on the last line proves full delivery.

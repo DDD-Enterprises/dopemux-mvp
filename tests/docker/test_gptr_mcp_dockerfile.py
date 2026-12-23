@@ -32,4 +32,5 @@ def test_gptr_mcp_dockerfiles_provide_legacy_server_entrypoint() -> None:
         assert 'spec_from_file_location("gptr_mcp_server", server_dir / "server.py")' in text, path
         assert 'os.getenv("DOPEMUX_GPTR_TRANSPORT", "stdio").lower()' in text, path
         assert 'module.mcp.run(transport="stdio")' in text, path
-        assert 'DOPEMUX_GPTR_TRANSPORT=sse exec python /app/server.py' in text, path
+        assert "COPY docker/mcp-servers-source/gptr-mcp/gptr_streamable_http.py" in text, path
+        assert 'CMD ["python", "/app/gptr_streamable_http.py"]' in text, path

@@ -1,0 +1,134 @@
+{
+  "findings": [],
+  "max_lane": "L2",
+  "model_audit_required": true,
+  "model_call_budget": {
+    "auditor": 1,
+    "implementer": 1
+  },
+  "notes": [],
+  "paths": [
+    {
+      "lane": "L2",
+      "path": ".claude/claude.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/ctx/index-search.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/ctx/search-here.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dcp/denylist-check.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dcp/doctor.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/backlinks.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/block.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/blocked.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/cancel.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/complete-tree.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/complete.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/context.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/depends.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/implement.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/next.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/note.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/notes.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/preview.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/reopen.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/resume.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/search.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/start.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/dx/tree.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/mcp/doctor.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/mem/recap.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/commands/proof/bundle.md"
+    },
+    {
+      "lane": "L2",
+      "path": ".claude/modules/shared/governance-principles.md"
+    },
+    {
+      "lane": "L2",
+      "path": "AGENTS.md"
+    },
+    {
+      "lane": "L2",
+      "path": "docs/03-reference/dx-command-authoring.md"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/claude/configurator.py"
+    }
+  ],
+  "proof_only": false,
+  "status": "PASS"
+}

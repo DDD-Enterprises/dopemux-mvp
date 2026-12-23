@@ -13,6 +13,21 @@ from dopemux.commands import mcp_commands
 from dopemux.mcp.project_identity import resolve_project_identity
 
 
+@pytest.fixture(autouse=True)
+def _no_live_memory_gate_inputs(monkeypatch):
+    """`generate --apply` runs the Codex memory gate: never touch the keychain or a socket here."""
+    from dopemux.auth import TokenNotFoundError
+
+    def _no_token(principal):
+        raise TokenNotFoundError(f"test double: no token for {principal}")
+
+    def _unreachable(port):
+        raise mcp_commands._HealthProbeError("test double: no live server")
+
+    monkeypatch.setattr(mcp_commands, "get_token", _no_token)
+    monkeypatch.setattr(mcp_commands, "_fetch_health", _unreachable)
+
+
 def _identity(path):
     return SimpleNamespace(project_root=path)
 
@@ -44,8 +59,8 @@ def test_mcp_init_keeps_matching_committed_template_and_writes_envrc(tmp_path, m
     mcp_path = tmp_path / mcp_commands.PROJECT_MCP_FILENAME
     mcp_path.write_text(json.dumps(template, indent=2) + "\n")
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
 
     result = CliRunner().invoke(mcp_commands.mcp_init_cmd, [])
@@ -65,7 +80,7 @@ def test_committed_mcp_json_matches_root_catalog_defaults():
     catalog = yaml.safe_load((repo_root / "mcp_catalog.yaml").read_text())
     defaults = catalog.get("defaults", {}).get("per_worktree", [])
 
-    expected = mcp_commands._build_local_mcp_json(defaults, catalog)
+    expected = mcp_commands._build_local_mcp_json(defaults, catalog, repo_root=repo_root)
     actual = json.loads((repo_root / ".mcp.json").read_text())
 
     assert actual == expected
@@ -75,8 +90,8 @@ def test_mcp_add_appends_primary_and_extra_catalog_ports(tmp_path, monkeypatch):
     catalog = _catalog()
     (tmp_path / mcp_commands.PROJECT_MCP_FILENAME).write_text('{"mcpServers": {}}\n')
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
 
     result = CliRunner().invoke(mcp_commands.mcp_add_cmd, ["conport"])
@@ -348,7 +363,7 @@ def test_project_identity_allows_explicit_project_root_outside_git(tmp_path):
 
 def test_load_catalog_falls_back_to_bundled_default(tmp_path, monkeypatch):
     monkeypatch.delenv(mcp_commands.CATALOG_ENV_VAR, raising=False)
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
 
     catalog = mcp_commands._load_catalog()
 
@@ -367,7 +382,7 @@ def test_sync_globals_dry_run_reports_additions_without_writing(tmp_path, monkey
     global_path.write_text(json.dumps({"mcpServers": {}}, indent=2) + "\n")
     original_bytes = global_path.read_bytes()
 
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "_claude_global_path", lambda: global_path)
 
     result = CliRunner().invoke(mcp_commands.mcp_sync_globals_cmd, [])
@@ -394,7 +409,7 @@ def test_sync_globals_apply_writes_backup_and_preserves_user_description(tmp_pat
         }
     }, indent=2) + "\n")
 
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "_claude_global_path", lambda: global_path)
 
     result = CliRunner().invoke(mcp_commands.mcp_sync_globals_cmd, ["--apply"])
@@ -417,7 +432,7 @@ def test_sync_globals_keeps_extra_entries_without_prune(tmp_path, monkeypatch):
         }
     }, indent=2) + "\n")
 
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "_claude_global_path", lambda: global_path)
 
     result = CliRunner().invoke(mcp_commands.mcp_sync_globals_cmd, ["--apply"])
@@ -437,7 +452,7 @@ def test_sync_globals_prune_removes_unknown_entries(tmp_path, monkeypatch):
         }
     }, indent=2) + "\n")
 
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "_claude_global_path", lambda: global_path)
 
     result = CliRunner().invoke(mcp_commands.mcp_sync_globals_cmd, ["--apply", "--prune"])
@@ -450,7 +465,7 @@ def test_sync_globals_prune_removes_unknown_entries(tmp_path, monkeypatch):
 
 def test_mcp_generate_dry_run_reports_outputs_without_writing(tmp_path, monkeypatch):
     catalog = _singleton_catalog()
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
 
     result = CliRunner().invoke(
         mcp_commands.mcp_generate_cmd,
@@ -466,7 +481,7 @@ def test_mcp_generate_dry_run_reports_outputs_without_writing(tmp_path, monkeypa
 
 def test_mcp_generate_apply_requires_output_dir(monkeypatch):
     catalog = _singleton_catalog()
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
 
     result = CliRunner().invoke(mcp_commands.mcp_generate_cmd, ["--apply"])
 
@@ -479,8 +494,8 @@ def test_mcp_generate_apply_writes_output_dir_and_in_repo_agent_targets(tmp_path
     output_dir = tmp_path / "out"
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(repo_dir))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(repo_dir))
 
     result = CliRunner().invoke(
         mcp_commands.mcp_generate_cmd,
@@ -493,7 +508,6 @@ def test_mcp_generate_apply_writes_output_dir_and_in_repo_agent_targets(tmp_path
         "claude/mcpServers.json",
         "codex/config.toml",
         "opencode/opencode.managed.jsonc",
-        "copilot/mcp-proxy-config.copilot.yaml",
         "health/mcp-health-probes.json",
         "docs/mcp-fleet.md",
     }
@@ -509,14 +523,18 @@ def test_mcp_generate_apply_writes_output_dir_and_in_repo_agent_targets(tmp_path
     }
     # In-repo agent targets are written by --apply (ADR-MCPINT-001 §2)…
     assert (repo_dir / "opencode.jsonc").exists()
-    assert (repo_dir / "mcp-proxy-config.copilot.yaml").exists()
-    # …except the sequenced codex target, which is refused without --allow-sequenced.
+    # …except the codex target, which is written only when the memory gate holds
+    # (no envrc and no token in this temp repo, so it does not).
     assert not (repo_dir / ".codex" / "config.toml").exists()
-    assert "DMX-MEMSPINE-IDENTITY-005" in result.output
-    assert "actor_authentication.enabled" in result.output
+    assert (output_dir / "codex" / "config.toml").is_file()
+    assert "Refused to write .codex/config.toml" in result.output
+    assert "gate check 1 (server health) dope-memory" in result.output
+    assert "gate check 1 (server health) conport" in result.output
+    assert "gate check 2 (runner token) runner:codex" in result.output
+    assert "actor_authentication" not in result.output
 
 
-def test_mcp_generate_apply_allow_sequenced_merges_codex_config(tmp_path, monkeypatch):
+def test_mcp_generate_apply_merges_codex_config_when_the_memory_gate_holds(tmp_path, monkeypatch):
     catalog = _singleton_catalog()
     output_dir = tmp_path / "out"
     repo_dir = tmp_path / "repo"
@@ -524,12 +542,17 @@ def test_mcp_generate_apply_allow_sequenced_merges_codex_config(tmp_path, monkey
     (repo_dir / ".codex" / "config.toml").write_text(
         'model = "gpt-5.5"\n\n[agents]\nmax_threads = 4\n'
     )
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(repo_dir))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(repo_dir))
+    monkeypatch.setattr(
+        mcp_commands,
+        "evaluate_codex_memory_gate",
+        lambda _repo: mcp_commands.CodexMemoryGate((mcp_commands.GateCheck("all", True, "ok"),)),
+    )
 
     result = CliRunner().invoke(
         mcp_commands.mcp_generate_cmd,
-        ["--apply", "--output-dir", str(output_dir), "--allow-sequenced"],
+        ["--apply", "--output-dir", str(output_dir)],
     )
 
     assert result.exit_code == 0, result.output
@@ -538,6 +561,27 @@ def test_mcp_generate_apply_allow_sequenced_merges_codex_config(tmp_path, monkey
     assert "[agents]" in codex_text
     assert "# BEGIN dopemux-managed mcp_servers" in codex_text
     assert '[mcp_servers."exa"]' in codex_text
+
+
+def test_mcp_generate_rejects_allow_sequenced_and_names_the_new_gate(tmp_path, monkeypatch):
+    catalog = _singleton_catalog()
+    repo_dir = tmp_path / "repo"
+    repo_dir.mkdir()
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(repo_dir))
+
+    result = CliRunner().invoke(
+        mcp_commands.mcp_generate_cmd,
+        ["--apply", "--output-dir", str(tmp_path / "out"), "--allow-sequenced"],
+    )
+
+    assert result.exit_code != 0
+    assert "--allow-sequenced was removed" in result.output
+    assert "auth_mode" in result.output
+    assert "runner:codex" in result.output
+    assert "actor_authentication" not in result.output
+    assert not (repo_dir / ".codex").exists()
+    assert not (tmp_path / "out").exists()
 
 
 def test_mcp_generate_apply_preserves_opencode_user_keys(tmp_path, monkeypatch):
@@ -549,8 +593,8 @@ def test_mcp_generate_apply_preserves_opencode_user_keys(tmp_path, monkeypatch):
         '{\n  "instructions": ["AGENTS.md"],\n  "mcp": {"legacy": {"type": "local"}},\n'
         '  "permission": {"pal_*": "ask"}\n}\n'
     )
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(repo_dir))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(repo_dir))
 
     result = CliRunner().invoke(
         mcp_commands.mcp_generate_cmd,
@@ -578,7 +622,7 @@ def test_mcp_ensure_fast_uses_local_checks_without_subprocess(tmp_path, monkeypa
     monkeypatch.delenv("DOPEMUX_WORKSPACE_ROOT", raising=False)
     monkeypatch.delenv("DOPEMUX_PROJECT_ROOT", raising=False)
     monkeypatch.delenv("TASK_ORCHESTRATOR_PROJECT_ROOT", raising=False)
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(
         mcp_commands,
         "resolve_project_identity",
@@ -610,7 +654,7 @@ def test_mcp_ensure_fast_reports_missing_local_config(tmp_path, monkeypatch):
     monkeypatch.delenv("DOPEMUX_WORKSPACE_ROOT", raising=False)
     monkeypatch.delenv("DOPEMUX_PROJECT_ROOT", raising=False)
     monkeypatch.delenv("TASK_ORCHESTRATOR_PROJECT_ROOT", raising=False)
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(
         mcp_commands,
         "resolve_project_identity",
@@ -632,8 +676,8 @@ def test_mcp_ensure_full_fails_closed_when_docker_missing(tmp_path, monkeypatch)
     )
     (tmp_path / mcp_commands.ENVRC_FILENAME).write_text("export CONPORT_MCP_PORT=3005\n")
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
     monkeypatch.setattr(mcp_commands.shutil, "which", lambda name: None)
 
@@ -679,8 +723,8 @@ def test_mcp_ensure_full_runs_bounded_remediation_sequence(tmp_path, monkeypatch
         calls.append((cmd, kwargs.get("cwd"), kwargs.get("timeout")))
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
     monkeypatch.setattr(mcp_commands.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
@@ -764,8 +808,8 @@ def test_mcp_ensure_full_subprocess_timeout_surfaces_as_click_exception(tmp_path
     def fake_run(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout"))
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
     monkeypatch.setattr(mcp_commands.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(mcp_commands.subprocess, "run", fake_run)
@@ -806,10 +850,10 @@ def test_doctor_aggregates_problems_and_exits_nonzero(tmp_path, monkeypatch):
     }, indent=2) + "\n")
     # No mcp_commands.ENVRC_FILENAME (.envrc.dopemux-mcp) file → that's a separate problem.
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_catalog_path", lambda: None)
+    monkeypatch.setattr(mcp_commands, "_catalog_path", lambda *_a, **_k: None)
     # Ensure required env is unset and port appears unreachable.
     monkeypatch.delenv("DOPEMUX_WORKSPACE_ID", raising=False)
     monkeypatch.delenv("CONPORT_MCP_PORT", raising=False)
@@ -855,10 +899,10 @@ def test_doctor_runs_relative_stdio_resolution_from_repo_root(tmp_path, monkeypa
         },
     }
 
-    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False: str(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda: catalog)
+    monkeypatch.setattr(mcp_commands, "get_repo_root", lambda fallback_cwd=False, **_kw: str(tmp_path))
+    monkeypatch.setattr(mcp_commands, "_load_catalog", lambda *_a, **_k: catalog)
     monkeypatch.setattr(mcp_commands, "resolve_project_identity", lambda **_: _identity(tmp_path))
-    monkeypatch.setattr(mcp_commands, "_catalog_path", lambda: None)
+    monkeypatch.setattr(mcp_commands, "_catalog_path", lambda *_a, **_k: None)
     monkeypatch.delenv("TASK_ORCHESTRATOR_PROJECT_ROOT", raising=False)
     subdir = tmp_path / "nested"
     subdir.mkdir()

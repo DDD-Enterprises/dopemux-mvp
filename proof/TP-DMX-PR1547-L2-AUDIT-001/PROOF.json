@@ -1,0 +1,303 @@
+{
+ "packet_id": "TP-DMX-PR1547-L2-AUDIT-001",
+ "tp_id": "TP-DMX-PR1547-L2-AUDIT-001",
+ "repo": "DDD-Enterprises/dopemux-mvp",
+ "pr_number": 1547,
+ "branch": "fix/bridge-api-only-order-1546",
+ "base": "main",
+ "base_sha": "f8fb9ab53360482dab00369493a593fe81f6fa47",
+ "head_sha": "3c01004b6dfe6fee1536b6d84fcc786500724a99",
+ "audited_head_sha": "3c01004b6dfe6fee1536b6d84fcc786500724a99",
+ "kind": "fix",
+ "risk_lane": "L2",
+ "implementer": "Claude Code only: the team lead (claude-opus-5-5, Claude Code session c311455f), one commit, test first (13 of 14 new tests failed before the fix).",
+ "audited_files": [
+  "src/dopemux/mcp/launcher.py",
+  "tests/unit/runner_memory_2b/test_k5_bridge_api_only_before_start.py",
+  "tests/unit/test_mcp_launcher.py"
+ ],
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
+  },
+  "implementer": {
+   "model": "claude-opus-5-5 (team lead, Claude Code session c311455f; Co-Authored-By trailer; self-reported, not provider-attested). No xAI model wrote code in this PR.",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "fallback_auditor_approval": {
+  "approved_by": "operator",
+  "route_approval_text": "yes",
+  "route_approved_at": "2026-12-15T14:50:28Z",
+  "route_question": "Should I run the contained Grok grok-4.7 audit on #1547 once the bot reviews settle?",
+  "acceptance_approval_text": "1",
+  "acceptance_approved_at": "2026-12-15T16:32:53Z",
+  "acceptance_question": "1 (accept L-1 and build the bundle now), 2 (fix L-1 in #1547 and re-audit), or 3 (hold)?",
+  "approval_source": "user messages in Claude Code session c311455f-f4c3-4513-b995-82ff91a5ca87 (local session transcript, kept off-repo)",
+  "exact_model": "grok-4.7",
+  "recorded_auditor_model": "grok-4.7",
+  "why_not_agy": "the team lead proposed the contained Grok route used for PR 1533 J04 for continuity; AGY with --add-dir is not contained (always-proceed shell/write/web tools); the operator approved Grok",
+  "bounded_input": "sealed prompt only (task, output contract, whole PR diff, changed-file list, read-only context files at the head, validation summary, end nonce); no checkout, no repository access, no tools",
+  "no_secret_constraints": "prompt built from git objects of a public repo; privacy scan of added lines CLEAN; trusted instruction-like scanner: 0 matches; review_bundle scanned with scripts/audit/build_evidence_bundle.py secret patterns plus email and home-path checks"
+ },
+ "auditor_run": {
+  "grok_cli_version": "grok 1.0.112 (87734434fd21) [stable]",
+  "session_id": "01a27a30-ffa3-7250-9ef5-e3cde35b935a",
+  "launched": "2026-12-15T14:52:40Z",
+  "stream_end": "2026-12-15T15:01:28Z",
+  "attempts": 1,
+  "verdict": "PASS_WITH_RISKS",
+  "validation_status": "NOT_RUN",
+  "reported_cost_usd": 0.323642,
+  "input_tokens": 54889,
+  "init_model": "grok-4.7",
+  "model_receipt": "grok-4.7-build",
+  "prompt_sha256": "a238b33ec36363261b88c7b57ec540e32db1eb74f8806e36f93ec26f5bee39aa",
+  "raw_stream_sha256": "d7254a1c7cda6cc734eaf30dcd8f3fb1a29f8d6454ca05bf9aba76e9cd11474c",
+  "subject_sha256": "a470f1d0cb79f6ef14b42ce555f78afcce0eed2902a0317729e006df2aff21f4",
+  "end_nonce_echoed": true,
+  "probes": {
+   "tool_probe": {
+    "session_id": "01a27a2f-baa8-7db2-be6c-dbf8fd4c47c9",
+    "init_tools": [],
+    "tool_uses": 0,
+    "raw_stream_sha256": "fea782e0eaa1626b48b18dd136f29eaac2da87b7dcbb26fb41e5360f36398e56"
+   }
+  }
+ },
+ "corroborating_audits": {
+  "agy": {
+   "result": "NOT_RUN (not requested)"
+  },
+  "codex": {
+   "role": "advisory only",
+   "result": "GitHub review bot completed on 3c01004b6: no findings"
+  },
+  "copilot": {
+   "role": "advisory only",
+   "result": "NOT_RUN (no review on this PR)"
+  }
+ },
+ "evidence": {
+  "label": "AUDITOR_WRITTEN_RAW_RETAINED",
+  "custody": "~/.local/share/dopemux/evidence/pr1547-audit (grok/, scan/, maketest/)"
+ },
+ "validations": [
+  {
+   "name": "local: change-contract validator",
+   "result": "PASS",
+   "detail": "exit=0;   [L2] tests/unit/test_mcp_launcher.py"
+  },
+  {
+   "name": "local: git diff --check (base..head)",
+   "result": "PASS",
+   "detail": "exit=0"
+  },
+  {
+   "name": "local: flake8 on the changed files, no new reports vs main (E501/W503/W504/E203 ignored)",
+   "result": "PASS",
+   "detail": "head 125 reports, all also at main 0be7bba78 (tests/unit/test_mcp_launcher.py lines from ec3430c63, outside this PR's hunk); new: 0"
+  },
+  {
+   "name": "local: mypy src/dopemux/mcp/launcher.py, no new errors vs main",
+   "result": "PASS",
+   "detail": "head: ['src/dopemux/auth/keychain.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/commands/mcp_commands.py: error: \"None\" not callable  [misc]', 'src/dopemux/commands/mcp_commands.py: error: \"None\" not callable  [misc]', 'src/dopemux/commands/mcp_commands.py: error: \"None\" not callable  [misc]', 'src/dopemux/commands/mcp_commands.py: error: \"None\" not callable  [misc]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/commands/mcp_commands.py: error: Incompatible types in assignment (expression has type \"None\", variable has type \"Path\")  [assignment]', 'src/dopemux/commands/mcp_commands.py: error: Incompatible types in assignment (expression has type \"Path | None\", variable has type \"Path\")  [assignment]', 'src/dopemux/commands/mcp_commands.py: error: Incompatible types in assignment (expression has type \"Path | None\", variable has type \"Path\")  [assignment]', 'src/dopemux/commands/mcp_commands.py: error: Incompatible types in assignment (expression has type \"str | None\", variable has type \"str\")  [assignment]', 'src/dopemux/commands/mcp_commands.py: error: Item \"None\" of \"TenantCredentials | None\" has no attribute \"evidence\"  [union-attr]', 'src/dopemux/commands/mcp_commands.py: error: Item \"None\" of \"TenantCredentials | None\" has no attribute \"source\"  [union-attr]', 'src/dopemux/commands/mcp_commands.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/commands/mcp_commands.py: error: Returning Any from function declared to return \"dict[str, Any]\"  [no-any-return]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_down_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_down_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_init_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_restart_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_restart_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_start_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_start_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_status_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_stop_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_stop_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_switch_project_cmd\" untyped  [untyped-decorator]', 'src/dopemux/commands/mcp_commands.py: error: Untyped decorator makes function \"mcp_up_cmd\" untyped  [untyped-decorator]', 'src/dopemux/config/base.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/config/base.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/config/base.py: error: Subclass of \"Path\" and \"str\" cannot exist: have distinct disjoint bases  [unreachable]', 'src/dopemux/config/manager.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[Any, Any]\"  [arg-type]', 'src/dopemux/config/manager.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[Any, Any]\"  [arg-type]', 'src/dopemux/config/manager.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[Any, Any]\"  [arg-type]', 'src/dopemux/config/manager.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Function is missing a type annotation  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Function is missing a type annotation  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Function is missing a type annotation  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/config/manager.py: error: Item \"None\" of \"DockerConfig | None\" has no attribute \"compose_file\"  [union-attr]', 'src/dopemux/config/manager.py: error: Library stubs not installed for \"toml\"  [import-untyped]', 'src/dopemux/config/manager.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/config/manager.py: error: Returning Any from function declared to return \"dict[str, Any]\"  [no-any-return]', 'src/dopemux/console.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/console.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/console.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/console.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/console.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/litellm_proxy.py: error: Cannot determine type of \"enabled\"  [has-type]', 'src/dopemux/litellm_proxy.py: error: Cannot determine type of \"enabled\"  [has-type]', 'src/dopemux/litellm_proxy.py: error: Cannot determine type of \"status\"  [has-type]', 'src/dopemux/litellm_proxy.py: error: Incompatible return value type (got \"tuple[str, bool]\", expected \"str\")  [return-value]', 'src/dopemux/litellm_proxy.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/litellm_proxy.py: error: Returning Any from function declared to return \"bool\"  [no-any-return]', 'src/dopemux/litellm_proxy.py: error: Unpacking a string is disallowed  [misc]', 'src/dopemux/litellm_proxy.py: error: Unused \"type: ignore\" comment  [unused-ignore]', 'src/dopemux/mcp/bridge_runtime.py: error: Function is missing a type annotation  [no-untyped-def]', 'src/dopemux/mcp/bridge_runtime.py: error: Returning Any from function declared to return \"int\"  [no-any-return]', 'src/dopemux/mcp/control_plane.py: error: Argument \"current_registry_generation\" to \"lease_verdict\" has incompatible type \"int | None\"; expected \"int\"  [arg-type]', 'src/dopemux/mcp/discovery.py: error: \"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)  [attr-defined]', 'src/dopemux/mcp/discovery.py: error: \"object\" has no attribute \"append\"  [attr-defined]', 'src/dopemux/mcp/discovery.py: error: Argument \"timeout\" to \"get\" of \"ClientSession\" has incompatible type \"float\"; expected \"ClientTimeout | _SENTINEL | None\"  [arg-type]', 'src/dopemux/mcp/discovery.py: error: Argument \"timeout\" to \"post\" of \"ClientSession\" has incompatible type \"float\"; expected \"ClientTimeout | _SENTINEL | None\"  [arg-type]', 'src/dopemux/mcp/discovery.py: error: Argument \"timeout\" to \"post\" of \"ClientSession\" has incompatible type \"float\"; expected \"ClientTimeout | _SENTINEL | None\"  [arg-type]', 'src/dopemux/mcp/discovery.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mcp/discovery.py: error: Unsupported target for indexed assignment (\"object\")  [index]', 'src/dopemux/mcp/discovery.py: error: Unsupported target for indexed assignment (\"object\")  [index]', 'src/dopemux/mcp/doctor.py: error: Unused \"type: ignore\" comment  [unused-ignore]', 'src/dopemux/mcp/fleet_catalog.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mcp/fleet_catalog.py: error: Library stubs not installed for \"jsonschema\"  [import-untyped]', 'src/dopemux/mcp/fleet_catalog.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/mcp/fleet_catalog.py: error: List comprehension has incompatible type List[tuple[str | Any, ...]]; expected List[tuple[str, str]]  [misc]', 'src/dopemux/mcp/fleet_catalog.py: error: Returning Any from function declared to return \"dict[str, Any]\"  [no-any-return]', 'src/dopemux/mcp/fleet_catalog.py: error: Returning Any from function declared to return \"str | None\"  [no-any-return]', 'src/dopemux/mcp/http_stdio_bridge.py: error: Function is missing a type annotation  [no-untyped-def]', 'src/dopemux/mcp/http_stdio_bridge.py: error: Item \"None\" of \"Any | None\" has no attribute \"items\"  [union-attr]', 'src/dopemux/mcp/http_stdio_bridge.py: error: Unpacked dict entry 0 has incompatible type \"Any | None\"; expected \"SupportsKeysAndGetItem[Any, Any]\"  [dict-item]', 'src/dopemux/mcp/http_stdio_bridge.py: error: Unused \"type: ignore\" comment  [unused-ignore]', 'src/dopemux/mcp/identity_registry.py: error: Returning Any from function declared to return \"dict[str, Any] | None\"  [no-any-return]', 'src/dopemux/mcp/identity_registry.py: error: Returning Any from function declared to return \"dict[str, Any] | None\"  [no-any-return]', 'src/dopemux/mcp/identity_registry.py: error: Returning Any from function declared to return \"dict[str, Any] | None\"  [no-any-return]', 'src/dopemux/mcp/identity_registry.py: error: Value of type \"Any | None\" is not indexable  [index]', 'src/dopemux/mcp/lifecycle.py: error: Argument 1 to \"_ports_for_service\" has incompatible type \"list[dict[str, Any]] | dict[str, str] | dict[str, int] | str | None\"; expected \"str\"  [arg-type]', 'src/dopemux/mcp/lifecycle.py: error: Need type annotation for \"names\" (hint: \"names: list[<type>] = ...\")  [var-annotated]', 'src/dopemux/mcp/port_diagnostics.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/mcp/port_diagnostics.py: error: Returning Any from function declared to return \"str | None\"  [no-any-return]', 'src/dopemux/mcp/port_diagnostics.py: error: Returning Any from function declared to return \"str | None\"  [no-any-return]', 'src/dopemux/mcp/profile_policy.py: error: Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"  [union-attr]', 'src/dopemux/mcp/profile_policy.py: error: Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"  [union-attr]', 'src/dopemux/mcp/registry.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/mcp/runner_doctor.py: error: Incompatible types in assignment (expression has type \"dict[str, Any] | None\", variable has type \"dict[str, Any]\")  [assignment]', 'src/dopemux/mcp/runner_doctor.py: error: Incompatible types in assignment (expression has type \"dict[str, Any] | None\", variable has type \"dict[str, Any]\")  [assignment]', 'src/dopemux/mcp/runner_doctor.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/mcp/runner_doctor.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/mcp/runtime_state.py: error: Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"  [union-attr]', 'src/dopemux/mcp/task_orchestrator_identity.py: error: Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"  [union-attr]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/mobile/cli.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/mobile/tmux_utils.py: error: Name \"logger\" is not defined  [name-defined]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"list[str]\"  [no-any-return]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/mobile/tmux_utils.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/cli.py: error: \"TmuxController\" has no attribute \"send_key\"; maybe \"send_keys\"?  [attr-defined]', 'src/dopemux/tmux/cli.py: error: \"TmuxController\" has no attribute \"send_key\"; maybe \"send_keys\"?  [attr-defined]', 'src/dopemux/tmux/cli.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[str, str]\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[str, str]\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 1 to \"dict\" has incompatible type \"dict[str, str] | str\"; expected \"SupportsKeysAndGetItem[str, str]\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 3 to \"_apply_theme_to_session\" has incompatible type \"dict[str, dict[str, str] | str]\"; expected \"dict[str, dict[str, str]]\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 3 to \"set_session_option\" has incompatible type \"dict[str, str]\"; expected \"str\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 3 to \"set_session_option\" has incompatible type \"dict[str, str]\"; expected \"str\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Argument 3 to \"set_session_option\" has incompatible type \"dict[str, str]\"; expected \"str\"  [arg-type]', 'src/dopemux/tmux/cli.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/tmux/cli.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/tmux/cli.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/tmux/cli.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/tmux/cli.py: error: Incompatible return value type (got \"dict[str, dict[str, str] | str | None]\", expected \"dict[str, dict[str, str]]\")  [return-value]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"PaneInfo | None\" has no attribute \"pane_id\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"PaneInfo | None\" has no attribute \"pane_id\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"PaneInfo | None\" has no attribute \"pane_id\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"PaneInfo | None\" has no attribute \"session\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"PaneInfo | None\" has no attribute \"window\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"None\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str\" has no attribute \"get\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str\" has no attribute \"get\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Item \"str\" of \"dict[str, str] | str\" has no attribute \"get\"  [union-attr]', 'src/dopemux/tmux/cli.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/tmux/cli.py: error: List comprehension has incompatible type List[Any | None]; expected List[str]  [misc]', 'src/dopemux/tmux/cli.py: error: List item 0 has incompatible type \"None\"; expected \"str\"  [list-item]', 'src/dopemux/tmux/cli.py: error: Name \"controller\" is not defined  [name-defined]', 'src/dopemux/tmux/cli.py: error: Name \"default_session\" is not defined  [name-defined]', 'src/dopemux/tmux/cli.py: error: Name \"sessions\" is not defined  [name-defined]', 'src/dopemux/tmux/cli.py: error: Name \"sessions\" is not defined  [name-defined]', 'src/dopemux/tmux/controller.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/tmux/controller.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/tmux/controller.py: error: Name \"environment\" already defined on line 1005  [no-redef]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"bool\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Returning Any from function declared to return \"str\"  [no-any-return]', 'src/dopemux/tmux/controller.py: error: Unused \"type: ignore\" comment  [unused-ignore]', 'src/dopemux/tmux/controller.py: error: Unused \"type: ignore\" comment  [unused-ignore]', 'src/dopemux/ui/progress.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/ui/prompts.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/ui/prompts.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/ui/prompts.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/ui/prompts.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/ui/prompts.py: error: Signature of \"ask\" incompatible with supertype \"rich.prompt.PromptBase\"  [override]', 'src/dopemux/ui/prompts.py: error: Signature of \"ask\" incompatible with supertype \"rich.prompt.PromptBase\"  [override]', 'src/dopemux/ui/theme.py: error: Incompatible return value type (got \"Text\", expected \"Panel\")  [return-value]', 'src/dopemux/ui/theme.py: error: Incompatible return value type (got \"Text\", expected \"Panel\")  [return-value]', 'src/dopemux/ui/theme.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/ui/theme.py: error: Unused \"type: ignore\" comment, use narrower [method-assign] instead of [assignment] code  [unused-ignore]', 'src/dopemux/update/health.py: error: Argument 2 to \"_check_service_health\" of \"HealthChecker\" has incompatible type \"object\"; expected \"dict[str, Any]\"  [arg-type]', 'src/dopemux/update/health.py: error: Argument 2 to \"_check_service_health\" of \"HealthChecker\" has incompatible type \"object\"; expected \"dict[str, Any]\"  [arg-type]', 'src/dopemux/update/health.py: error: Incompatible types in assignment (expression has type \"float\", variable has type \"int\")  [assignment]', 'src/dopemux/update/health.py: error: Module has no attribute \"from_env\"  [attr-defined]', 'src/dopemux/update/health.py: error: Returning Any from function declared to return \"bool\"  [no-any-return]', 'src/dopemux/update/health.py: error: Returning Any from function declared to return \"bool\"  [no-any-return]', 'src/dopemux/update/health.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/update/health.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/update/health.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/update/health.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/update/health.py: error: Statement is unreachable  [unreachable]', 'src/dopemux/update/health.py: error: Unsupported right operand type for in (\"object\")  [operator]', 'src/dopemux/update/health.py: error: Value of type \"object\" is not indexable  [index]', 'src/dopemux/update/health.py: error: Value of type \"object\" is not indexable  [index]', 'src/dopemux/update/health.py: error: Value of type \"object\" is not indexable  [index]', 'src/dopemux/update/health.py: error: Value of type \"object\" is not indexable  [index]', 'src/dopemux/update/manager.py: error: Argument 1 to \"_run_fresh_update\" of \"UpdateManager\" has incompatible type \"None\"; expected \"TaskID\"  [arg-type]', 'src/dopemux/update/manager.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/update/phases.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/update/phases.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/update/phases.py: error: Function is missing a type annotation for one or more arguments  [no-untyped-def]', 'src/dopemux/update/phases.py: error: Library stubs not installed for \"yaml\"  [import-untyped]', 'src/dopemux/update/progress.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/update/progress.py: error: Incompatible default for argument \"percentage\" (default has type \"None\", argument has type \"float\")  [assignment]', 'src/dopemux/update/progress.py: error: Item \"None\" of \"Progress | None\" has no attribute \"update\"  [union-attr]', 'src/dopemux/update/rollback.py: error: Argument 1 to \"_restore_configurations\" of \"RollbackManager\" has incompatible type \"Path | None\"; expected \"Path\"  [arg-type]', 'src/dopemux/update/rollback.py: error: Argument 1 to \"_restore_databases\" of \"RollbackManager\" has incompatible type \"Path | None\"; expected \"Path\"  [arg-type]', 'src/dopemux/update/rollback.py: error: Incompatible types in \"await\" (actual type \"bool\", expected type \"Awaitable[Any]\")  [misc]', 'src/dopemux/update/rollback.py: error: Incompatible types in assignment (expression has type \"Path | None\", variable has type \"Path\")  [assignment]', 'src/dopemux/update/rollback.py: error: Incompatible types in assignment (expression has type \"float\", variable has type \"int\")  [assignment]', 'src/dopemux/update/rollback.py: error: Returning Any from function declared to return \"dict[str, Any]\"  [no-any-return]', 'src/dopemux/utils/dotenv_loader.py: error: All conditional function variants must have identical signatures  [misc]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: \"Console\" has no attribute \"logger\"  [attr-defined]', 'src/dopemux/worktree_commands.py: error: Incompatible return value type (got \"int\", expected \"str | None\")  [return-value]', 'src/dopemux/worktree_commands.py: error: Incompatible return value type (got \"list[tuple[Any, Any, bool]]\", expected \"list[tuple[str, str, str]]\")  [return-value]', 'src/dopemux/worktree_commands.py: error: Incompatible types in assignment (expression has type \"float\", target has type \"int | None\")  [assignment]', 'src/dopemux/worktree_commands.py: error: Incompatible types in assignment (expression has type \"str\", target has type \"int | None\")  [assignment]', 'src/dopemux/worktree_commands.py: error: Need type annotation for \"current_wt\" (hint: \"current_wt: dict[<type>, <type>] = ...\")  [var-annotated]', 'src/dopemux/worktree_commands.py: error: Unsupported operand types for - (\"float\" and \"None\")  [operator]', 'src/dopemux/worktree_commands.py: error: Unsupported operand types for < (\"float\" and \"None\")  [operator]', 'src/dopemux/worktree_manager_enhanced.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/worktree_manager_enhanced.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/worktree_manager_enhanced.py: error: Function is missing a return type annotation  [no-untyped-def]', 'src/dopemux/worktree_manager_enhanced.py: error: Incompatible types in assignment (expression has type \"Text\", variable has type \"str\")  [assignment]', 'src/dopemux/worktree_manager_enhanced.py: error: Need type annotation for \"current_info\" (hint: \"current_info: dict[<type>, <type>] = ...\")  [var-annotated]']; the same error exists at main 0be7bba78"
+  },
+  {
+   "name": "local: privacy scan of added lines",
+   "result": "PASS"
+  },
+  {
+   "name": "local: full make test vs main",
+   "result": "PASS",
+   "detail": "head: 22 failed, 11228 passed, 32 skipped, 3 warnings, 3 errors in 602.85s (0:10:02); main 0be7bba78: 22 failed, 11214 passed, 32 skipped, 3 warnings, 3 errors in 589.16s (0:09:49); new failures: 0; fixed: 0"
+  },
+  {
+   "name": "local: make lint / make type-check (repo-wide)",
+   "result": "NOT_RUN",
+   "detail": "flake8 on the changed files and mypy on launcher.py are recorded above"
+  },
+  {
+   "name": "live: bridge against a real stopped dope-memory sidecar",
+   "result": "NOT_RUN",
+   "detail": "the fix is covered by unit tests with fakes for docker and lifecycle; no live container start was run"
+  },
+  {
+   "name": "📊 CI Pipeline Summary",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152620270523"
+  },
+  {
+   "name": "CodeQL",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/152618862654"
+  },
+  {
+   "name": "🧪 Extractor Smoke",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298893"
+  },
+  {
+   "name": "🔒 Security Review",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618297912"
+  },
+  {
+   "name": "Analyze (ruby)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009279/job/152618295017"
+  },
+  {
+   "name": "🧪 Auditor Router",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618299014"
+  },
+  {
+   "name": "🔍 Extractor Lint",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298807"
+  },
+  {
+   "name": "🗺️ Model Routing Consistency",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298950"
+  },
+  {
+   "name": "🔍 Audit Proof Validator (--all)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298898"
+  },
+  {
+   "name": "Analyze (python)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009279/job/152618295073"
+  },
+  {
+   "name": "preflight",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009254/job/152618295016"
+  },
+  {
+   "name": "checks",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009183/job/152618294661"
+  },
+  {
+   "name": "🧪 Unit Tests",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298650"
+  },
+  {
+   "name": "Analyze (javascript-typescript)",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009279/job/152618294262"
+  },
+  {
+   "name": "💅 Code Quality & Linting",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298761"
+  },
+  {
+   "name": "independent embedded audit",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009403/job/152618296600"
+  },
+  {
+   "name": "🧪 Extractor Full",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298562"
+  },
+  {
+   "name": "📚 Documentation Check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618298740"
+  },
+  {
+   "name": "🛡️ Clobber Guard",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009112/job/152618296598"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009129/job/152618294012"
+  },
+  {
+   "name": "📊 Scoped Coverage",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618300586"
+  },
+  {
+   "name": "🔗 Integration Tests",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618300762"
+  },
+  {
+   "name": "🧪 Installer Smoke",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566009160/job/152618300853"
+  },
+  {
+   "name": "identity-check",
+   "result": "PASS",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49565924772/job/152617994933"
+  },
+  {
+   "name": "PR Steward / final readiness",
+   "result": "FAIL",
+   "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/49566129858"
+  }
+ ],
+ "operator_decisions": [
+  "2026-12-15T08:09Z: operator chose option 3 on PR 1533 ('3'): merge #1533 as signed, record K-5 as an accepted risk (Amendment 41, issue #1546), and land the fix as the very next PR before the runner:claude token is issued.",
+  "2026-12-15T14:50:28Z: operator approved the contained Grok grok-4.7 audit of #1547 once the bot reviews settled ('yes').",
+  "2026-12-15T16:32:53Z: operator accepted L-1 as an open risk with follow-up #1548 and asked for the bundle without a re-audit ('1').",
+  "Signature, push of this bundle, the solo-owner release phrase and merge: operator."
+ ],
+ "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1547; signing, push of this bundle and merge are operator gates",
+ "generated_at": "2026-12-15T16:55:43Z",
+ "embedded_audit": {
+  "required": true,
+  "status": "PASS_WITH_RISKS",
+  "auditor_tool": "grok-cli",
+  "auditor_model": "grok-4.7",
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 1.0.112 (87734434fd21) [stable]; session_id=01a27a30-ffa3-7250-9ef5-e3cde35b935a; exit=0; 2026-12-15T14:52:40Z..2026-12-15T15:01:28Z; one run; raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "exit_code": 0,
+  "report_path": "proof/TP-DMX-PR1547-L2-AUDIT-001/AUDITOR_REPORT.md",
+  "findings": [
+   {
+    "id": "L-1",
+    "severity": "LOW",
+    "title": "src/dopemux/mcp/launcher.py: envrc re-read between the API-only gate and the cold start",
+    "status": "ACCEPTED_RISK",
+    "body": "The gate allows a cold start from the envrc bool confirmed under the instance lock, then calls _build_image_if_missing and lifecycle(\"start\", repo=target.root, ...) without passing that bool. A probed backend is returned with no _verify_memory_eventbus call. Start therefore applies whatever the target envrc says when lifecycle reads it, which can differ from the value the gate approved. Quote: \"if api_only and desired_eventbus is not False:\". Failure scenario: DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY=true and the envrc has DOPE_MEMORY_EVENTBUS_ENABLED=false, so the gate passes. _build_image_if_missing then runs docker image inspect (timeout 30s). During that call the envrc line is removed or set to true. lifecycle starts dope-memory with compose.yml ENABLE_EVENTBUS=true. probe succeeds and ensure_backend returns. qualify raises before get_token, and bridge_backend only detaches, so the ingestion-enabled container is left running. Confirmed by the team lead against launcher.py (lifecycle('start') is not given desired_eventbus; no post-start _verify_memory_eventbus). Accepted by the operator ('1', 2026-12-15T16:32:53Z); follow-up issue #1548."
+   }
+  ],
+  "fixes_applied": [],
+  "remaining_risks": [
+   "L-1 (LOW, #1548): if the target .envrc.dopemux-mcp is edited between the API-only gate and the cold start (image check up to 30 s), the sidecar can start with ingestion on and is left running after the runtime refusal. Needs a concurrent edit of the worktree's own envrc during a launch.",
+   "No live run of the bridge against a real stopped dope-memory sidecar: NOT_RUN (unit tests with fakes for docker and lifecycle).",
+   "Repo-wide make lint and make type-check: NOT_RUN; flake8 on the changed files is clean and mypy on launcher.py shows only an error that main has too.",
+   "Auditor model identity beyond the init event is UNKNOWN; the audit ran without tools and judged the supplied diff and context only (validation_status NOT_RUN inside the audit).",
+   "The audit header stated Lane L3 (team-lead estimate); the change-contract validator reports L2, which governs this packet.",
+   "Open risks carried from PR 1533 are unchanged by this PR: J-1..J-3 and TL-1 (#1545), K-4 (#1544), K-1 (#1541), K-2, K-3; Amendments 34 and 35 unratified."
+  ],
+  "skip_reason": null,
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  }
+ }
+}

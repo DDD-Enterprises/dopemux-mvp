@@ -7,7 +7,7 @@ allowed-tools: [
   "mcp__task-orchestrator__query_notes",
   "mcp__conport__get_custom_data"
 ]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /dx:context — Orchestrator Context Snapshot

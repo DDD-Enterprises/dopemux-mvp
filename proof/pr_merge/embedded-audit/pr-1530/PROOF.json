@@ -1,0 +1,75 @@
+{
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1530,
+  "head_sha": "173b976baf0f5b0d314731f101c77198731f7fe9",
+  "generated_at": "2026-12-05T14:03:17Z",
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "grok-cli",
+    "auditor_model": "grok-4.5",
+    "invocation": "grok -m grok-4.5 --effort high --sandbox workspace --cwd <sealed> --system-prompt-override \"<SYSTEM_PROMPT.txt>\" --disallowed-tools \"<DISALLOWED_TOOLS.txt: 45 tool ids incl. use_tool/search_tool/x_search>\" --deny \"Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources\" --no-subagents --disable-web-search --no-plan --no-memory --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1530-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F-001",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Single-file test-only change in services/repo-truth-extractor/tests/test_run_extraction_v5",
+        "body": "Single-file test-only change in services/repo-truth-extractor/tests/test_run_extraction_v5_operator_safety.py; no production/runtime code in the candidate diff."
+      },
+      {
+        "id": "F-002",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Adds isolated fixture-repo dry-run path: strips inherited GIT_* vars, disables system/glob",
+        "body": "Adds isolated fixture-repo dry-run path: strips inherited GIT_* vars, disables system/global config and hooks/signing, bounds git with timeout, and asserts toplevel/git-dir/tracked files/clean status before use."
+      },
+      {
+        "id": "F-003",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Updates test_dry_run_output_omits_unknown_failure_spotlight to cwd/env into the fixture, t",
+        "body": "Updates test_dry_run_output_omits_unknown_failure_spotlight to cwd/env into the fixture, timeout=90, and assert DRY_RUN_CHECKLIST shows partition_count>=1 with sample_paths under the fixture root—blocks false green on empty/misdirected runs."
+      },
+      {
+        "id": "F-004",
+        "severity": "INFO",
+        "status": "OPEN",
+        "title": "Deterministic instruction-like scan reported detected=false (match_count=0); no injection-",
+        "body": "Deterministic instruction-like scan reported detected=false (match_count=0); no injection-like content found in the candidate metadata or diff as data."
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "Fixture helpers document a git >= 2.32 requirement for GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM; older CI git would fail closed via assert rather than silently use host config.",
+      "HOME and non-GIT_* environment are intentionally preserved; residual host influence is mitigated by GIT_CONFIG_* nulling, GIT_CONFIG_COUNT overrides, empty template/hooks dirs, and GIT_CEILING_DIRECTORIES, but not proven by this audit run.",
+      "Audit did not execute the test or verify CI/xdist behavior; correctness of the ~75s→bounded dry-run claim is inferred from the diff only.",
+      "Auditor ran with an empty tool list and a replaced system prompt (validation_status=NOT_RUN); test evidence at the audited head comes from CI and the local runs in this packet's validations."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code-cli",
+      "model": "UNKNOWN_NOT_PROVIDER_ATTESTED",
+      "model_family": "Anthropic Claude",
+      "runtime_family": "Claude Code CLI"
+    },
+    "auditor": {
+      "runner": "grok-cli",
+      "model": "grok-4.5",
+      "model_family": "xai-grok",
+      "runtime_family": "grok-cli",
+      "effort": "high"
+    },
+    "independence": "PROVEN"
+  }
+}

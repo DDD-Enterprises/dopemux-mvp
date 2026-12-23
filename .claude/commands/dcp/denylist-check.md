@@ -2,7 +2,7 @@
 description: "DCP regression gate: red-lane scanner + denied-route token sweep + denylist tests; output paste-ready for COMMAND_LOG.md"
 arguments: "[--files <paths>] [--base <ref>]"
 allowed-tools: ["Bash", "Read", "Grep", "Glob"]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /dcp:denylist-check — DCP Regression Gate
@@ -139,4 +139,4 @@ result: <N passed / N failed>
   Only flag it as a problem when proof-paths are provided and the scanner still returns
   non-zero.
 - This command is read-only — it never modifies the manifest, adapters, or tests.
-- Model: `claude-sonnet-4-5` per routing policy.
+- Model: `claude-sonnet-5-6` (pinned in frontmatter).

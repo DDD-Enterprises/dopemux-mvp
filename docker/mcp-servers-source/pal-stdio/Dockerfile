@@ -1,5 +1,5 @@
-# PAL Stdio MCP Server for Docker MCP Toolkit
-# Runs server.py directly on stdio (no HTTP wrapper)
+# PAL MCP Server — streamable HTTP on :3003
+# One process serves many MCP clients. docker exec stdio leaked workers.
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -38,5 +38,14 @@ RUN /app/.venv/bin/python -c \
        importlib.import_module('server'); \
        print('build guard OK: mcp ' + v + ', server.py imports and registers handlers')"
 
-# Run the PAL MCP server directly on stdio
-CMD ["/app/.venv/bin/python", "server.py"]
+COPY docker/mcp-servers-source/pal/pal_streamable_http.py /app/pal_streamable_http.py
+
+EXPOSE 3003
+
+ENV MCP_SERVER_PORT=3003
+ENV PYTHONUNBUFFERED=1
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/health')"
+
+CMD ["/app/.venv/bin/python", "/app/pal_streamable_http.py"]

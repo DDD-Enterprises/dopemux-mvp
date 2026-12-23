@@ -1,0 +1,31 @@
+{
+  "event": "PreToolUse.mcp",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hookEventName": "pre_tool_use",
+    "hook_event_name": "PreToolUse",
+    "permissionMode": "bypassPermissions",
+    "permission_mode": "bypassPermissions",
+    "sessionId": "<ID>",
+    "session_id": "<ID>",
+    "timestamp": "<TIMESTAMP>",
+    "toolInput": {
+      "tool_input": {},
+      "tool_name": "w0-probe__probe_ping"
+    },
+    "toolInputTruncated": false,
+    "toolName": "w0-probe__probe_ping",
+    "toolUseId": "<ID>",
+    "tool_input": {
+      "tool_input": {},
+      "tool_name": "w0-probe__probe_ping"
+    },
+    "tool_name": "w0-probe__probe_ping",
+    "tool_use_id": "<ID>",
+    "transcriptPath": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "transcript_path": "<HOME>/.grok/<SESSION_PATH>.jsonl",
+    "workspaceRoot": "<PROJECT>"
+  },
+  "runner": "grok"
+}

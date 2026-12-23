@@ -2,7 +2,7 @@
 description: "Scaffold, validate, or force-track a proof bundle (AGENTS.md §9 + TP-DMX-PROOF-TRACKING-POLICY-001)"
 arguments: "<scaffold|validate|track> <TP-ID> [--strict]"
 allowed-tools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /proof:bundle — Proof Bundle Lifecycle
@@ -189,4 +189,4 @@ Print exactly what was staged and what was deliberately skipped (with reason).
   The force-add is the deliberate exception per policy.
 - Haiku is intentionally NOT used here — proof-bundle scaffolding requires judgment about
   AGENTS.md §9 field completeness. Sonnet is the correct tier.
-- Model: `claude-sonnet-4-5` per routing policy.
+- Model: `claude-sonnet-5-6` (pinned in frontmatter).

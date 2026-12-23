@@ -1,0 +1,16 @@
+PR #1542 audit (packet TP-DMX-PR1542-L2-AUDIT-001), audited head 14cb5d99faf43ff8ae11c83aa39f54b490c73482, base 479233ea1da9626c2b4597f740842df0d8d954a7 (the merge-base with main)
+
+Prompt: built by a one-off Python builder (not scripts.audit.pal_clink_runner) over the whole PR diff `git diff 479233ea1 14cb5d99f`
+(UNIFIED_DIFF.diff), the round-3 fix delta (DELTA_R3.diff), the seven changed doctrine files in full at the head (the out/ snapshot
+only as its diff hunk), a classifier excerpt and a repo scan. Prompt sha256 def5b059101c1270feee205cc69412c746b983be7b59bacb71dfc8d3451084d7, 198820 bytes; every
+embedded file was checked byte-for-byte against `git show 14cb5d99f:<path>`. The trusted scanner (scripts.audit.pal_clink_runner
+--build-prompt) was run separately over the same diff for INSTRUCTION_LIKE.json. The run used a sealed dir holding only AUDIT_PROMPT.txt.
+
+GOVERNING (round 3): grok 1.0.106 (f5c6f2a85b5a) [stable] -m grok-4.7 --effort high, contained ; head=14cb5d99faf43ff8ae11c83aa39f54b490c73482
+  grok -m grok-4.7 --effort high --sandbox workspace --cwd <sealed dir> --system-prompt-override "$(cat GROK_SYSTEM_PROMPT.txt)" --disallowed-tools "$(cat GROK_DISALLOWED_TOOLS.txt)" --deny "Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt > audit.jsonl 2> audit.err < /dev/null
+  wrapper: exit=0 (observed by the session's background-task notice); stream end 2026-12-13T18:23:58Z (file mtime); session_id=01a270a2-a69f-7ca1-820d-8bbbb4bd30e8
+  Tool probe before the run (content-free prompt, same flags): init.tools == [], 0 tool_use (GROK_PROBE_RAW.txt).
+
+Earlier rounds on earlier heads of this PR (superseded, same flags and containment):
+  round 1 head 881a7545e session 01a26775-7f73-7c52-98a2-3f84320ddd0d: PASS_WITH_RISKS (GROK_VERDICT_R1.json)
+  round 2 head 34f5abbc8 session 01a27084-839a-78c1-a86a-40648bfa03e3: PASS_WITH_RISKS (GROK_VERDICT_R2.json)

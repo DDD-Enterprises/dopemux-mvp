@@ -1,0 +1,7 @@
+{
+  "case": "codex-PreToolUse.apply_patch_harmless",
+  "event": "PreToolUse",
+  "exit_code": 0,
+  "runner": "codex",
+  "stdout": ""
+}

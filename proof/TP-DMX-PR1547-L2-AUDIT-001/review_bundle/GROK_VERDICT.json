@@ -1,0 +1,38 @@
+{
+  "verdict": "PASS_WITH_RISKS",
+  "subject_sha256": "a470f1d0cb79f6ef14b42ce555f78afcce0eed2902a0317729e006df2aff21f4",
+  "head": "3c01004b6dfe6fee1536b6d84fcc786500724a99",
+  "end_nonce": "8d5be8286a6c5578f1878824",
+  "findings": [
+    {
+      "id": "L-1",
+      "severity": "LOW",
+      "file": "src/dopemux/mcp/launcher.py",
+      "line_or_hunk": "ensure_backend api_only gate immediately before _build_image_if_missing and lifecycle(\"start\")",
+      "quote": "if api_only and desired_eventbus is not False:",
+      "problem": "The gate allows a cold start from the envrc bool confirmed under the instance lock, then calls _build_image_if_missing and lifecycle(\"start\", repo=target.root, ...) without passing that bool. A probed backend is returned with no _verify_memory_eventbus call. Start therefore applies whatever the target envrc says when lifecycle reads it, which can differ from the value the gate approved.",
+      "failure_scenario": "DOPEMUX_MCP_BRIDGE_REQUIRE_API_ONLY=true and the envrc has DOPE_MEMORY_EVENTBUS_ENABLED=false, so the gate passes. _build_image_if_missing then runs docker image inspect (timeout 30s). During that call the envrc line is removed or set to true. lifecycle starts dope-memory with compose.yml ENABLE_EVENTBUS=true. probe succeeds and ensure_backend returns. qualify raises before get_token, and bridge_backend only detaches, so the ingestion-enabled container is left running.",
+      "fix": "Pass the lock-confirmed desired_eventbus into the start path so the override is built from that bool, and on the api_only path require inspect_dope_memory_eventbus_mode false before ensure_backend returns.",
+      "blocking": false
+    }
+  ],
+  "checks": {
+    "1": "PASS \u2014 With the policy on, image build and lifecycle start run only when the in-lock envrc intent is literal false, so cold start, a stopped or stale-record container, and a drift or image recreate are refused for true or omitted ingestion; a post-gate edit of that file is the residual in L-1.",
+    "2": "PASS \u2014 Non-literal policy values raise BRIDGE_POLICY_INVALID before attach, build_target, and ensure; a missing, unreadable, or non-literal DOPE_MEMORY_EVENTBUS_ENABLED raises before lifecycle, and get_token runs only after bridge_backend yields and qualify returns.",
+    "3": "PASS \u2014 _bridge_api_only and bridge_runtime._policy both accept only literal true or false, treat absence as off, and apply the true policy to dope-memory only; the bridge passes os.environ, so the reads differ only if that environment changes between them.",
+    "4": "PASS \u2014 launch and ensure_orchestrator omit api_only, conport is passed api_only false, a probed warm sidecar still returns before the gate, and the new remedies name the policy, the eventbus key, and the envrc filename only.",
+    "5": "PASS \u2014 The launcher tests call real ensure_backend and fail if the gate is removed or moved after image build or lifecycle, and the bridge tests call real bridge_backend with an explicit env and fail unless a bad policy skips attach and ensure.",
+    "6": "PASS \u2014 The gate, BRIDGE_POLICY_INVALID, BRIDGE_POLICY_CONFLICT, and dope-memory-only scope match the code; the conflict remedy's word stopped is loose for a container that was never created.",
+    "7": "PASS \u2014 qualify still rejects intent true and requires live ENABLE_EVENTBUS false before get_token, compose.yml still defaults ENABLE_EVENTBUS to true, and a running sidecar with the flag omitted still returns from ensure_backend for the warm-contract check."
+  },
+  "coverage": {
+    "code_files_reviewed": [
+      "src/dopemux/mcp/launcher.py",
+      "tests/unit/runner_memory_2b/test_k5_bridge_api_only_before_start.py",
+      "tests/unit/test_mcp_launcher.py"
+    ],
+    "code_files_not_reviewed": [],
+    "context_reviewed": "ALL"
+  },
+  "auditor_model": "grok-4.7"
+}

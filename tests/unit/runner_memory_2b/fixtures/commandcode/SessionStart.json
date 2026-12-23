@@ -1,0 +1,13 @@
+{
+  "event": "SessionStart",
+  "hook_decision": null,
+  "payload": {
+    "cwd": "<PROJECT>",
+    "hook_event_name": "SessionStart",
+    "permission_mode": "default",
+    "session_id": "<ID>",
+    "source": "startup",
+    "transcript_path": "<HOME>/.commandcode/<SESSION_PATH>.jsonl"
+  },
+  "runner": "commandcode"
+}

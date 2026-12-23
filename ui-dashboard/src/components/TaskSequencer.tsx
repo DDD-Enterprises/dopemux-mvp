@@ -1,3 +1,6 @@
+// Not mounted. The cockpit shows the orchestrator's real queue in TaskQueue.tsx, read-only. This
+// seeded sequencer and its local Start, Finish and Skip controls are kept for the write path, which
+// has to wire those controls to orchestrator transitions before they return to the screen.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Paper,
@@ -34,6 +37,10 @@ import {
 import { brandTokens, statusStyles } from '../theme';
 import { getCompletionTransitionTask, getSkipTransitionTask } from './taskSequencerTransitions';
 
+// Running past the estimate is a warning: yellow, as in the cockpit's status colors. gremlinPink is a
+// brand accent and never a status (theme.ts).
+const OVERTIME_COLOR = brandTokens.colors.giltEdge;
+
 interface Task {
   id: string;
   title: string;
@@ -43,12 +50,9 @@ interface Task {
   energyRequired: string;
 }
 
+// The sequencer only reads the load band. 'unknown' leaves the sequence unfiltered.
 interface CognitiveState {
-  energy: number;
-  attention: number;
-  load: number;
-  status: 'low' | 'optimal' | 'high' | 'critical';
-  recommendation: string;
+  status: 'low' | 'optimal' | 'high' | 'critical' | 'unknown';
 }
 
 interface TaskSequencerProps {
@@ -552,25 +556,19 @@ const TaskSequencer: React.FC<TaskSequencerProps> = ({ cognitiveState, onError }
             </Typography>
           </Box>
         </Tooltip>
-        <Tooltip title="Real-time task synchronization active" arrow>
-          <Chip
-            size="small"
-            label="[LIVE]"
-            className="dopemux-chip"
-            tabIndex={0}
-            sx={{
-              ml: 'auto',
-              borderColor: brandTokens.borders.cyan,
-              color: brandTokens.colors.ritualCyan,
-              bgcolor: alpha(brandTokens.colors.ritualCyan, 0.08),
-            }}
-            aria-label="Real-time task synchronization active"
-          />
-        </Tooltip>
+        {/* Plain text, not a tab stop: it explains state and has nothing to activate. */}
+        <Chip
+          size="small"
+          label="[SAMPLE] not connected"
+          className="dopemux-chip"
+          sx={{
+            ml: 'auto',
+            borderColor: brandTokens.borders.strong,
+            color: brandTokens.text.secondary,
+            bgcolor: 'transparent',
+          }}
+        />
       </Box>
-      <Typography className="dopemux-roast" sx={{ mb: 2 }}>
-        Your backlog is feral. I muzzle it with ritual order and velvet threats.
-      </Typography>
 
       {currentTask ? (
         <Box
@@ -624,9 +622,9 @@ const TaskSequencer: React.FC<TaskSequencerProps> = ({ cognitiveState, onError }
               role="timer"
               aria-label={getTimerAriaLabel(taskTimer)}
               sx={{
-                fontFamily: '"Space Grotesk", sans-serif',
+                fontFamily: brandTokens.fonts.display,
                 mb: 1,
-                color: isOvertime ? brandTokens.colors.gremlinPink : 'inherit',
+                color: isOvertime ? OVERTIME_COLOR : 'inherit',
                 ...(isTimerRunning && {
                   animation: 'timer-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
                 }),
@@ -638,14 +636,14 @@ const TaskSequencer: React.FC<TaskSequencerProps> = ({ cognitiveState, onError }
               <Typography
                 variant="caption"
                 sx={{
-                  color: brandTokens.colors.gremlinPink,
+                  color: OVERTIME_COLOR,
                   fontWeight: 'bold',
                   letterSpacing: '0.1em',
-                  bgcolor: alpha(brandTokens.colors.gremlinPink, 0.1),
+                  bgcolor: alpha(OVERTIME_COLOR, 0.1),
                   px: 1,
                   py: 0.5,
                   borderRadius: 1,
-                  border: `1px solid ${alpha(brandTokens.colors.gremlinPink, 0.3)}`,
+                  border: `1px solid ${alpha(OVERTIME_COLOR, 0.3)}`,
                 }}
               >
                 OVERTIME +{overtimeMinutes}M
@@ -672,13 +670,13 @@ const TaskSequencer: React.FC<TaskSequencerProps> = ({ cognitiveState, onError }
                   height: 6,
                   borderRadius: 3,
                   bgcolor: alpha(
-                    isOvertime ? brandTokens.colors.gremlinPink : progressPercent > 80 ? brandTokens.colors.giltEdge : brandTokens.colors.saintGold,
+                    isOvertime ? OVERTIME_COLOR : progressPercent > 80 ? brandTokens.colors.giltEdge : brandTokens.colors.saintGold,
                     0.1
                   ),
                   '& .MuiLinearProgress-bar': {
-                    bgcolor: isOvertime ? brandTokens.colors.gremlinPink : progressPercent > 80 ? brandTokens.colors.giltEdge : brandTokens.colors.saintGold,
+                    bgcolor: isOvertime ? OVERTIME_COLOR : progressPercent > 80 ? brandTokens.colors.giltEdge : brandTokens.colors.saintGold,
                     borderRadius: 3,
-                    boxShadow: isOvertime ? `0 0 12px ${alpha(brandTokens.colors.gremlinPink, 0.6)}` : brandTokens.shadows.goldBloom,
+                    boxShadow: isOvertime ? `0 0 12px ${alpha(OVERTIME_COLOR, 0.6)}` : brandTokens.shadows.goldBloom,
                   },
                 }}
                 aria-label={`Progress for task: ${currentTask.title}`}
@@ -1165,7 +1163,9 @@ const TaskSequencer: React.FC<TaskSequencerProps> = ({ cognitiveState, onError }
         }}
       >
         <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-          Sequencer calibrated for {cognitiveState.status.toUpperCase()} load.
+          {cognitiveState.status === 'unknown'
+            ? 'Load unknown. Sequence order is not adjusted.'
+            : `Sequencer calibrated for ${cognitiveState.status.toUpperCase()} load.`}
         </Typography>
         <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
           <Swords size={12} style={{ marginRight: 6 }} aria-hidden="true" />

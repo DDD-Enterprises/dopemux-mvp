@@ -1,0 +1,9 @@
+M	.claude/claude.md
+M	config/.claude/claude.md
+M	docker/.claude/claude.md
+M	scripts/.claude/claude.md
+M	services/.claude/claude.md
+M	shared/.claude/claude.md
+M	src/.claude/claude.md
+M	tests/.claude/claude.md
+M	tools/.claude/claude.md

@@ -8,7 +8,7 @@ allowed-tools: [
   "mcp__pal-stdio__apilookup",
   "mcp__pal-stdio__thinkdeep", "mcp__pal-stdio__debug", "mcp__pal-stdio__codereview"
 ]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /dx:implement - ADHD Implementation Session

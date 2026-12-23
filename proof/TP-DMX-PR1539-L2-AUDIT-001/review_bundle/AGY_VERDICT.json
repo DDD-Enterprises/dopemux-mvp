@@ -1,0 +1,31 @@
+{
+  "status": "completed",
+  "verdict": "PASS_WITH_RISKS",
+  "findings": [
+    "MEDIUM [src/dopemux/memory/capture_client.py:L95-L112,L613-L616]: _apply_journal_mode() executes `PRAGMA journal_mode = DELETE` on every emit_capture_event() call over `sqlite3.connect(str(ledger_path))` (which uses Python sqlite3's default 5.0s busy timeout). When another process holds the ledger open in WAL mode, each host capture event may block for the full busy timeout before catching sqlite3.OperationalError and proceeding, adding recurring latency to CLI/hook captures (and test runtime).",
+    "LOW [src/dopemux/memory/capture_client.py:L103-L112]: _apply_journal_mode() discards the row returned by `conn.execute(f'PRAGMA journal_mode = {mode}').fetchone()`. If SQLite declines a mode transition by returning the existing mode rather than raising OperationalError, the mismatch will not be logged.",
+    "LOW [src/dopemux/memory/capture_client.py:L73-L75]: _ALLOWED_JOURNAL_MODES includes `OFF` and `MEMORY`, which disable crash-safe rollback journaling on disk if explicitly set via DOPEMUX_SQLITE_JOURNAL_MODE; while safe against SQL injection, documenting or restricting non-durable modes may be preferable if this ledger is durability-critical.",
+    "INFO [src/dopemux/memory/capture_client.py:L71-L92]: Environment variable input is normalized and strictly allowlisted against _ALLOWED_JOURNAL_MODES before f-string interpolation into the PRAGMA statement, preventing SQL injection (covered by parametrized test with `WAL; DROP TABLE x` in tests/unit/test_memory_capture_client.py:L741-L753)."
+  ],
+  "risks": [
+    "Validation was not executed (validation_status=NOT_RUN) and repository files outside the diff could not be inspected in tool-disabled embedded-audit mode; runtime test passage, import/symbol ordering outside diff hunks, and consistency with other chronicle ledger writers or Docker/dope-memory DOPEMUX_SQLITE_JOURNAL_MODE configuration remain unverified.",
+    "Changing the default journal mode from WAL to DELETE reduces concurrent reader/writer throughput for non-containerized local host deployments unless operators explicitly set DOPEMUX_SQLITE_JOURNAL_MODE=WAL.",
+    "Repeated 5-second busy-timeout stalls during host capture events are possible whenever a non-compose WAL-mode server holds the chronicle ledger open.",
+    "Prompt-injection / instruction-like scan reported 0 matches (detected=false), and manual diff inspection found no instruction-like content; this does not guarantee complete prompt-injection immunity."
+  ],
+  "rationale": "Exact provenance matches the trusted scope (DDD-Enterprises/dopemux-mvp PR 1539, head SHA 5aba6b54caf7c5bc73e89cddbb3da94ef1d81009, base SHA 764385376564624ff0148fbc56c520db5f1af352) across two tightly scoped files. Replacing the hardcoded `PRAGMA journal_mode = WAL` with `_apply_journal_mode()` addresses the host/container WAL `-shm` incompatibility cleanly: `DOPEMUX_SQLITE_JOURNAL_MODE` is strictly validated against a fixed frozenset allowlist before PRAGMA interpolation (preventing SQL injection), invalid values log a warning and fall back to `DELETE`, empty values silently default to `DELETE`, and `sqlite3.OperationalError` during mode transition degrades gracefully without dropping capture events. Five targeted unit tests cover default legacy header bytes, WAL-to-DELETE switching, env overrides, invalid/injection/empty env inputs, and open-WAL resilience. Verdict is PASS_WITH_RISKS rather than PASS because validation was NOT_RUN, cross-file writer/container alignment could not be verified outside the diff, and calling `PRAGMA journal_mode = DELETE` on every capture over a default-timeout SQLite connection risks repeated busy-timeout stalls while a WAL server holds the ledger open.",
+  "inspected_paths": [
+    "src/dopemux/memory/capture_client.py",
+    "tests/unit/test_memory_capture_client.py"
+  ],
+  "evidence_refs": [
+    "metadata:repo=DDD-Enterprises/dopemux-mvp,pr=1539,head_sha=5aba6b54caf7c5bc73e89cddbb3da94ef1d81009,base_sha=764385376564624ff0148fbc56c520db5f1af352",
+    "metadata:instruction_like_scan_summary:detected=false,match_count=0,truncated=false",
+    "src/dopemux/memory/capture_client.py:L71-L75 (JOURNAL_MODE_ENV, DEFAULT_JOURNAL_MODE='DELETE', _ALLOWED_JOURNAL_MODES allowlist)",
+    "src/dopemux/memory/capture_client.py:L78-L92 (_resolve_journal_mode env parsing, allowlist check, warning fallback)",
+    "src/dopemux/memory/capture_client.py:L95-L112 (_apply_journal_mode PRAGMA execution and OperationalError catch/warning)",
+    "src/dopemux/memory/capture_client.py:L613-L619 (emit_capture_event sqlite3.connect and replacement of hardcoded WAL PRAGMA with _apply_journal_mode)",
+    "tests/unit/test_memory_capture_client.py:L687-L779 (helper functions and 5 unit tests for default DELETE + header bytes 18-19, WAL-to-DELETE switch, env override, invalid/injection/empty env fallback, and open WAL connection survival)"
+  ],
+  "validation_status": "NOT_RUN"
+}

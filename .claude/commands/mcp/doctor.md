@@ -2,7 +2,7 @@
 description: "MCP fleet health: wraps `dopemux mcp doctor`, probes singletons, detects leaked task-orchestrator containers, offers safe prune"
 arguments: "[--prune] [--json]"
 allowed-tools: ["Bash", "Read", "Grep"]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /mcp:doctor — MCP Fleet Health Sweep
@@ -136,4 +136,4 @@ ADHD: list max 3 fix actions prominently with their exact commands; collapse the
   until that cutover packet runs.
 - The leaked-container check belongs inside `dopemux mcp doctor` CLI eventually — this
   skill validates the check before that promotion.
-- Model: `claude-sonnet-4-5` per routing policy.
+- Model: `claude-sonnet-5-6` (pinned in frontmatter).

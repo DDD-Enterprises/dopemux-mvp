@@ -47,7 +47,7 @@ class VoiceEngine:
         self._load_ledger()
 
     def _load_ledger(self):
-        """Load the 184-specimen enriched ledger."""
+        """Load an optional local specimen ledger; built-in lines are used without it."""
         ledger_path = Path("dopemux_voice_branding_bundle/SPECIMEN_LEDGER_ENRICHED.csv")
         if not ledger_path.exists():
             return

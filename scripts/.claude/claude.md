@@ -2,7 +2,7 @@
 
 > **TL;DR**: Automation scripts with clear output and error handling. Organized by purpose. Use argparse, emit progress with emojis.
 
-**Inherits**: Root context (MCP tools, Do/Don't rules)
+**Inherits**: root `.claude/claude.md`
 
 ---
 
@@ -18,6 +18,7 @@ scripts/
 ├── ci/                # CI gate scripts
 ├── commandcode_router/  # Builds config/commandcode catalog (hash-gated vs proof/CCAR-002)
 ├── governance/        # Governance validators
+├── governed_execution/  # Governed-execution benchmark (benchmark.py, model-free)
 ├── opencode/          # OpenCode helpers
 ├── pal/               # PAL helpers
 ├── proofs/            # Proof-bundle tooling
@@ -26,6 +27,7 @@ scripts/
 ├── mcp-wrappers/      # MCP wrapper scripts
 ├── orchestrator/      # Orchestrator scripts
 ├── routing/           # Routing helpers
+├── runner/            # dopemux-run.sh: launcher used by the .claude/settings.json hooks and the .mcp.json bridge entries
 ├── skills/            # Skill-related scripts
 ├── sql/               # SQL utilities
 ├── ui/                # UI scripts

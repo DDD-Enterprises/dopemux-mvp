@@ -1,0 +1,1110 @@
+{
+  "schema_version": "dopemux.governed_execution.macro_packet.v2",
+  "macro_id": "MACRO-DMX-RUNNER-MEMORY-2B-001-R2",
+  "objective": "Runner Memory Parity Wave 2B build, revision 2 of MACRO-DMX-RUNNER-MEMORY-2B-001 after W0 (J01 met 2026-11-12), from the plan claudedocs/plans/2026-11-05-runner-memory-parity-2b.md revision 2 (sha256 7479fa612d67037bd105edaf948266d8516f21ad2ad5584ed933f52ec9fc462b), which corrects the design docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md (sha256 27b455c764424d11daa316291c0cbc73bce910dad826d8cd8b3280cc60e82366) by rows C1-C25. Grok, Command Code and Copilot read and write dope-memory and ConPort under their own verified principals through 2A's bridge; Claude Code, Codex and Grok share one hook core; an installed-config doctor; Claude Code moves onto the bridge last. OpenCode and AGY are out (operator, 2026-11-11). Plan Tasks 3-12. Task 0 is outside this macro.",
+  "repository": "dopemux-mvp",
+  "base_policy": "AGENTS.md + .claude/modules/shared/governance-principles.md + child TASK_PACKETs; invariants C01-C13 and A01-A03 in each child. Order of authority: runtime code, then schemas, then tests, then docs. PROPOSED macro allowances (no schema field exists; enforced by the team lead; caps, not forecasts): elapsed wall time 30 h from the R2 authorization to a frozen head, excluding operator gates (J-T0, J02, J03, push and PR) and the audit; subagent tokens 14,000,000 in total; child dispatches 13 (10 plus at most 3 retries); supervisor workstreams 2 (W05B, W11F); team-lead correction rounds 4; intermediate model audits 0; advisor calls 0 for every child and for the coordinator; the final independent audit is 1 call outside this budget on an operator-approved route. Hitting any cap: stop dispatching, preserve uncommitted diffs, return NEEDS_SUPERVISOR with the counters.",
+  "issued_by": "control_tower_supervisor",
+  "authority": {
+    "operator_refs": [
+      "AUTHORIZE_MACRO_DMX_RUNNER_MEMORY_2B_001_R2_EXECUTION=YES authorizes, within this packet: creating the worktree .worktrees/runner-memory-2b-r2 on a new local branch feat/runner-memory-2b-r2 from main 264c97b23ec1b3e007e62079d4f6d2632ad71775; the team lead's import commit of the plan-branch files ISSUANCE.md names; W03-W12, W05B and W11F with local commits; and W05B's three list commands for Grok and Command Code under a temporary HOME with no model call. Operator decisions it rests on: 'Approve plan' (2026-11-05, C1-C6); scope 2026-11-11 ('Leave it out' for OpenCode and AGY, 'Yes, memory only' for Copilot and Command Code); 'Approve both' for C17 and C18 (2026-11-12)."
+    ],
+    "global_allowed_actions": [
+      "read",
+      "edit",
+      "validate",
+      "commit"
+    ],
+    "global_forbidden_actions": [
+      "merge",
+      "activate",
+      "force_push",
+      "history_rewrite",
+      "mark_ready",
+      "sign",
+      "push",
+      "open_pr",
+      "migrate",
+      "credential_write"
+    ],
+    "global_stop_conditions": [
+      "operator gate AUTHORIZE_MACRO_DMX_RUNNER_MEMORY_2B_001_R2_EXECUTION=YES absent",
+      "build worktree HEAD is not feat/runner-memory-2b-r2 descended from 264c97b23ec1b3e007e62079d4f6d2632ad71775, or origin/main moved and a file in any write_surface changed there",
+      "plan sha256 differs from 7479fa612d67037bd105edaf948266d8516f21ad2ad5584ed933f52ec9fc462b, or design sha256 differs from 27b455c764424d11daa316291c0cbc73bce910dad826d8cd8b3280cc60e82366 before W12",
+      "W0_FINDINGS.json sha256 differs from 29b121982fcf6586f9ab1480e616db510cea216db3d8dfa19b26586c66b2e06e, or W0_FINDINGS.md from 925b912e4a8a53d1d674fca730f227db27bd3a0f1bfd2a936309ccb219156c9f",
+      "W09 dispatched before join J-T0, or W05 before join J02",
+      "any write outside a child allowlist, or any home-directory path, user name or e-mail address in a tracked file",
+      "any child calls the advisor tool or delegates (advisor budget 0)",
+      "any container start/stop/restart, migration, token issuance, keychain write, home-directory config write, or runner binary run outside W05B's three commands",
+      "a guard or permission prompt refuses an edit (never worked around)",
+      "W05B FAIL for either runner (W06 onward waits for the operator)",
+      "a workstream exceeds its caps (A01-A03), or the macro exceeds its 30 h, 14,000,000-token or 13-dispatch cap",
+      "final audit FAIL or NEEDS_SUPERVISOR"
+    ]
+  },
+  "execution_authority": "NONE",
+  "team_lead": {
+    "execution_binding_ref": {
+      "path": "EXECUTION_BINDING.json",
+      "sha256": "dbf75d37acf64c685b48e105673c5e96b55834186235e73d13fe0c1c462280fd"
+    },
+    "authority_ceiling": "Child-specific intersection only; the team lead commits locally, one commit per workstream, explicit pathspec. Push, PR, ready, merge, signing, the audit route, token issuance, home-directory applies, Task 0 and every 2A how-to step are separate operator gates.",
+    "may_delegate": true,
+    "may_create_canonical_packets": false,
+    "may_merge": false,
+    "may_activate": false,
+    "binding_policy": "one mutating implementer per workstream; bindings are constraints, not grants; ct bind-record and ct validate-binding per child before dispatch"
+  },
+  "workstreams": [
+    {
+      "workstream_id": "W03",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W03/TASK_PACKET.json",
+        "sha256": "3987993ccf9f89e1d037d3c29075605a622abc128c6edd8d6b3d7e375497df35"
+      },
+      "objective": "Runner table with exact W0 markers, the per-runner memory gate, catalog agent keys and the .gitignore change for Grok (plan Task 3).",
+      "dependencies": [],
+      "parallel_group": "P0",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/auth/runners.py",
+        "src/dopemux/auth/tokens.py",
+        "src/dopemux/commands/mcp_commands.py",
+        "mcp_catalog.yaml",
+        "src/dopemux/mcp/default_catalog.yaml",
+        ".gitignore",
+        "tests/unit/runner_memory_2b/test_runner_table.py",
+        "tests/unit/runner_memory_2b/test_runner_gate.py"
+      ],
+      "canonical_writers": [
+        "W03-implementer"
+      ],
+      "semantic_scope": [
+        "runner-table",
+        "runner-memory-gate"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W03 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W04",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W04/TASK_PACKET.json",
+        "sha256": "2c7cb3fc92ed13e3fbe38d03a7db9353dc5cd479dab7292f00010ff0bec2412a"
+      },
+      "objective": "Bridge principal resolution by the truth table and the tracked launcher dopemux-run.sh (plan Task 4).",
+      "dependencies": [
+        "W03"
+      ],
+      "parallel_group": "P1",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/mcp/http_stdio_bridge.py",
+        "scripts/runner/dopemux-run.sh",
+        "src/dopemux/commands/mcp_commands.py",
+        "tests/unit/runner_memory_2a_r2_w04/test_identity_and_compat.py",
+        "tests/unit/runner_memory_2b/test_bridge_principal.py",
+        "tests/unit/runner_memory_2b/test_launcher.py"
+      ],
+      "canonical_writers": [
+        "W04-implementer"
+      ],
+      "semantic_scope": [
+        "stdio-bridge-principal",
+        "runner-launcher"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W04 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W05",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W05/TASK_PACKET.json",
+        "sha256": "50b1d5e390c270827815ce7856d0c9c3338da4ed9f390847d657bd12f47635c5"
+      },
+      "objective": "Renderers for Grok and Command Code memory entries, the Command Code slug and the parity check (plan Task 5, Steps 1-4 and 6).",
+      "dependencies": [
+        "W04"
+      ],
+      "parallel_group": "P2",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/mcp/runner_configs.py",
+        "src/dopemux/mcp/fleet_catalog.py",
+        "tests/unit/runner_memory_2b/test_runner_renderers.py"
+      ],
+      "canonical_writers": [
+        "W05-implementer"
+      ],
+      "semantic_scope": [
+        "runner-config-renderers"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W05 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L2",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W05B",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W05B/TASK_PACKET.json",
+        "sha256": "b881b9909560f9908677a5d06ca94677a5d4ffe5b6f56d6b2090929331b2e8ad"
+      },
+      "objective": "Prove, with list commands and no model call, that Grok and Command Code resolve conport to their own entry over the shared files (plan Task 5, Step 5).",
+      "dependencies": [
+        "W05"
+      ],
+      "parallel_group": "P3",
+      "mutating": true,
+      "write_surface": [
+        "proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/W05B/"
+      ],
+      "canonical_writers": [
+        "supervisor-W05B-implementer"
+      ],
+      "semantic_scope": [
+        "runner-precedence-proof"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate",
+        "commit"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push"
+      ],
+      "rollback_boundary": "git revert <W05B commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L2",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-desktop",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W06",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W06/TASK_PACKET.json",
+        "sha256": "f7f1c70d50f75176784a379384dff1bd75155c21bde9026aae44629c4fbdaf79"
+      },
+      "objective": "Copilot's memory entry in its user-level file only, and removal of the unused Copilot proxy file (plan Task 6).",
+      "dependencies": [
+        "W05B"
+      ],
+      "parallel_group": "P4",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/mcp/runner_configs.py",
+        "src/dopemux/mcp/fleet_catalog.py",
+        "src/dopemux/commands/mcp_commands.py",
+        "mcp-proxy-config.copilot.yaml",
+        "scripts/repo_control_plane_extract.py",
+        "config/repo_hygiene/root_hygiene_policy.json",
+        "docs/02-how-to/mcp-integration-guide.md",
+        "tests/unit/test_mcp_commands_catalog.py",
+        "tests/arch/test_mcp_fleet_catalog_contract.py",
+        "tests/unit/runner_memory_2b/test_copilot_route.py"
+      ],
+      "canonical_writers": [
+        "W06-implementer"
+      ],
+      "semantic_scope": [
+        "copilot-route"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W06 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L2",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W07",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W07/TASK_PACKET.json",
+        "sha256": "525028c622e6931940b6842d838994f6fb450e20092ee59e2f3866e2165cbadc"
+      },
+      "objective": "`dopemux mcp generate --runner NAME [--global]` with dry run by default, backups and atomic writes (plan Task 7).",
+      "dependencies": [
+        "W06"
+      ],
+      "parallel_group": "P5",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/commands/mcp_commands.py",
+        "src/dopemux/mcp/runner_configs.py",
+        "tests/unit/runner_memory_2b/test_generate_runner_global.py"
+      ],
+      "canonical_writers": [
+        "W07-implementer"
+      ],
+      "semantic_scope": [
+        "runner-home-config-writer"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W07 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W08",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W08/TASK_PACKET.json",
+        "sha256": "c3c75f04d4c2f80726764be66cae8227b47d215871f27689a55d326acb110ebf"
+      },
+      "objective": "`dopemux mcp doctor --runners [--json]`: installed-config report with finding codes, values never printed (plan Task 8).",
+      "dependencies": [
+        "W07"
+      ],
+      "parallel_group": "P6",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/mcp/runner_doctor.py",
+        "src/dopemux/commands/mcp_commands.py",
+        "tests/unit/runner_memory_2b/test_runner_doctor.py",
+        "tests/unit/runner_memory_2b/doctor_fixtures/"
+      ],
+      "canonical_writers": [
+        "W08-implementer"
+      ],
+      "semantic_scope": [
+        "runner-doctor"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W08 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L2",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W09",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W09/TASK_PACKET.json",
+        "sha256": "bb80de6ff9c83379505415b31711e18a15012549a4c3af28ba36f86d03fcdf18"
+      },
+      "objective": "Runner-neutral hook core with translator tables, per-runner block conventions and the Grok hook file (plan Task 9).",
+      "dependencies": [
+        "W04"
+      ],
+      "parallel_group": "P2",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/runner_hooks/__init__.py",
+        "src/dopemux/runner_hooks/events.py",
+        "src/dopemux/runner_hooks/translators.py",
+        "src/dopemux/runner_hooks/core.py",
+        "src/dopemux/runner_hooks/render.py",
+        "src/dopemux/commands/runner_hooks_commands.py",
+        "src/dopemux/cli.py",
+        "src/dopemux/claude/native_hooks.py",
+        ".claude/hooks/mcp_health_probe.py",
+        ".claude/hooks/dcp_denylist_nudge.py",
+        ".claude/hooks/proof_tracking_guard.py",
+        ".grok/hooks/dopemux.json",
+        "tests/unit/runner_memory_2b/test_runner_hooks.py"
+      ],
+      "canonical_writers": [
+        "W09-implementer"
+      ],
+      "semantic_scope": [
+        "runner-hook-core"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W09 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W10",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W10/TASK_PACKET.json",
+        "sha256": "50e197c49e69aa5ba6a3efc2d98d669a5ebf703b0014f07da4bedef175243d2b"
+      },
+      "objective": "Claude Code and Codex hooks onto the core with outputs pinned first; `runner-hooks install` replaces `native-hooks register` (plan Task 10).",
+      "dependencies": [
+        "W09"
+      ],
+      "parallel_group": "P3",
+      "mutating": true,
+      "write_surface": [
+        "src/dopemux/claude/native_hooks.py",
+        "src/dopemux/runner_hooks/translators.py",
+        "src/dopemux/runner_hooks/core.py",
+        ".claude/settings.json",
+        ".codex/hooks.json",
+        "src/dopemux/cli.py",
+        "tests/unit/runner_memory_2b/test_hook_output_parity.py",
+        "tests/unit/runner_memory_2b/golden/"
+      ],
+      "canonical_writers": [
+        "W10-implementer"
+      ],
+      "semantic_scope": [
+        "runner-hook-migration"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W10 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W11",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W11/TASK_PACKET.json",
+        "sha256": "a0e9d2939b3c72a453c6056c273fa347909eec27ebbd05240b4966f4a28952cd"
+      },
+      "objective": "Catalog key claude_memory_route (direct | bridge, default direct) and its renderer, with no change to the tracked .mcp.json (plan Task 11, Steps 1-5).",
+      "dependencies": [
+        "W08",
+        "W10"
+      ],
+      "parallel_group": "P7",
+      "mutating": true,
+      "write_surface": [
+        "mcp_catalog.yaml",
+        "src/dopemux/mcp/default_catalog.yaml",
+        "src/dopemux/commands/mcp_commands.py",
+        "tests/unit/runner_memory_2a_r2_w07/test_generator_gate.py",
+        "tests/unit/runner_memory_2b/test_claude_route.py"
+      ],
+      "canonical_writers": [
+        "W11-implementer"
+      ],
+      "semantic_scope": [
+        "claude-memory-route"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W11 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W12",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W12/TASK_PACKET.json",
+        "sha256": "7921c5064d2627c7ec801df0e97c8132e9cacf45ee2138ae9ce4f3dc9fc20f53"
+      },
+      "objective": "Per-runner how-to, ADR amendment drafts, facade facts, AGENTS.md 12.7 and the design's revision 2 (plan Task 12).",
+      "dependencies": [
+        "W11"
+      ],
+      "parallel_group": "P8",
+      "mutating": true,
+      "write_surface": [
+        "docs/02-how-to/runner-memory-other-runners.md",
+        "docs/90-adr/adr-mcpint-002-agent-exposure-and-read-plane.md",
+        "docs/90-adr/adr-mcpint-003-implicit-context-channels.md",
+        "mcp_catalog.yaml",
+        "src/dopemux/mcp/default_catalog.yaml",
+        "AGENTS.md",
+        ".claude/claude.md",
+        "docs/02-how-to/runner-memory-identity.md",
+        "docs/91-rfc/rfc-2026-10-31-runner-memory-parity-2b.md"
+      ],
+      "canonical_writers": [
+        "W12-implementer"
+      ],
+      "semantic_scope": [
+        "runner-memory-2b-docs"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push",
+        "commit"
+      ],
+      "rollback_boundary": "git revert <W12 commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L2",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-agent",
+          "model": "claude-sonnet-5-5",
+          "effort": "UNKNOWN"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    },
+    {
+      "workstream_id": "W11F",
+      "task_packet_ref": {
+        "path": "WORKSTREAMS/W11F/TASK_PACKET.json",
+        "sha256": "7c401f8457e76f0d2eeaa6f5b63b16ffb3ad0e16483073f71a6ae2c7bab25607"
+      },
+      "objective": "The flip, last and alone: claude_memory_route bridge in both catalogs plus the regenerated .mcp.json, one revertable commit (plan Task 11, Step 6).",
+      "dependencies": [
+        "W12"
+      ],
+      "parallel_group": "P9",
+      "mutating": true,
+      "write_surface": [
+        "mcp_catalog.yaml",
+        "src/dopemux/mcp/default_catalog.yaml",
+        ".mcp.json"
+      ],
+      "canonical_writers": [
+        "supervisor-W11F-implementer"
+      ],
+      "semantic_scope": [
+        "claude-memory-route-flip"
+      ],
+      "allowed_actions": [
+        "read",
+        "edit",
+        "validate",
+        "commit"
+      ],
+      "forbidden_actions": [
+        "merge",
+        "activate",
+        "force_push",
+        "history_rewrite",
+        "mark_ready",
+        "sign",
+        "push"
+      ],
+      "rollback_boundary": "git revert <W11F commit> on feat/runner-memory-2b-r2 (REVERT_COMMITS); base 264c97b23ec1b3e007e62079d4f6d2632ad71775",
+      "delivery_risk_lane": "L3",
+      "dcp_route_ref": "NOT_RUN",
+      "dcp_status": "NOT_RUN",
+      "dcp_risk_class": "NOT_RUN",
+      "task_orchestrator_ref": "NOT_RUN",
+      "execution_route": {
+        "preferred": {
+          "runner": "claude-code-desktop",
+          "model": "claude-opus-5-5",
+          "effort": "xhigh"
+        },
+        "allowed_fallbacks": []
+      },
+      "audit": {
+        "required": true,
+        "final_subject": "NOT_RUN"
+      },
+      "return_fields": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers"
+      ],
+      "audit_group": "AUDIT-RUNNER-MEMORY-2B-001",
+      "return_contract": [
+        "status",
+        "subject",
+        "validation",
+        "proof",
+        "audit",
+        "blockers",
+        "advisor_calls",
+        "files_written",
+        "observed_model"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "join_id": "J-T0-GUARD",
+      "requires": [
+        "W04"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "Task 0 (guard resolves paths from the file's own repo; file_repo_root and tool_edit_path) is merged to main under its own packet and audit, and the operator has said how the build branch takes it (merge main into the build branch, or re-base before any push). W09 is not dispatched before this."
+    },
+    {
+      "join_id": "J02-LIVE-CODEX",
+      "requires": [
+        "W04"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "The operator has run 2A's how-to (docs/02-how-to/runner-memory-identity.md) through step 10 and recorded a passing live Codex acceptance: stored principal runner:codex. W05 is not dispatched before this."
+    },
+    {
+      "join_id": "J-MEMORY",
+      "requires": [
+        "W05",
+        "W05B",
+        "W06",
+        "W07",
+        "W08"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "Each memory-track suite passes, W05B PASS for Grok and Command Code, catalogs byte-identical, opencode.jsonc unchanged."
+    },
+    {
+      "join_id": "J-HOOKS",
+      "requires": [
+        "W09",
+        "W10"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "Hook suites pass; no Step-1 golden file changed; no hook file exists for Copilot, Command Code, OpenCode or AGY."
+    },
+    {
+      "join_id": "J03-TOKENS",
+      "requires": [
+        "W11F"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "The operator has issued runner:claude, runner:grok, runner:commandcode and runner:copilot tokens. This holds the merge only, not any dispatch."
+    },
+    {
+      "join_id": "J04-FREEZE",
+      "requires": [
+        "W03",
+        "W04",
+        "W05",
+        "W05B",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W11F"
+      ],
+      "join_type": "ALL_REQUIRED",
+      "condition": "After the operator authorizes push and a PR (separate gate) and marks it ready, CI and bot reviews are settled; make test (background) shows no new failure against main's baseline; docs hooks and git diff --check pass. Then freeze the subject for the single final L3 audit, different family from the implementers, route chosen by the operator."
+    }
+  ],
+  "parallelism": {
+    "max_mutating_workstreams": 1,
+    "one_mutating_implementer_per_workstream": true,
+    "overlap_policy": "fail_closed"
+  },
+  "evidence_budget": {
+    "intermediate_model_audits": 0,
+    "final_audit_policy": "One independent final audit of the frozen L3 subject after J04, different family from the claude-code implementers, route operator-gated. PROPOSED macro allowances (no schema field exists; enforced by the team lead; caps, not forecasts): elapsed wall time 30 h from the R2 authorization to a frozen head, excluding operator gates (J-T0, J02, J03, push and PR) and the audit; subagent tokens 14,000,000 in total; child dispatches 13 (10 plus at most 3 retries); supervisor workstreams 2 (W05B, W11F); team-lead correction rounds 4; intermediate model audits 0; advisor calls 0 for every child and for the coordinator; the final independent audit is 1 call outside this budget on an operator-approved route. Hitting any cap: stop dispatching, preserve uncommitted diffs, return NEEDS_SUPERVISOR with the counters.",
+    "proof_transport": "Workstream returns and the W05B proof are committed under proof/MACRO-DMX-RUNNER-MEMORY-2B-001-R2/ after a secret and identity scan. Raw runner output stays outside the repository in ~/.local/share/dopemux/evidence/runner-memory-2b/r2/."
+  },
+  "return_contract": {
+    "aggregate_return_required": true,
+    "immediate_return_triggers": [
+      "authority_conflict",
+      "global_stop",
+      "semantic_out_of_allowlist",
+      "allowance_exceeded",
+      "child_advisor_call",
+      "red_lane_denial",
+      "final_audit_fail_or_needs_supervisor"
+    ]
+  }
+}

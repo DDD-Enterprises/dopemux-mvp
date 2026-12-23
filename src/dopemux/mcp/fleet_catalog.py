@@ -9,8 +9,9 @@ from __future__ import annotations
 import copy
 import json
 import re
+import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import yaml
@@ -24,6 +25,27 @@ class MCPFleetCatalogError(ValueError):
 
 class DuplicateKeyError(MCPFleetCatalogError):
     """Raised when a YAML mapping repeats a key."""
+
+
+def catalog_client_shape(spec: dict[str, Any]) -> Literal["launcher", "direct"]:
+    """How a client connects to a catalog entry.
+
+    `client: launcher` means clients get a stdio `dopemux mcp launch <name>`
+    entry that resolves the sidecar at connect time; the entry's `transport`
+    and `url_template` then describe the sidecar, not the client. Absent (or
+    `direct`) means the client connects to `url`/`url_template` itself.
+    """
+    client = spec.get("client", "direct")
+    if client not in {"launcher", "direct"}:
+        raise MCPFleetCatalogError(f"unsupported catalog `client` value: {client!r}")
+    return "launcher" if client == "launcher" else "direct"
+
+
+def expected_client_type(spec: dict[str, Any]) -> str:
+    """The `type` a client config (.mcp.json) must carry for this entry."""
+    if catalog_client_shape(spec) == "launcher":
+        return "stdio"
+    return str(spec["transport"])
 
 
 _ENV_DEFAULT_RE = re.compile(r"\$\{[^:}]+:-([0-9]+)\}")
@@ -78,6 +100,12 @@ _READ_SAFE_DIRECT_PLANES = frozenset({"reasoning"})
 # (legacy or synthetic catalogs) records no restriction and stays renderable.
 _CODEX_RENDERABLE_EXPOSURES = (None, "full", "full-sequenced")
 
+# Of the renderable rows, only these are *released* to the in-repo
+# `.codex/config.toml` write (Wave 2A, design 5.7). `full-sequenced` rows stay in
+# the preview only: their owners (task orchestrator, serena, dope-context,
+# gpt-researcher, pal-stdio) are not released to Codex yet.
+_CODEX_RELEASED_EXPOSURES = (None, "full")
+
 
 REQUIRED_SERVER_PERSONALITIES: dict[str, dict[str, str]] = {
     "conport": {
@@ -126,7 +154,7 @@ REQUIRED_SERVER_PERSONALITIES: dict[str, dict[str, str]] = {
         "plane": "reasoning",
         "authority_role": "reasoning-infrastructure",
         "lifecycle": "operator-managed",
-        "management_model": "docker-exec",
+        "management_model": "compose-service",
         "identity_scope": "singleton",
         "follow_on_decision": "none",
     },
@@ -204,8 +232,10 @@ def load_root_catalog(repo_root: Path) -> dict[str, Any]:
 def render_per_worktree_mcp_json(
     server_names: list[str],
     catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    return mcp_commands._build_local_mcp_json(server_names, catalog)
+    return mcp_commands._build_local_mcp_json(server_names, catalog, repo_root=repo_root)
 
 
 def _is_decision_required(spec: dict[str, Any]) -> bool:
@@ -251,21 +281,51 @@ def _agent_exposure(spec: dict[str, Any], agent: str) -> str | None:
     return "none"
 
 
-def _codex_server_lines(catalog: dict[str, Any]) -> list[str]:
+def _codex_server_lines(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> list[str]:
     """Codex `[mcp_servers.*]` table lines for every codex-renderable server.
 
     Codex currently supports stdio and streamable HTTP MCP servers. SSE-only
     singleton entries stay represented in Claude/global and health outputs.
     Only `full` / `full-sequenced` codex agents-matrix rows render
     (ADR-MCPINT-001 §2 / ADR-MCPINT-002 §1).
+
+    The memory servers (`mcp_commands.MEMORY_BRIDGE_SERVERS`) are per-worktree
+    in the catalog, but their Codex entry is the same in every worktree: it
+    runs the stdio bridge as `runner:codex`, which resolves ports from the
+    checkout it starts in. They therefore render despite the singleton-only
+    rule below; every other per-worktree server is still skipped.
+
+    `released_only` keeps just the rows released to the in-repo write
+    (`full`, or no `agents:` field); the preview leaves it off. `global_root`
+    (the dopemux checkout) renders the memory entries with the absolute launcher
+    form, for a project that has no `scripts/runner/dopemux-run.sh` of its own.
     """
     lines: list[str] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
-        if spec.get("scope") != "singleton":
+        bridged = name in mcp_commands.MEMORY_BRIDGE_SERVERS
+        if spec.get("scope") != "singleton" and not bridged:
             continue
         if not mcp_commands._is_startable_global_entry(spec):
             continue
-        if _agent_exposure(spec, "codex") not in _CODEX_RENDERABLE_EXPOSURES:
+        exposure = _agent_exposure(spec, "codex")
+        if exposure not in _CODEX_RENDERABLE_EXPOSURES:
+            continue
+        if released_only and exposure not in _CODEX_RELEASED_EXPOSURES:
+            continue
+        if bridged:
+            command, args = mcp_commands._memory_bridge_command(
+                name, mcp_commands.CODEX_MEMORY_PRINCIPAL, global_root=global_root
+            )
+            lines.extend(
+                [
+                    "",
+                    f"[mcp_servers.{_toml_string(name)}]",
+                    f"command = {_toml_string(command)}",
+                    f"args = {_toml_string_array(args)}",
+                ]
+            )
             continue
         transport = spec.get("transport", "http")
         if transport not in {"stdio", "http"}:
@@ -291,89 +351,152 @@ def _codex_server_lines(catalog: dict[str, Any]) -> list[str]:
     return lines
 
 
-def render_codex_config_fragment(catalog: dict[str, Any]) -> str:
+def render_codex_config_fragment(catalog: dict[str, Any], *, global_root: Path | None = None) -> str:
     """Render codex-renderable MCP servers in Codex `config.toml` syntax.
 
-    This is the preview/projection output. The in-repo `.codex/config.toml`
-    write is gated: codex exposure is `full-sequenced` (ADR-MCPINT-002 G1), so
-    `dopemux mcp generate --apply` refuses it without `--allow-sequenced`.
+    This is the preview/projection output: every codex-renderable row, released
+    or not. The in-repo `.codex/config.toml` write is gated (ADR-MCPINT-002 G1,
+    Wave 2A design 5.7): `dopemux mcp generate --apply` writes it only when the
+    memory servers report auth_mode log or enforce with identity-required writes
+    and a keychain token exists for runner:codex, and then writes only the
+    released rows.
     """
 
     lines = [
         "# Generated from mcp_catalog.yaml by `dopemux mcp generate`.",
         "# Dry-run is the default; review before copying into .codex/config.toml.",
-        "# In-repo apply is sequenced (ADR-MCPINT-002 G1): `--apply --allow-sequenced`",
-        "# writes .codex/config.toml only after DMX-MEMSPINE-IDENTITY-005 and",
-        "# task-orchestrator actor_authentication.enabled have landed.",
-        *_codex_server_lines(catalog),
+        "# In-repo apply is gated: `generate --agent-matrix --apply` writes .codex/config.toml",
+        "# only when dope-memory and ConPort report auth_mode log or enforce with",
+        "# identity-required writes and a keychain token exists for runner:codex; only released",
+        "# rows are written (conport and dope-memory through the stdio route).",
+        "# Other rows here are preview only.",
+        *_codex_server_lines(catalog, global_root=global_root),
     ]
     return "\n".join(lines) + "\n"
 
 
-def render_codex_managed_region(catalog: dict[str, Any]) -> str:
-    """The generator-owned `[mcp_servers.*]` region for in-repo .codex/config.toml."""
+def render_codex_managed_region(
+    catalog: dict[str, Any], *, released_only: bool = False, global_root: Path | None = None
+) -> str:
+    """The generator-owned `[mcp_servers.*]` region for in-repo .codex/config.toml.
+
+    `released_only=True` is what `generate --apply` writes and what
+    `validate_codex_config_toml_parity` compares against. The default renders
+    every codex-renderable row (the preview's content).
+    """
     lines = [
         CODEX_MANAGED_BEGIN
-        + " — generated from mcp_catalog.yaml by `dopemux mcp generate --apply"
-        + " --allow-sequenced`. Do not hand-edit this section.",
-        *_codex_server_lines(catalog),
+        + " — generated from mcp_catalog.yaml by `dopemux mcp generate --agent-matrix --apply`."
+        + " Do not hand-edit this section.",
+        *_codex_server_lines(catalog, released_only=released_only, global_root=global_root),
         "",
         CODEX_MANAGED_END,
     ]
     return "\n".join(lines)
 
 
+def _locate_marked_region(text: str, begin: str, end: str) -> tuple[int, int] | None:
+    """Character offsets `(start, stop)` of the inclusive begin→end block, or None.
+
+    Offsets index the original `text` (CRLF files included) so that
+    `text[start:stop]` is always a true substring. `stop` excludes the END
+    line's terminator, matching the block `_extract_marked_region` has always
+    returned for LF input.
+    """
+    offset = 0
+    start: int | None = None
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if start is None:
+            if stripped.startswith(begin):
+                start = offset
+        elif stripped.startswith(end):
+            return start, offset + len(line.rstrip("\r\n"))
+        offset += len(line)
+    return None
+
+
 def _extract_marked_region(text: str, begin: str, end: str) -> str | None:
     """Return the inclusive begin→end marked block of `text`, or None."""
-    lines = text.splitlines()
-    start = next(
-        (index for index, line in enumerate(lines) if line.strip().startswith(begin)),
-        None,
-    )
-    if start is None:
+    span = _locate_marked_region(text, begin, end)
+    if span is None:
         return None
-    stop = next(
-        (
-            index
-            for index, line in enumerate(lines[start + 1 :], start=start + 1)
-            if line.strip().startswith(end)
-        ),
-        None,
-    )
-    if stop is None:
-        return None
-    return "\n".join(lines[start : stop + 1])
+    start, stop = span
+    return text[start:stop]
 
 
-def merge_codex_config_toml(existing_text: str | None, catalog: dict[str, Any]) -> str:
+def _line_terminator(text: str) -> str:
+    """`"\\r\\n"` when every line break in `text` is CRLF, else `"\\n"`."""
+    if "\r\n" in text and text.count("\r\n") == text.count("\n"):
+        return "\r\n"
+    return "\n"
+
+
+_HAND_AUTHORED_MCP_SERVERS_MESSAGE = (
+    ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed "
+    "markers; remove the hand-authored tables before `dopemux mcp generate --apply`."
+)
+
+
+def _reject_hand_authored_mcp_servers(toml_text: str) -> None:
+    """Abort when TOML outside the managed region defines a top-level `mcp_servers`.
+
+    Parses with `tomllib` so every spelling (`[ mcp_servers.x ]`, `[mcp_servers]`
+    + dotted keys, `mcp_servers.x = {…}`) is caught while comments or strings that
+    merely mention the marker are not. Unparseable text cannot prove the absence
+    of a declaration, so it fails closed on a conservative substring check.
+    """
+    try:
+        declares_servers = "mcp_servers" in tomllib.loads(toml_text)
+    except tomllib.TOMLDecodeError as exc:
+        if "mcp_servers" not in toml_text:
+            return
+        raise MCPFleetCatalogError(
+            ".codex/config.toml content outside the dopemux-managed markers is not "
+            f"valid TOML ({exc}) and mentions mcp_servers; cannot rule out hand-authored "
+            "tables — fix the file before `dopemux mcp generate --apply`."
+        ) from exc
+    if declares_servers:
+        raise MCPFleetCatalogError(_HAND_AUTHORED_MCP_SERVERS_MESSAGE)
+
+
+def merge_codex_config_toml(
+    existing_text: str | None,
+    catalog: dict[str, Any],
+    *,
+    released_only: bool = False,
+    global_root: Path | None = None,
+) -> str:
     """Merge the managed `mcp_servers` region into an existing .codex/config.toml.
 
     Additive and marker-delimited: user keys (model, [agents], approval_policy,
     …) are preserved verbatim; only the marked region is replaced (or appended
     when absent). Hand-authored `[mcp_servers.*]` tables outside the markers are
     a contract violation (generated files are never hand-edited — ADR-MCPINT-001)
-    and abort the merge.
+    and abort the merge. A uniformly CRLF file receives the region in CRLF so
+    the output keeps a single line-ending style.
+
+    The product write path (`generate --apply`) always passes
+    `released_only=True`; the default (every renderable row) exists for callers
+    that merge a preview-shaped region.
     """
-    region = render_codex_managed_region(catalog)
     text = existing_text or ""
-    existing_region = _extract_marked_region(text, CODEX_MANAGED_BEGIN, CODEX_MANAGED_END)
-    if existing_region is not None:
-        remainder = text.replace(existing_region, "", 1)
-        if "[mcp_servers." in remainder:
-            raise MCPFleetCatalogError(
-                ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed "
-                "markers; remove the hand-authored tables before `--allow-sequenced` apply."
-            )
-        merged = text.replace(existing_region, region, 1)
-        return merged if merged.endswith("\n") else merged + "\n"
-    if "[mcp_servers." in text:
-        raise MCPFleetCatalogError(
-            ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed "
-            "markers; remove the hand-authored tables before `--allow-sequenced` apply."
-        )
-    base = text.rstrip("\n")
-    prefix = base + "\n\n" if base else ""
-    return prefix + region + "\n"
+    newline = _line_terminator(text)
+    region = render_codex_managed_region(
+        catalog, released_only=released_only, global_root=global_root
+    ).replace("\n", newline)
+    span = _locate_marked_region(text, CODEX_MANAGED_BEGIN, CODEX_MANAGED_END)
+    if span is not None:
+        start, stop = span
+        _reject_hand_authored_mcp_servers(text[:start] + text[stop:])
+        merged = text[:start] + region + text[stop:]
+        return merged if merged.endswith("\n") else merged + newline
+    _reject_hand_authored_mcp_servers(text)
+    base = text
+    while base.endswith(newline):
+        base = base[: -len(newline)]
+    prefix = base + newline * 2 if base else ""
+    return prefix + region + newline
 
 
 # ---------------------------------------------------------------------------
@@ -549,69 +672,6 @@ def render_opencode_jsonc(existing_text: str | None, catalog: dict[str, Any]) ->
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------------------
-# Copilot proxy (mcp-proxy-config.copilot.yaml) renderer (MCPINT-FND-CODEGEN-005)
-# ---------------------------------------------------------------------------
-
-
-def render_copilot_proxy_config(catalog: dict[str, Any]) -> str:
-    """Regenerate mcp-proxy-config.copilot.yaml from the catalog.
-
-    Includes only catalog servers whose `agents.copilot` row grants exposure
-    (`full` / `full-sequenced` / `read-plane`), with their contractual catalog
-    transports. Planned-active entries (no truthful endpoint yet) are named in a
-    header comment instead of being invented.
-    """
-    servers: dict[str, Any] = {}
-    deferred: list[str] = []
-    for name, spec in sorted(catalog.get("servers", {}).items()):
-        exposure = _agent_exposure(spec, "copilot")
-        if exposure not in {"full", "full-sequenced", "read-plane"}:
-            continue
-        if not mcp_commands._is_startable_global_entry(spec):
-            if spec.get("lifecycle") == "planned-active":
-                deferred.append(name)
-            continue
-        transport = spec.get("transport", "http")
-        if transport == "stdio":
-            command = spec.get("command")
-            if not command:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `command` for the Copilot proxy config."
-                )
-            entry: dict[str, Any] = {
-                "type": "stdio",
-                "command": command,
-                "args": list(spec.get("args") or []),
-            }
-            env_vars = _codex_env_vars(spec)
-            if env_vars:
-                entry["env"] = {key: f"${{{key}}}" for key in env_vars}
-        elif transport in {"http", "sse"}:
-            url = spec.get("url") or spec.get("url_template")
-            if not url:
-                raise MCPFleetCatalogError(
-                    f"`{name}` requires `url`/`url_template` for the Copilot proxy config."
-                )
-            entry = {"type": transport, "url": url}
-        else:
-            continue
-        servers[name] = entry
-
-    lines = [
-        "# Generated from mcp_catalog.yaml by `dopemux mcp generate`. Do not hand-edit.",
-        "# Copilot proxy MCP servers — catalog entries whose `agents.copilot` row grants",
-        "# exposure (ADR-MCPINT-001 §2 / ADR-MCPINT-002; renderer: MCPINT-FND-CODEGEN-005).",
-    ]
-    if deferred:
-        lines.append(
-            "# Deferred (planned-active, no endpoint yet — deployed by MCPINT-IMP-FACADE-001): "
-            + ", ".join(deferred)
-        )
-    payload = yaml.safe_dump({"mcpServers": servers}, sort_keys=True, default_flow_style=False)
-    return "\n".join(lines) + "\n" + payload
-
-
 def render_health_probe_list(catalog: dict[str, Any]) -> list[dict[str, Any]]:
     probes: list[dict[str, Any]] = []
     for name, spec in sorted(catalog.get("servers", {}).items()):
@@ -693,20 +753,27 @@ def render_mcp_doctrine_doc(catalog: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_fleet_output_files(catalog: dict[str, Any]) -> dict[str, str]:
+def generate_fleet_output_files(
+    catalog: dict[str, Any],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, str]:
     """Agent-matrix fleet projection (ADR-MCPINT-001). Not an implicit profile=all.
 
     Profile-selected generation uses :func:`generate_profile_output_files`.
+    `repo_root` is the checkout the preview is for; the catalog's
+    `claude_memory_route: bridge` renders only where it holds the launcher.
     """
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
     return {
-        "local/.mcp.json": _json_dumps(render_per_worktree_mcp_json(defaults, catalog)),
+        "local/.mcp.json": _json_dumps(
+            render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
+        ),
         "claude/mcpServers.json": _json_dumps(
             {"mcpServers": render_singleton_mcp_servers(catalog)}
         ),
         "codex/config.toml": render_codex_config_fragment(catalog),
         "opencode/opencode.managed.jsonc": render_opencode_managed_preview(catalog),
-        "copilot/mcp-proxy-config.copilot.yaml": render_copilot_proxy_config(catalog),
         "health/mcp-health-probes.json": _json_dumps(render_health_probe_list(catalog)),
         "docs/mcp-fleet.md": render_mcp_doctrine_doc(catalog),
     }
@@ -740,7 +807,8 @@ def generate_profile_output_files(
         and servers_map[name].get("scope") == "per-worktree"
     ]
     # Local .mcp.json: per-worktree members of the profile (may be empty).
-    local_payload = render_per_worktree_mcp_json(per_worktree, catalog)
+    local_payload = render_per_worktree_mcp_json(per_worktree, catalog, repo_root=repo_root)
+    claude_memory_route = mcp_commands._claude_memory_route(catalog)
     # Profile mcpServers: startable selected servers only (skip external/managed false
     # for executable config; still listed in inventory JSON).
     profile_servers: dict[str, Any] = {}
@@ -753,7 +821,9 @@ def generate_profile_output_files(
         if spec.get("lifecycle") in {"decision-required", "planned-active"}:
             continue
         if spec.get("scope") == "per-worktree":
-            profile_servers[name] = mcp_commands._render_local_entry(name, spec)
+            profile_servers[name] = mcp_commands._render_local_entry(
+                name, spec, claude_memory_route=claude_memory_route, repo_root=repo_root
+            )
         else:
             profile_servers[name] = mcp_commands._render_global_entry(name, spec)
 
@@ -785,6 +855,29 @@ def _json_mcp_server_names(payload: str) -> set[str]:
                 names.add(server["name"])
         return names
     return set()
+
+
+_PROFILE_STARTABLE_OUTPUT_RE = re.compile(
+    r"^profiles/[^/]+/(?:mcpServers\.json|\.mcp\.json)$"
+)
+
+
+def _mapping_server_names(
+    output_path: str, data: Any, key: str, errors: list[str]
+) -> set[str]:
+    """Server names under ``data[key]``; records a shape error instead of raising."""
+    if data is None:
+        return set()
+    if not isinstance(data, dict):
+        errors.append(f"{output_path} top level is not a mapping")
+        return set()
+    section = data.get(key)
+    if section is None:
+        return set()
+    if not isinstance(section, dict):
+        errors.append(f"{output_path} `{key}` is not a mapping")
+        return set()
+    return set(section)
 
 
 def validate_decision_required_generated_config_quarantine(
@@ -823,16 +916,17 @@ def validate_decision_required_generated_config_quarantine(
         except json.JSONDecodeError:
             errors.append("opencode/opencode.managed.jsonc is not parseable JSONC")
         else:
-            startable_outputs["opencode/opencode.managed.jsonc"] = set(
-                opencode_data.get("mcp") or {}
+            opencode_path = "opencode/opencode.managed.jsonc"
+            startable_outputs[opencode_path] = _mapping_server_names(
+                opencode_path, opencode_data, "mcp", errors
             )
 
-    copilot_payload = rendered.get("copilot/mcp-proxy-config.copilot.yaml")
-    if copilot_payload:
-        copilot_data = yaml.safe_load(copilot_payload) or {}
-        startable_outputs["copilot/mcp-proxy-config.copilot.yaml"] = set(
-            copilot_data.get("mcpServers") or {}
-        )
+    # Profile-plane outputs (ADR-DMX-MCPPROF-001) are startable server maps too.
+    for output_path in sorted(rendered):
+        if _PROFILE_STARTABLE_OUTPUT_RE.match(output_path):
+            startable_outputs[output_path] = _json_mcp_server_names(
+                rendered[output_path]
+            )
 
     for output_path, names in startable_outputs.items():
         for name in sorted(names & decision_required):
@@ -1097,7 +1191,7 @@ def validate_legacy_registry_contract(repo_root: Path) -> list[str]:
 def validate_generated_mcp_json_parity(repo_root: Path) -> list[str]:
     catalog = load_root_catalog(repo_root)
     defaults = catalog.get("defaults", {}).get("per_worktree") or []
-    expected = render_per_worktree_mcp_json(defaults, catalog)
+    expected = render_per_worktree_mcp_json(defaults, catalog, repo_root=repo_root)
     actual_path = repo_root / ".mcp.json"
     if not actual_path.exists():
         return [".mcp.json is missing"]
@@ -1136,28 +1230,15 @@ def validate_opencode_jsonc_parity(repo_root: Path) -> list[str]:
     return []
 
 
-def validate_copilot_proxy_config_parity(repo_root: Path) -> list[str]:
-    """Parity gate for the fully-generated mcp-proxy-config.copilot.yaml target."""
-    path = repo_root / "mcp-proxy-config.copilot.yaml"
-    if not path.exists():
-        return ["mcp-proxy-config.copilot.yaml is missing — run `dopemux mcp generate --apply`"]
-    expected = render_copilot_proxy_config(load_root_catalog(repo_root))
-    if path.read_text(encoding="utf-8") != expected:
-        return [
-            "mcp-proxy-config.copilot.yaml does not match the catalog renderer — "
-            "re-run `dopemux mcp generate --apply`"
-        ]
-    return []
-
-
 def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
-    """Parity gate for the sequenced .codex/config.toml target (ADR-MCPINT-002 G1).
+    """Parity gate for the gated .codex/config.toml target (ADR-MCPINT-002 G1).
 
-    Until `--allow-sequenced` apply lands the managed region (sequencing
-    prerequisites DMX-MEMSPINE-IDENTITY-005 + actor_authentication.enabled are
-    unmet), the gate only enforces that no `[mcp_servers.*]` tables drift into
-    the file outside generator ownership. Once the managed region exists it must
-    equal the fresh catalog render, and nothing outside it may declare servers.
+    Until a gated `dopemux mcp generate --apply` lands the managed region (it
+    needs log- or enforce-mode memory servers and a runner:codex token), the gate only
+    enforces that no `[mcp_servers.*]` tables drift into the file outside
+    generator ownership. Once the managed region exists it must equal the fresh
+    catalog render of the released rows (what `generate --apply` writes), and
+    nothing outside it may declare servers.
     """
     path = repo_root / ".codex/config.toml"
     if not path.exists():
@@ -1170,21 +1251,41 @@ def validate_codex_config_toml_parity(repo_root: Path) -> list[str]:
         if "[mcp_servers." in text:
             return [
                 ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed "
-                "region — codex configs are produced only by `dopemux mcp generate --apply "
-                "--allow-sequenced` (ADR-MCPINT-001 §2 / ADR-MCPINT-002 §1)"
+                "region — codex configs are produced only by `dopemux mcp generate "
+                "--agent-matrix --apply` (ADR-MCPINT-001 §2 / ADR-MCPINT-002 §1)"
             ]
         return []
     errors: list[str] = []
-    if region != render_codex_managed_region(load_root_catalog(repo_root)):
+    try:
+        expected = render_codex_managed_region(
+            load_root_catalog(repo_root),
+            released_only=True,
+            global_root=mcp_commands.memory_launch_root_for_repo(repo_root),
+        )
+    except MCPFleetCatalogError:
+        # No launcher to name: the region cannot be the generator's output.
+        expected = None
+    if region != expected:
         errors.append(
             ".codex/config.toml dopemux-managed mcp_servers region does not match the "
-            "catalog renderer — re-run `dopemux mcp generate --apply --allow-sequenced`"
+            "catalog renderer — re-run `dopemux mcp generate --agent-matrix --apply`"
         )
     if "[mcp_servers." in text.replace(region, "", 1):
         errors.append(
             ".codex/config.toml declares [mcp_servers.*] outside the dopemux-managed region"
         )
     return errors
+
+
+def validate_grok_config_toml_parity(repo_root: Path) -> list[str]:
+    """Parity gate for the gated .grok/config.toml target (plan row C25).
+
+    Passes while the file is absent; reports drift once a managed region exists.
+    The renderers live in `dopemux.mcp.runner_configs`, imported here to avoid a cycle.
+    """
+    from dopemux.mcp import runner_configs
+
+    return runner_configs.validate_runner_config_parity(repo_root, load_root_catalog(repo_root))
 
 
 # ---------------------------------------------------------------------------
@@ -1264,6 +1365,7 @@ _V2_PASSTHROUGH_FIELDS: tuple[str, ...] = (
     "requires_env",
     "optional_env",
     "doctor_args",
+    "client",
     "env_template",
     "description",
     "tool_aliases",
@@ -1521,7 +1623,7 @@ _ENDPOINT_FIELDS: tuple[str, ...] = (
     "extra_port_vars",
     "docker_compose_service",
 )
-_COMMAND_FIELDS: tuple[str, ...] = ("command", "args")
+_COMMAND_FIELDS: tuple[str, ...] = ("command", "args", "client")
 _TOOL_METADATA_FIELDS: tuple[str, ...] = ("tools", "admin_tools", "aux_surfaces", "tool_aliases", "agents")
 
 

@@ -1,0 +1,194 @@
+{
+  "packet_id": "TP-DMX-PR1559-L2-AUDIT-001",
+  "tp_id": "TP-DMX-PR1559-L2-AUDIT-001",
+  "kind": "governance",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1559,
+  "risk_lane": "L2",
+  "branch": "chore/instruction-conflicts",
+  "base": "main",
+  "base_sha": "72383bea8696c6fda70588bc4b3644669312ca8f",
+  "head_sha": "a5022e2fbea70d311654673b7b47f2a4f18639e1",
+  "audited_head_sha": "a5022e2fbea70d311654673b7b47f2a4f18639e1",
+  "audited_files": [
+    ".claude/claude.md",
+    ".claude/commands/ctx/index-search.md",
+    ".claude/commands/ctx/search-here.md",
+    ".claude/commands/dcp/denylist-check.md",
+    ".claude/commands/dcp/doctor.md",
+    ".claude/commands/dx/backlinks.md",
+    ".claude/commands/dx/block.md",
+    ".claude/commands/dx/blocked.md",
+    ".claude/commands/dx/cancel.md",
+    ".claude/commands/dx/complete-tree.md",
+    ".claude/commands/dx/complete.md",
+    ".claude/commands/dx/context.md",
+    ".claude/commands/dx/depends.md",
+    ".claude/commands/dx/implement.md",
+    ".claude/commands/dx/next.md",
+    ".claude/commands/dx/note.md",
+    ".claude/commands/dx/notes.md",
+    ".claude/commands/dx/preview.md",
+    ".claude/commands/dx/reopen.md",
+    ".claude/commands/dx/resume.md",
+    ".claude/commands/dx/search.md",
+    ".claude/commands/dx/start.md",
+    ".claude/commands/dx/tree.md",
+    ".claude/commands/mcp/doctor.md",
+    ".claude/commands/mem/recap.md",
+    ".claude/commands/proof/bundle.md",
+    ".claude/modules/shared/governance-principles.md",
+    "AGENTS.md",
+    "docs/03-reference/dx-command-authoring.md",
+    "src/dopemux/claude/configurator.py"
+  ],
+  "generated_at": "2026-12-23T01:43:50Z",
+  "implementer": "Claude Code: claude-sonnet-5-6 (commit 33dd77494) and claude-opus-5-6 (commit a5022e2fb); self-reported.",
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1559",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-sonnet-5-6 (subagent, commit 33dd77494) and claude-opus-5-6 (supervising session, commit a5022e2fb); both commits carry a Co-Authored-By: Claude Opus 5.6 trailer; self-reported, not provider-attested",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \\{\\\"disableAllHooks\\\":\\ true\\,\\ \\\"outputStyle\\\":\\ \\\"default\\\"\\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt (contained: init tools [] and mcp_servers [], 0 slash commands, 0 skills, no hook events, no tool use, modelUsage ['claude-sonnet-5-5']); claude 2.1.356; session_id=30f3e43a-6b25-4409-adba-7d64394af72f; exit=0; 2026-12-23T01:41:25Z..2026-12-23T01:43:08Z; one run, no retry; prompt sha256 766c6378d8b2ebe51d7889088f9146688444b55a03a48b9c2bf16b113618954c; see review_bundle/AUDIT_INVOCATION.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1559-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "MEDIUM",
+        "title": "\"Model: claude-sonnet-5-5 per routing policy\" is not supported by the visible routing policy",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: .claude/commands/dcp/denylist-check.md:142 - closing note; the same line is in dcp/doctor.md:141, mcp/doctor.md:139 and proof/bundle.md:192 (line numbers derived from the diff hunks)\nEvidence:\n> ...- Model: `claude-sonnet-5-5` per routing policy.\n> ...Formal audit candidate Sonnet 5.5 (claude-sonnet-5-5); Opus 5.5 (claude-opus-5-5) escalation only.\nProblem: The only routing-policy text in the material that names this model describes it as a formal audit candidate. It does not assign it to these commands. AGENTS.md \u00a75 also says the policy is advisory and that availability, capability and cost are `UNKNOWN`. The edit kept and re-asserted the attribution while changing the model id.\nFailure scenario: An agent or maintainer treats \"per routing policy\" as proof that the pin is policy-mandated and will not re-qualify it. Or they search the policy for a command-to-model mapping, find none, and distrust the note.\nFix: Reword to \"Model: `claude-sonnet-5-5` (pinned in frontmatter)\", or cite the policy section that assigns it.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T01:48:14Z; to be fixed in a follow-up PR]"
+      },
+      {
+        "id": "F2",
+        "severity": "LOW",
+        "title": "Long-answer cleanup incomplete in the generator and in the repo's generated copy",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/claude/configurator.py:674 - `_get_attention_patterns` focused-state block\nEvidence:\n> - Show comprehensive {template} documentation\n> - Lead with the answer; add detail on request\n> - Include multiple implementation approaches\nProblem: The commit message says the generated focused-state guidance no longer asks for comprehensive detail. Line 674 still does, directly above the new \"Lead with the answer\" bullet. The in-repo generated `.claude/context.md` (lines 30-32) still carries the removed bullets, including \"Include multiple implementation approaches\". The test only asserts that \"Focused State\" appears.\nFailure scenario: Projects generated by `dopemux` get contradictory focused-state guidance (comprehensive documentation versus lead with the answer). Sessions that load the old `.claude/context.md` keep the behaviour the commit meant to remove.\nFix: Reword line 674, for example \"Link to relevant documentation\". Regenerate or edit `.claude/context.md` to match.\nConfidence: high\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T01:48:14Z; to be fixed in a follow-up PR]"
+      },
+      {
+        "id": "F3",
+        "severity": "INFO",
+        "title": "Final-response scoping narrows format only; the core obligations remain",
+        "status": "OPEN",
+        "body": "Location: .claude/modules/shared/governance-principles.md:513 - \"Required Final Structure\" heading text\nEvidence:\n> Every final response for a supervised packet must contain:\n> Reporting buckets in every result: **PASS / FAIL / NOT_RUN** \u2014 never collapse `NOT_RUN` into `PASS`.\nProblem: None. The nine-part structure now applies only to supervised packets. Routine work gets the AGENTS.md \u00a73 compact result. Line 429 here, claude.md line 27 and AGENTS.md \u00a79 keep the bucket reporting and the evidence-before-\"done\" rule for all work. L2/L3 work is always supervised, so no lane loses the structure.\nFailure scenario: None expected. Routine results carry less structure, and \"what remains\" in \u00a73 only loosely covers \"Remaining Uncertainty\".\nFix: None required.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]"
+      },
+      {
+        "id": "F4",
+        "severity": "INFO",
+        "title": "implement.md moved from a dated snapshot id to the undated alias",
+        "status": "OPEN",
+        "body": "Location: .claude/commands/dx/implement.md:11 - `model:` frontmatter\nEvidence:\n> HEAD:.claude/commands/dx/implement.md:11:model: \"claude-sonnet-5-5\"\nProblem: The previous value was a dated id (`claude-sonnet-4-5-20250929`). The new value is the undated alias, matching the other 24 commands and the updated authoring doc. The alias can resolve to a newer snapshot later.\nFailure scenario: Behaviour of `/dx:implement` drifts if the alias is repointed. This is the same exposure the other commands already have.\nFix: None required; note it as a deliberate consistency choice.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]"
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "F1: the \"per routing policy\" attribution stays unverified until the policy is checked or the wording changed.",
+      "Unchanged `.claude/modules/shared/plugin-integration.md:49` says caveman output \"conflicts with the required final response shape\". That shape is now supervised-only, so the rationale is slightly stale (cross-reference, LOW).",
+      "`.claude/commands/tp/validate.md` still pins `claude-haiku-4-5-20251001`. It is outside the stated Sonnet 4.5 scope, so keep the pin or follow up deliberately.",
+      "The generator's `llms.md` text still names old models (\"Opus 4.1\", \"Sonnet 4\"). These are descriptive names, not pins.",
+      "Two failures are reproduced on base and unchanged by this PR: `scripts/validate_dx_surface.py` (2 violations) and `test_setup_project_config_role_preserves_doctrine` on macOS. They stay open and are not attributable to this change.",
+      "Pinning one Sonnet-tier model across read-only commands may not satisfy the \"cheapest adequate\" doctrine. The tier is unchanged from before, so it is not a regression.",
+      "Claims the auditor could not verify from the material: That `claude-sonnet-5-5` is available to the relevant accounts and clients and is the correct tier for all 25 commands. AGENTS.md itself marks availability and cost `UNKNOWN`. | That `config/ai/model-routing.policy.yaml` assigns Sonnet 5.5 to the dcp, mcp and proof commands (see F1). | That no other manifest, hash pin or test outside the supplied greps depends on the old command `model:` values. Only `.claude`, `src`, `tests`, `scripts`, `config` and `docs/03-reference` were grepped. | The unchanged body text of the 25 command files, beyond the diff hunks and the frontmatter listing. | The unchanged full text of `.claude/modules/shared/plugin-integration.md`; only a truncated extract line was visible.",
+      "supervisor: the owner accepted findings F1 and F2 as risks at 2026-12-23T01:48:14Z, in reply to a question naming both; F3 and F4 are informational and stay OPEN.",
+      "supervisor: auditor and implementers are all Anthropic models in Claude Code; not cross-family (L2 route).",
+      "supervisor: closed-book audit; repository facts reached the auditor only through the parts listed in review_bundle/CONTEXT_FILES.txt. Whether the CLI also loaded user-level instructions into the print session was not verified.",
+      "supervisor: the raw stream and run directory are only in a session scratchpad, which a reboot or cleanup can remove."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "auditor_run": {
+    "claude_code_version": "2.1.356",
+    "session_id": "30f3e43a-6b25-4409-adba-7d64394af72f",
+    "launched": "2026-12-23T01:41:25Z",
+    "stream_end": "2026-12-23T01:43:08Z",
+    "attempts": 1,
+    "verdict": "PASS_WITH_RISKS",
+    "validation_status": "validation_status: NOT_RUN. A reviewer could run `git grep -nE 'sonnet-4-5' -- .claude`, `git grep -n 'comprehensive' src/dopemux/claude/configurator.py`, and the three configurator test files, and diff `.claude/context.md` against fresh generator output.",
+    "reported_cost_usd": 0.4843849,
+    "input_tokens": 85740,
+    "output_tokens": 14396,
+    "init_model": "claude-sonnet-5-5",
+    "model_usage": [
+      "claude-sonnet-5-5"
+    ],
+    "prompt_sha256": "766c6378d8b2ebe51d7889088f9146688444b55a03a48b9c2bf16b113618954c",
+    "subject_manifest_sha256": "1f23c8cc6a61a59452a0290b2ab73631a797e32f84a9acb026b4baabef6feb6c",
+    "raw_stream_sha256": "2d88a6fea9a9539d2337c13cb40a72f3cb5c0cf809d5bf5f7e8ff6ebedcbd305",
+    "sentinel_echoed_first_line": true,
+    "gates": {
+      "exit_code_0": "PASS",
+      "init_contained": "PASS",
+      "no_hook_events": "PASS",
+      "no_tool_use": "PASS",
+      "result_success": "PASS",
+      "model_usage_only_requested": "PASS",
+      "workdir_still_empty": "PASS",
+      "sentinel_present": "PASS",
+      "end_marker_last_line": "PASS",
+      "verdict_line_valid": "PASS",
+      "manifest_echo": "PASS"
+    }
+  },
+  "validations": [
+    {
+      "name": "git diff --check",
+      "result": "PASS (exit 0)"
+    },
+    {
+      "name": "change contract",
+      "result": "PASS (exit 0); max_lane L2; findings 0"
+    },
+    {
+      "name": "secret, email and home-path patterns on added lines",
+      "result": "PASS (0 hits)"
+    },
+    {
+      "name": "trusted instruction-like scanner",
+      "result": "detected=False, match_count=0"
+    },
+    {
+      "name": "pytest configurator, auto configurator, l0 membership",
+      "result": "PASS (88 passed)"
+    },
+    {
+      "name": "scripts/validate_dx_surface.py",
+      "result": "FAIL (2 violations; same on an export of the base commit)"
+    },
+    {
+      "name": "test_setup_project_config_role_preserves_doctrine (macOS)",
+      "result": "FAIL (also fails with base commit source)"
+    }
+  ],
+  "evidence": {
+    "report": "proof/TP-DMX-PR1559-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "prompt": "proof/TP-DMX-PR1559-L2-AUDIT-001/review_bundle/AUDIT_PROMPT.txt",
+    "stream": "proof/TP-DMX-PR1559-L2-AUDIT-001/review_bundle/CLAUDE_STREAM_FILTERED.ndjson",
+    "checks": "proof/TP-DMX-PR1559-L2-AUDIT-001/review_bundle/CHECK.json",
+    "custody": "proof/TP-DMX-PR1559-L2-AUDIT-001/review_bundle/CUSTODY.md"
+  }
+}

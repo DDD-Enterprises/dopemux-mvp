@@ -2,7 +2,7 @@
 
 > **TL;DR**: Core `dopemux` package. Type hints required, Pydantic v2 for data, FastAPI patterns. Use Serena (`mcp__serena__*`) for symbol navigation before deep dives.
 
-**Inherits**: Root context (MCP tools, Do/Don't rules)
+**Inherits**: root `.claude/claude.md`
 
 ---
 
@@ -14,6 +14,7 @@ src/dopemux/
 ├── cli.py              # CLI entry point — registers groups via cli.add_command()
 ├── commands/           # CLI command groups (one file per group)
 │   ├── audit_commands.py
+│   ├── auth_commands.py
 │   ├── autoresponder_commands.py
 │   ├── capture_group_commands.py  # also exports _workflow_request()
 │   ├── cockpit_commands.py
@@ -31,6 +32,7 @@ src/dopemux/
 │   ├── personas_commands.py
 │   ├── profile_commands.py
 │   ├── rte_shared.py
+│   ├── runner_hooks_commands.py
 │   ├── system_data_commands.py
 │   ├── trigger_group_commands.py
 │   ├── update_commands.py
@@ -48,7 +50,7 @@ src/dopemux/
 
 Other top-level packages in `src/`: `conport`, `core`, `integrations`, `utils`, `dopemux_github_specialist`, `dopemux_pr_merge_specialist`, `dopemux_pr_steward` (console scripts in `pyproject.toml [project.scripts]`).
 
-> **CLI convention**: `cli.py` is ~6.5k lines; it registers `commands/*` groups and still hosts 27 legacy inline commands (26 `@cli.command` + 1 `@click.command`). Put new commands in `commands/`. Command files use `@click.group()` (not `@cli.group()`).
+> CLI conventions: see the root `.claude/claude.md` (Commands & Environment). Command files use `@click.group()` (not `@cli.group()`).
 > Imports within `commands/` use `..module` (parent package) not `.module`.
 
 ---

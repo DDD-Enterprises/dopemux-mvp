@@ -1,0 +1,7 @@
+{
+  "case": "claude-UserPromptSubmit",
+  "event": "UserPromptSubmit",
+  "exit_code": 0,
+  "runner": "claude",
+  "stdout": ""
+}

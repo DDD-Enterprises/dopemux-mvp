@@ -1,0 +1,122 @@
+[
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145625842344",
+    "name": "\ud83d\udcca CI Pipeline Summary",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504412355/job/145625368891",
+    "name": "recheck",
+    "state": "FAILURE"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/runs/145624957965",
+    "name": "CodeQL",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624739035",
+    "name": "Analyze (ruby)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739444",
+    "name": "\ud83d\uddfa\ufe0f Model Routing Consistency",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739416",
+    "name": "\ud83e\uddea Extractor Smoke",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215512/job/145624738903",
+    "name": "identity-check",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739369",
+    "name": "\ud83d\udc85 Code Quality & Linting",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624738984",
+    "name": "Analyze (python)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215398/job/145624738821",
+    "name": "Analyze (javascript-typescript)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739339",
+    "name": "\ud83d\udd12 Security Review",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739356",
+    "name": "\ud83d\udcda Documentation Check",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739328",
+    "name": "\ud83e\uddea Unit Tests",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215420/job/145624738560",
+    "name": "checks",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739366",
+    "name": "\ud83d\udd0d Audit Proof Validator (--all)",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215464/job/145624738853",
+    "name": "\ud83d\udee1\ufe0f Clobber Guard",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739286",
+    "name": "\ud83e\uddea Extractor Full",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739338",
+    "name": "\ud83e\uddea Auditor Router",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624739082",
+    "name": "\ud83d\udd0d Extractor Lint",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215418/job/145624738484",
+    "name": "preflight",
+    "state": "SUCCESS"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740187",
+    "name": "\ud83e\uddea Installer Smoke",
+    "state": "SKIPPED"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740736",
+    "name": "\ud83d\udcca Scoped Coverage",
+    "state": "SKIPPED"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504215428/job/145624740536",
+    "name": "\ud83d\udd17 Integration Tests",
+    "state": "SKIPPED"
+  },
+  {
+    "link": "https://github.com/DDD-Enterprises/dopemux-mvp/actions/runs/47504210009/job/145624722288",
+    "name": "identity-check",
+    "state": "SUCCESS"
+  }
+]

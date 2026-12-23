@@ -1,0 +1,128 @@
+[
+  {
+    "argv": [
+      ".venv/bin/python",
+      "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/audit_subject_check.py"
+    ],
+    "exit_code": 0,
+    "output": "PASS exact source head,23source hashes,2file delta,full source patch and frozen control hashes; no staged/unstaged drift\n"
+  },
+  {
+    "argv": [
+      "git",
+      "diff",
+      "--check",
+      "041934957233427fb9b94dfbcd6dc798f069401d",
+      "0daee07f0e3970d835f385b42d313135b9aa27af"
+    ],
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "argv": [
+      ".control-tower/bin/ct",
+      "validate-macro",
+      "--file",
+      "task-packets/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/MACRO_PACKET.json"
+    ],
+    "exit_code": 0,
+    "output": "{\"authority\": \"NONE\", \"errors\": [], \"status\": \"STATIC_VALID\"}\n"
+  },
+  {
+    "argv": [
+      ".venv/bin/python",
+      "scripts/governance/validate_change_contract.py",
+      "--base",
+      "041934957233427fb9b94dfbcd6dc798f069401d",
+      "--head",
+      "0daee07f0e3970d835f385b42d313135b9aa27af",
+      "--format",
+      "text"
+    ],
+    "exit_code": 0,
+    "output": "status=PASS\nmax_lane=L2\nmodel_audit_required=True\nproof_only=False\npaths=44\n  [L2] .claude/hooks/mcp_health_probe.py\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/AUDITOR_REPORT.md\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/PROOF.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/README.md\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/VALIDATION/BASELINE_HYGIENE.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/VALIDATION/RUNTIME_SUMMARY.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/VALIDATION/TARGETED_TESTS.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/AUDIT_RECEIPT.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/CONTENT_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/READINESS_IDENTITY_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/SOURCE_COMMIT_EQUIVALENCE.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/SOURCE_DIFF_REFERENCE.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/EXECUTION_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/MACRO_PACKET.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W01/EXECUTION_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W01/TASK_PACKET.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W02/EXECUTION_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W02/TASK_PACKET.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W03/EXECUTION_BINDING.json\n  [L0] proof/TP-DMX-CODEX-MCP-PUBLISH-W01-20261128-008/review_bundle/packet_custody/WORKSTREAMS/W03/TASK_PACKET.json\n  [L0] proof/pr_merge/embedded-audit/pr-1526/PROOF.json\n  [L0] proof/pr_merge/embedded-audit/pr-1526/PROOF.json.sig\n  [L2] services/working-memory-assistant/mcp_http.py\n  [L2] services/working-memory-assistant/tests/test_mcp_sqlite_thread_affinity.py\n  [L2] src/dopemux/commands/mcp_commands.py\n  [L2] src/dopemux/mcp/bridge_runtime.py\n  [L2] src/dopemux/mcp/conport_tenant.py\n  [L2] src/dopemux/mcp/docker_runtime.py\n  [L2] src/dopemux/mcp/doctor.py\n  [L2] src/dopemux/mcp/http_stdio_bridge.py\n  [L2] src/dopemux/mcp/idle_retention.py\n  [L2] src/dopemux/mcp/launcher.py\n  [L2] src/dopemux/mcp/lifecycle.py\n  [L2] src/dopemux/mcp/reap.py\n  [L2] src/dopemux/mcp/stdio_proxy.py\n  [L2] tests/test_mcp_health_probe.py\n  [L2] tests/unit/runner_memory_2a_r2_w04/conftest.py\n  [L2] tests/unit/test_conport_existing_tenant.py\n  [L2] tests/unit/test_mcp_bridge_runtime.py\n  [L2] tests/unit/test_mcp_commands_lifecycle.py\n  [L2] tests/unit/test_mcp_idle_retention.py\n  [L2] tests/unit/test_mcp_lifecycle.py\n  [L2] tests/unit/test_mcp_runtime_launcher.py\n  [L2] tests/unit/test_mcp_stdio_proxy.py\n"
+  },
+  {
+    "argv": [
+      "<PRIMARY_CHECKOUT>/.venv/bin/flake8",
+      "src/dopemux/mcp/lifecycle.py",
+      "tests/unit/test_mcp_lifecycle.py",
+      "--select=E9,F63,F7,F82",
+      "--show-source",
+      "--statistics",
+      "--jobs",
+      "1"
+    ],
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "argv": [
+      ".venv/bin/python",
+      "-m",
+      "pytest",
+      "tests/test_mcp_health_probe.py",
+      "tests/unit/test_mcp_lifecycle.py",
+      "tests/unit/test_mcp_commands_lifecycle.py",
+      "tests/unit/test_mcp_identity_git_only.py",
+      "tests/unit/test_mcp_runtime_launcher.py",
+      "tests/unit/test_mcp_launcher.py",
+      "tests/unit/test_mcp_commands_catalog.py",
+      "tests/unit/test_mcp_stdio_proxy.py",
+      "tests/unit/test_mcp_bridge_runtime.py",
+      "tests/unit/test_mcp_reap.py",
+      "tests/unit/test_mcp_idle_retention.py",
+      "tests/unit/test_conport_existing_tenant.py",
+      "tests/unit/test_mcp_conport_tenant.py",
+      "tests/unit/test_mcp_lifecycle_ports_from_leases.py",
+      "tests/unit/runner_memory_2a_r2_w01",
+      "tests/unit/runner_memory_2a_r2_w02",
+      "tests/unit/runner_memory_2a_r2_w03",
+      "tests/unit/runner_memory_2a_r2_w04",
+      "--no-cov",
+      "-q",
+      "--tb=short",
+      "--maxfail=3"
+    ],
+    "exit_code": 0,
+    "output": "........................................................................ [  5%]\n........................................................................ [ 11%]\n........................................................................ [ 17%]\n........................................................................ [ 23%]\n........................................................................ [ 28%]\n........................................................................ [ 34%]\n........................................................................ [ 40%]\n........................................................................ [ 46%]\n........................................................................ [ 51%]\n........................................................................ [ 57%]\n........................................................................ [ 63%]\n........................................................................ [ 69%]\n........................................................................ [ 75%]\n........................................................................ [ 80%]\n........................................................................ [ 86%]\n........................................................................ [ 92%]\n........................................................................ [ 98%]\n........................                                                 [100%]\n1248 passed in 50.08s\n"
+  },
+  {
+    "argv": [
+      ".venv/bin/python",
+      "-m",
+      "pytest",
+      "services/working-memory-assistant/tests/test_mcp_sqlite_thread_affinity.py",
+      "services/working-memory-assistant/tests/test_mcp_http_endpoint.py",
+      "services/working-memory-assistant/tests/unit",
+      "services/working-memory-assistant/tests/test_store_fail_closed.py",
+      "services/working-memory-assistant/tests/test_migration_runner_optimized.py",
+      "--no-cov",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 0,
+    "output": "........................................................................ [ 93%]\n.....                                                                    [100%]\n77 passed in 2.20s\n"
+  },
+  {
+    "argv": [
+      ".venv/bin/python",
+      "-m",
+      "pytest",
+      "proof/MACRO-DMX-CODEX-MCP-READY-20261128-009/W02/test_review_restart_reproducer.py",
+      "--no-cov",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 0,
+    "output": "....                                                                     [100%]\n4 passed in 0.30s\n"
+  },
+  {
+    "argv": [
+      ".venv/bin/python",
+      "proof/MACRO-DMX-CODEX-MCP-GROK-FINAL-20261128-013/W01/audit_subject_check.py"
+    ],
+    "exit_code": 0,
+    "output": "PASS exact source head,23source hashes,2file delta,full source patch and frozen control hashes; no staged/unstaged drift\n"
+  }
+]

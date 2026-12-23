@@ -19,6 +19,8 @@ from typing import Dict, Optional, Tuple
 
 import yaml
 
+from .litellm_fallbacks import add_unlisted_model_fallbacks
+
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +94,13 @@ DEFAULT_LITELLM_CONFIG = """model_list:
       api_base: https://api.cheaperinference.com/v1
       max_tokens: 32768
 
+  # Catch-all for model names the alias map below does not list.
+  - model_name: "*"
+    litellm_params:
+      model: xai/grok-code-fast
+      api_key: os.environ/XAI_API_KEY
+      max_tokens: 131072
+
 litellm_settings:
   timeout: 90
   max_retries: 2
@@ -146,6 +155,7 @@ general_settings:
 # different provider while --grok/--codex can flatten them all to one target.
 
 CLAUDE_OPUS_ALIASES = [
+    "claude-opus-5-6", "claude-opus-5-5",
     "claude-opus-4-6",
     "claude-opus-4-1-20250805", "claude-opus-4-1", "claude-opus-4.1",
     "claude-opus-4-20250514", "claude-opus-4",
@@ -154,6 +164,7 @@ CLAUDE_OPUS_ALIASES = [
 ]
 
 CLAUDE_SONNET_ALIASES = [
+    "claude-sonnet-5-6", "claude-sonnet-5-5",
     "claude-sonnet-4-5-20250929",
     "claude-sonnet-4-20250514", "claude-sonnet-4",
     "claude-sonnet-4-5", "claude-sonnet-4.5",
@@ -168,6 +179,7 @@ CLAUDE_SONNET_ALIASES = [
 ]
 
 CLAUDE_HAIKU_ALIASES = [
+    "claude-haiku-5-5",
     "claude-haiku-4-5-20251001",
     "claude-haiku-4-5", "claude-haiku-4.5",
     "claude-haiku", "claude-3-5-haiku-20241022",
@@ -189,7 +201,8 @@ def generate_single_target_config(
     """Generate a LiteLLM config that routes ALL Claude models to one target.
 
     Creates a comprehensive model_alias_map so every Claude model ID that
-    Claude Code might send gets redirected to ``target_name``.
+    Claude Code might send gets redirected to ``target_name``. Unlisted names
+    fall back to the same target.
     """
     alias_map = {mid: target_name for mid in CLAUDE_MODEL_ALIASES}
 
@@ -201,7 +214,7 @@ def generate_single_target_config(
     if extra_litellm_params:
         litellm_params.update(extra_litellm_params)
 
-    return {
+    config = {
         "model_list": [{"model_name": target_name, "litellm_params": litellm_params}],
         "litellm_settings": {
             "timeout": 120,
@@ -211,6 +224,7 @@ def generate_single_target_config(
         },
         "general_settings": {"master_key": "YOUR_MASTER_KEY"},
     }
+    return add_unlisted_model_fallbacks(config)
 
 
 # Pre-built provider presets ------------------------------------------------
@@ -280,6 +294,8 @@ def generate_multi_target_config(targets: list) -> Dict:
     Each target dict must contain:
         name, model, api_key_env, aliases, and optionally
         max_tokens and extra_litellm_params.
+
+    Unlisted names fall back to the target of their Claude tier.
     """
     model_list = []
     alias_map: Dict[str, str] = {}
@@ -299,7 +315,7 @@ def generate_multi_target_config(targets: list) -> Dict:
         for alias in target["aliases"]:
             alias_map[alias] = target["name"]
 
-    return {
+    config = {
         "model_list": model_list,
         "litellm_settings": {
             "timeout": 120,
@@ -309,6 +325,7 @@ def generate_multi_target_config(targets: list) -> Dict:
         },
         "general_settings": {"master_key": "YOUR_MASTER_KEY"},
     }
+    return add_unlisted_model_fallbacks(config)
 
 
 def start_simple_proxy(
