@@ -25,6 +25,7 @@ from contextlib import ExitStack
 from unittest.mock import MagicMock, call, patch
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from dopemux.cli import cli
@@ -278,6 +279,38 @@ class TestAltRoutingBindAddress:
             assert "127.0.0.1" in args, (
                 f"litellm subprocess must bind to 127.0.0.1 (loopback). Found: {args}. GAP-C3."
             )
+
+
+@pytest.mark.integration
+def test_alt_routing_repairs_fallbacks_in_a_saved_config(
+    runner, base_mocks, mock_project
+):
+    """LiteLLM exits at startup when a saved config has ``fallbacks`` as a mapping."""
+    saved = mock_project / ".dopemux" / "litellm" / "A" / "litellm.config.yaml"
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    saved.write_text(
+        yaml.safe_dump(
+            {"model_list": [], "litellm_settings": {"fallbacks": {"a": ["b"]}}}
+        )
+    )
+    with ExitStack() as stack:
+        for context in (
+            patch.dict(
+                os.environ, {"DOPEMUX_LITELLM_DB_URL": "postgresql://localhost/test"}
+            ),
+            patch("dopemux.cli.sync_litellm_database", return_value=("ok", True)),
+            patch("subprocess.run", return_value=MagicMock(returncode=0)),
+            patch("subprocess.Popen", return_value=MagicMock()),
+            patch("time.sleep"),
+            patch("httpx.get", return_value=MagicMock(status_code=200)),
+            patch("dopemux.cli.AttentionMonitor"),
+        ):
+            stack.enter_context(context)
+        runner.invoke(cli, ["start", "--alt-routing", "--no-mcp", "--background"])
+
+    config = yaml.safe_load(saved.read_text())
+    assert config["general_settings"]["master_key"]
+    assert config["litellm_settings"]["fallbacks"] == [{"a": ["b"]}]
 
 
 # ─────────────────────────────────────────────────────────────────────────────

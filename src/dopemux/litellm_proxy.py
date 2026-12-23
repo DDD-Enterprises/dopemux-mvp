@@ -19,7 +19,7 @@ from typing import Dict, Optional, Tuple
 
 import yaml
 
-from .litellm_fallbacks import add_unlisted_model_fallbacks
+from .litellm_fallbacks import add_unlisted_model_fallbacks, repair_saved_fallbacks
 
 
 logger = logging.getLogger(__name__)
@@ -779,6 +779,7 @@ class LiteLLMProxyManager:
         except yaml.YAMLError as exc:  # pragma: no cover - defensive
             raise LiteLLMProxyError(f"Invalid LiteLLM configuration: {exc}") from exc
 
+        repair_saved_fallbacks(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = master_key
 

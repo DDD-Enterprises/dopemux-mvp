@@ -8,7 +8,12 @@ import pytest
 import yaml
 
 from dopemux import litellm_proxy
-from dopemux.litellm_fallbacks import add_unlisted_model_fallbacks, fallbacks_as_list
+from dopemux.litellm_fallbacks import (
+    add_unlisted_model_fallbacks,
+    fallbacks_as_list,
+    repair_saved_fallbacks,
+)
+from dopemux.litellm_manager import LiteLLMManager
 from dopemux.routing_config import RoutingConfig
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -189,6 +194,35 @@ def test_fallback_order_is_kept():
     assert fallbacks_as_list(mapping) == [{"a": ["b", "c"]}, {"d": ["a"]}]
     assert fallbacks_as_list([{"a": ["b"]}]) == [{"a": ["b"]}]
     assert fallbacks_as_list(None) == []
+
+
+def test_repair_saved_fallbacks_only_changes_the_mapping_form():
+    saved = {"litellm_settings": {"fallbacks": {"a": ["b"]}, "timeout": 5}}
+    repair_saved_fallbacks(saved)
+    assert saved == {"litellm_settings": {"fallbacks": [{"a": ["b"]}], "timeout": 5}}
+    for untouched in ({}, {"litellm_settings": None}, {"litellm_settings": {}}, saved):
+        expected = copy.deepcopy(untouched)
+        repair_saved_fallbacks(untouched)
+        assert untouched == expected
+
+
+@pytest.mark.parametrize("manager", ["proxy", "instances"])
+def test_managers_repair_saved_fallbacks(tmp_path, monkeypatch, manager):
+    saved = {"model_list": [], "litellm_settings": {"fallbacks": {"a": ["b"]}}}
+    if manager == "proxy":
+        source = tmp_path / "custom.yaml"
+        source.write_text(yaml.safe_dump(saved))
+        monkeypatch.setenv("DOPEMUX_LITELLM_CONFIG", str(source))
+        proxy = litellm_proxy.LiteLLMProxyManager(tmp_path, "A", 3000)
+        proxy.instance_dir.mkdir(parents=True, exist_ok=True)
+        path = proxy._prepare_config("k")
+        assert yaml.safe_load(source.read_text()) == saved
+    else:
+        path = LiteLLMManager(tmp_path)._prepare_config(
+            tmp_path, saved, "k", False, None
+        )
+    settings = yaml.safe_load(Path(path).read_text())["litellm_settings"]
+    assert settings["fallbacks"] == [{"a": ["b"]}]
 
 
 def test_no_fallback_without_a_usable_claude_route():

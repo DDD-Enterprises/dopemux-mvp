@@ -6,8 +6,8 @@ wildcard entry, LiteLLM rejects an unlisted name with "no healthy deployments".
 The trade-off is that a mistyped name is answered by the Sonnet route instead of
 failing. Fallback routes carry ``model_info.unlisted_fallback``, and the trace
 logger writes an ``unlisted_model_fallback`` event for each request that uses one.
-Proxies started without that logger (``--grok``, ``--codex`` and ``--altp``) do
-not record it.
+Only proxies started through ``LiteLLMManager`` load that logger. The default,
+launchd API-mode, ``--grok``, ``--codex`` and ``--altp`` proxies do not.
 """
 
 from copy import deepcopy
@@ -36,8 +36,9 @@ def add_unlisted_model_fallbacks(config: Dict[str, Any]) -> Dict[str, Any]:
 
     Each entry copies a route already in ``model_list``, including its
     ``model_info``, so it can never reach a provider the config did not already
-    allow. Quota and spend limits apply because the ledger reads them from that
-    ``model_info``; LiteLLM itself does not enforce them.
+    allow. The copied ``model_info`` holds the route's quota and spend limits, but
+    only the trace logger enforces them. Without it they have no effect, on the
+    original route or on the copy.
     """
     model_list = config["model_list"]
     aliases = config["litellm_settings"]["model_alias_map"]
@@ -66,3 +67,10 @@ def fallbacks_as_list(fallbacks: Any) -> List[Dict[str, List[str]]]:
     if isinstance(fallbacks, dict):
         return [{name: targets} for name, targets in fallbacks.items()]
     return list(fallbacks or [])
+
+
+def repair_saved_fallbacks(config: Dict[str, Any]) -> None:
+    """Convert ``fallbacks`` in a loaded config, which may predate the list form."""
+    settings = config.get("litellm_settings")
+    if isinstance(settings, dict) and isinstance(settings.get("fallbacks"), dict):
+        settings["fallbacks"] = fallbacks_as_list(settings["fallbacks"])

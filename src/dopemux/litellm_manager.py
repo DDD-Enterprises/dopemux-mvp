@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple, Any
 
 import yaml
 
+from dopemux.litellm_fallbacks import repair_saved_fallbacks
 from dopemux.litellm_trace_logger import (
     LOGGING_ENABLED_ENV,
     LOG_PATH_ENV,
@@ -425,6 +426,7 @@ class LiteLLMManager:
         config_path = instance_dir / "litellm.config.yaml"
         
         # Set master key
+        repair_saved_fallbacks(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = master_key
 
