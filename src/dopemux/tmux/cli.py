@@ -2034,7 +2034,7 @@ def start_tmux(
             litellm_log.parent.mkdir(parents=True, exist_ok=True)
             with open(litellm_log, "w", encoding="utf-8") as log_file:
                 subprocess.Popen(
-                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "0.0.0.0"],
+                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "127.0.0.1"],
                     stdout=log_file,
                     stderr=subprocess.STDOUT,
                     start_new_session=True,

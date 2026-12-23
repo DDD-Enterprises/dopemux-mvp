@@ -52,3 +52,8 @@ def test_saved_config_is_repaired_before_launch(launch):
     settings = launch[0]["litellm_settings"]
     assert settings["fallbacks"] == [{"a": ["b"]}]
     assert settings["callbacks"] == ["dopemux.litellm_trace_logger.trace_logger"]
+
+
+def test_proxy_listens_on_this_machine_only(launch):
+    command = launch[1]
+    assert command[command.index("--host") + 1] == "127.0.0.1"
