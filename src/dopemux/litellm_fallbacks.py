@@ -6,8 +6,9 @@ wildcard entry, LiteLLM rejects an unlisted name with "no healthy deployments".
 The trade-off is that a mistyped name is answered by the Sonnet route instead of
 failing. Fallback routes carry ``model_info.unlisted_fallback``, and the trace
 logger writes an ``unlisted_model_fallback`` event for each request that uses one.
-Only proxies started through ``LiteLLMManager`` load that logger. The default,
-launchd API-mode, ``--grok``, ``--codex`` and ``--altp`` proxies do not.
+A proxy loads that logger only if its config names it. ``LiteLLMManager`` always
+adds it. The configs generated for the other launch paths do not name it, but a
+saved or hand-written config that does will load it on any path.
 """
 
 from copy import deepcopy

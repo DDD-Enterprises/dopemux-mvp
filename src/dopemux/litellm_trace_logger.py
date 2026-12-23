@@ -336,15 +336,16 @@ class DopemuxLiteLLMTraceLogger(CustomLogger):
         metadata["trace_id"] = trace_id
         model_info = _get_model_info(kwargs)
         if model_info.get("unlisted_fallback"):
+            requested = metadata.get("model_group")
             # This hook runs before the call, so an error here would fail the request.
             try:
                 _write_event(
                     _base_event(
                         "unlisted_model_fallback",
                         trace_id=trace_id,
-                        requested_model=str(metadata.get("model_group") or "")[
-                            :MAX_LOGGED_MODEL_NAME
-                        ],
+                        requested_model=(
+                            str(requested)[:MAX_LOGGED_MODEL_NAME] if requested else None
+                        ),
                         model=kwargs.get("model"),
                     )
                 )

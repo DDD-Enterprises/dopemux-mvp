@@ -380,7 +380,7 @@ services:
       - DATABASE_URL=${LITELLM_DATABASE_URL:-postgresql://dopemux_age:${AGE_PASSWORD:-dopemux_age_dev_password}@dopemux-postgres-age:5432/litellm}
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
     ports:
-      - "${LITELLM_PORT:-4000}:4000"
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
     depends_on:
       postgres:
         condition: service_healthy

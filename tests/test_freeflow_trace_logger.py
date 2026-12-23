@@ -323,3 +323,15 @@ def test_fallback_event_shortens_the_requested_name(
         DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook(kwargs, None)
     )
     assert json.loads(log_path.read_text())["requested_model"] == "x" * 200
+
+
+def test_fallback_event_omits_a_missing_requested_name(
+    tmp_path: Path, monkeypatch
+) -> None:
+    log_path = tmp_path / "events.jsonl"
+    monkeypatch.setenv(LOG_PATH_ENV, str(log_path))
+    kwargs = {"model": "m", "metadata": {}, "model_info": {"unlisted_fallback": True}}
+    asyncio.run(
+        DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook(kwargs, None)
+    )
+    assert "requested_model" not in json.loads(log_path.read_text())
