@@ -138,7 +138,7 @@ from .instance_manager import (
     detect_instances_sync,
     detect_orphaned_instances_sync,
 )
-from .litellm_fallbacks import is_wildcard_model, repair_saved_fallbacks
+from .litellm_fallbacks import is_wildcard_model, repair_saved_config
 
 try:
     from .litellm_proxy import (
@@ -1537,7 +1537,7 @@ def start(
             except yaml.YAMLError:
                 config_data = {}
 
-        repair_saved_fallbacks(config_data)
+        repair_saved_config(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = litellm_master_key
 

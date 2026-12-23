@@ -30,7 +30,7 @@ from .theme import (
     TMUX_FOREGROUND,
     TMUX_SURFACE,
 )
-from ..litellm_fallbacks import is_wildcard_model, repair_saved_fallbacks
+from ..litellm_fallbacks import is_wildcard_model, repair_saved_config
 from ..litellm_proxy import (
     DEFAULT_LITELLM_CONFIG,
     ensure_master_key,
@@ -1983,7 +1983,7 @@ def start_tmux(
             except yaml.YAMLError:
                 config_data = {}
 
-        repair_saved_fallbacks(config_data)
+        repair_saved_config(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = litellm_master_key
 
@@ -2034,7 +2034,7 @@ def start_tmux(
             litellm_log.parent.mkdir(parents=True, exist_ok=True)
             with open(litellm_log, "w", encoding="utf-8") as log_file:
                 subprocess.Popen(
-                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "0.0.0.0"],
+                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "127.0.0.1"],
                     stdout=log_file,
                     stderr=subprocess.STDOUT,
                     start_new_session=True,

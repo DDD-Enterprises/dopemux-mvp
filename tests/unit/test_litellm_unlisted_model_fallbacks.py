@@ -11,7 +11,7 @@ from dopemux import litellm_proxy
 from dopemux.litellm_fallbacks import (
     add_unlisted_model_fallbacks,
     fallbacks_as_list,
-    repair_saved_fallbacks,
+    repair_saved_config,
 )
 from dopemux.litellm_manager import LiteLLMManager
 from dopemux.routing_config import RoutingConfig
@@ -196,18 +196,57 @@ def test_fallback_order_is_kept():
     assert fallbacks_as_list(None) == []
 
 
-def test_repair_saved_fallbacks_only_changes_the_mapping_form():
+def test_repair_saved_config_only_changes_the_mapping_form():
     saved = {"litellm_settings": {"fallbacks": {"a": ["b"]}, "timeout": 5}}
-    repair_saved_fallbacks(saved)
+    repair_saved_config(saved)
     assert saved == {"litellm_settings": {"fallbacks": [{"a": ["b"]}], "timeout": 5}}
     for untouched in ({}, {"litellm_settings": None}, {"litellm_settings": {}}, saved):
         expected = copy.deepcopy(untouched)
-        repair_saved_fallbacks(untouched)
+        repair_saved_config(untouched)
         assert untouched == expected
 
 
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [
+        (
+            ["dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger", "a.b"],
+            ["dopemux.litellm_trace_logger.trace_logger", "a.b"],
+        ),
+        (
+            "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger",
+            "dopemux.litellm_trace_logger.trace_logger",
+        ),
+        (["a.b"], ["a.b"]),
+        (
+            [
+                "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger",
+                "dopemux.litellm_trace_logger.trace_logger",
+            ],
+            ["dopemux.litellm_trace_logger.trace_logger"],
+        ),
+    ],
+)
+def test_repair_saved_config_replaces_the_old_logger_path(saved, expected):
+    config = {"litellm_settings": {"callbacks": saved}}
+    repair_saved_config(config)
+    assert config["litellm_settings"]["callbacks"] == expected
+
+
+def test_strict_free_mode_keeps_allowed_fallbacks_as_a_list(tmp_path):
+    data = yaml.safe_load((ROOT / "templates" / "routing.yaml").read_text())
+    allowed = ["ollama-qwen3-coder", "gemini-2.5-flash-lite"]
+    data["fallbacks"] = {allowed[1]: [allowed[0], "gpt-5.4-mini"]}
+    path = tmp_path / "routing.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    config = RoutingConfig(path)
+    config.load()
+    settings = config.generate_litellm_config("sk-test")["litellm_settings"]
+    assert settings["fallbacks"] == [{allowed[1]: [allowed[0]]}]
+
+
 @pytest.mark.parametrize("manager", ["proxy", "instances"])
-def test_managers_repair_saved_fallbacks(tmp_path, monkeypatch, manager):
+def test_managers_repair_saved_config(tmp_path, monkeypatch, manager):
     saved = {"model_list": [], "litellm_settings": {"fallbacks": {"a": ["b"]}}}
     if manager == "proxy":
         source = tmp_path / "custom.yaml"

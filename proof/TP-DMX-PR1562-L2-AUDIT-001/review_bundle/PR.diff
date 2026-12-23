@@ -1,0 +1,407 @@
+diff --git a/docs/03-reference/dx-command-authoring.md b/docs/03-reference/dx-command-authoring.md
+index 28f657253..fdf49a907 100644
+--- a/docs/03-reference/dx-command-authoring.md
++++ b/docs/03-reference/dx-command-authoring.md
+@@ -35,7 +35,7 @@ model: "claude-sonnet-5-6"
+ ```
+ 
+ - `allowed-tools` is a **least-privilege allowlist** — list only the MCP tools the command invokes. Read commands never list write tools.
+-- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Every generated proxy config also has wildcard fallbacks for unlisted names.
++- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Generated proxy configs also add wildcard fallbacks for unlisted names when they have a `claude-sonnet` route.
+ 
+ ## Required body structure
+ 
+diff --git a/src/dopemux/cli.py b/src/dopemux/cli.py
+index 09a42fa41..3abf4b804 100644
+--- a/src/dopemux/cli.py
++++ b/src/dopemux/cli.py
+@@ -138,7 +138,7 @@ from .instance_manager import (
+     detect_instances_sync,
+     detect_orphaned_instances_sync,
+ )
+-from .litellm_fallbacks import is_wildcard_model, repair_saved_fallbacks
++from .litellm_fallbacks import is_wildcard_model, repair_saved_config
+ 
+ try:
+     from .litellm_proxy import (
+@@ -1537,7 +1537,7 @@ def start(
+             except yaml.YAMLError:
+                 config_data = {}
+ 
+-        repair_saved_fallbacks(config_data)
++        repair_saved_config(config_data)
+         general_settings = config_data.setdefault("general_settings", {})
+         general_settings["master_key"] = litellm_master_key
+ 
+diff --git a/src/dopemux/litellm_fallbacks.py b/src/dopemux/litellm_fallbacks.py
+index 67002503e..f4e7648e0 100644
+--- a/src/dopemux/litellm_fallbacks.py
++++ b/src/dopemux/litellm_fallbacks.py
+@@ -15,6 +15,10 @@ from typing import Any, Dict, List
+ 
+ CATCH_ALL = "*"
+ 
++# LiteLLM needs the path of a logger instance; it exits at startup on a class.
++TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.trace_logger"
++_OLD_TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
++
+ # Wildcard pattern -> the alias whose existing route it copies. LiteLLM picks the
+ # most specific match, so the catch-all only sees names no other pattern takes. A
+ # name that contains two tiers goes to one of them; which one is up to LiteLLM.
+@@ -69,8 +73,27 @@ def fallbacks_as_list(fallbacks: Any) -> List[Dict[str, List[str]]]:
+     return list(fallbacks or [])
+ 
+ 
+-def repair_saved_fallbacks(config: Dict[str, Any]) -> None:
+-    """Convert ``fallbacks`` in a loaded config, which may predate the list form."""
++def repair_saved_config(config: Dict[str, Any]) -> None:
++    """Fix settings in a loaded config that make LiteLLM exit at startup.
++
++    Older configs hold ``fallbacks`` as one mapping and name the trace logger's
++    class instead of its instance.
++    """
+     settings = config.get("litellm_settings")
+-    if isinstance(settings, dict) and isinstance(settings.get("fallbacks"), dict):
++    if not isinstance(settings, dict):
++        return
++    if isinstance(settings.get("fallbacks"), dict):
+         settings["fallbacks"] = fallbacks_as_list(settings["fallbacks"])
++    callbacks = settings.get("callbacks")
++    if callbacks == _OLD_TRACE_CALLBACK_PATH:
++        settings["callbacks"] = TRACE_CALLBACK_PATH
++    elif isinstance(callbacks, list) and _OLD_TRACE_CALLBACK_PATH in callbacks:
++        renamed = [
++            TRACE_CALLBACK_PATH if callback == _OLD_TRACE_CALLBACK_PATH else callback
++            for callback in callbacks
++        ]
++        settings["callbacks"] = [
++            callback
++            for index, callback in enumerate(renamed)
++            if callback != TRACE_CALLBACK_PATH or index == renamed.index(callback)
++        ]
+diff --git a/src/dopemux/litellm_manager.py b/src/dopemux/litellm_manager.py
+index 89e5bbb60..cb3fa02ed 100644
+--- a/src/dopemux/litellm_manager.py
++++ b/src/dopemux/litellm_manager.py
+@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple, Any
+ 
+ import yaml
+ 
+-from dopemux.litellm_fallbacks import repair_saved_fallbacks
++from dopemux.litellm_fallbacks import TRACE_CALLBACK_PATH, repair_saved_config
+ from dopemux.litellm_trace_logger import (
+     LOGGING_ENABLED_ENV,
+     LOG_PATH_ENV,
+@@ -30,9 +30,6 @@ from dopemux.litellm_trace_logger import (
+ )
+ 
+ logger = logging.getLogger(__name__)
+-# LiteLLM needs the path of a logger instance; it exits at startup on a class.
+-TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.trace_logger"
+-_OLD_TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
+ 
+ 
+ class LiteLLMManagerError(RuntimeError):
+@@ -426,7 +423,7 @@ class LiteLLMManager:
+         config_path = instance_dir / "litellm.config.yaml"
+         
+         # Set master key
+-        repair_saved_fallbacks(config_data)
++        repair_saved_config(config_data)
+         general_settings = config_data.setdefault("general_settings", {})
+         general_settings["master_key"] = master_key
+ 
+@@ -434,11 +431,8 @@ class LiteLLMManager:
+         callbacks = litellm_settings.get("callbacks") or []
+         if not isinstance(callbacks, list):
+             callbacks = [callbacks]
+-        # Saved configs may still name the class, so drop it as well.
+         litellm_settings["callbacks"] = [
+-            callback
+-            for callback in callbacks
+-            if callback not in (TRACE_CALLBACK_PATH, _OLD_TRACE_CALLBACK_PATH)
++            callback for callback in callbacks if callback != TRACE_CALLBACK_PATH
+         ] + [TRACE_CALLBACK_PATH]
+         
+         # Handle database configuration
+diff --git a/src/dopemux/litellm_proxy.py b/src/dopemux/litellm_proxy.py
+index 1457a90aa..1d57eaf98 100644
+--- a/src/dopemux/litellm_proxy.py
++++ b/src/dopemux/litellm_proxy.py
+@@ -19,7 +19,7 @@ from typing import Dict, Optional, Tuple
+ 
+ import yaml
+ 
+-from .litellm_fallbacks import add_unlisted_model_fallbacks, repair_saved_fallbacks
++from .litellm_fallbacks import add_unlisted_model_fallbacks, repair_saved_config
+ 
+ 
+ logger = logging.getLogger(__name__)
+@@ -779,7 +779,7 @@ class LiteLLMProxyManager:
+         except yaml.YAMLError as exc:  # pragma: no cover - defensive
+             raise LiteLLMProxyError(f"Invalid LiteLLM configuration: {exc}") from exc
+ 
+-        repair_saved_fallbacks(config_data)
++        repair_saved_config(config_data)
+         general_settings = config_data.setdefault("general_settings", {})
+         general_settings["master_key"] = master_key
+ 
+diff --git a/src/dopemux/litellm_trace_logger.py b/src/dopemux/litellm_trace_logger.py
+index b5048cbb0..85624f61b 100644
+--- a/src/dopemux/litellm_trace_logger.py
++++ b/src/dopemux/litellm_trace_logger.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import json
++import logging
+ import os
+ import uuid
+ from datetime import datetime, timezone
+@@ -21,11 +22,14 @@ from dopemux.freeflow import (
+     normalize_sensitivity,
+ )
+ 
++logger = logging.getLogger(__name__)
++
+ TRACE_HEADER_NAME = "X-Dopemux-Trace-Id"
+ LITELLM_COMPONENT_NAME = "dopemux_litellm_proxy"
+ LOGGING_ENABLED_ENV = "DOPEMUX_LITELLM_STRUCTURED_LOGGING"
+ LOG_PATH_ENV = "DOPEMUX_LITELLM_JSONL_LOG_PATH"
+ INSTANCE_ID_ENV = "DOPEMUX_LITELLM_INSTANCE_ID"
++MAX_LOGGED_MODEL_NAME = 200
+ FREEFLOW_METADATA_KEYS = (
+     "route_decision_id",
+     "freeflow_provider",
+@@ -332,14 +336,20 @@ class DopemuxLiteLLMTraceLogger(CustomLogger):
+         metadata["trace_id"] = trace_id
+         model_info = _get_model_info(kwargs)
+         if model_info.get("unlisted_fallback"):
+-            _write_event(
+-                _base_event(
+-                    "unlisted_model_fallback",
+-                    trace_id=trace_id,
+-                    requested_model=metadata.get("model_group"),
+-                    model=kwargs.get("model"),
++            # This hook runs before the call, so an error here would fail the request.
++            try:
++                _write_event(
++                    _base_event(
++                        "unlisted_model_fallback",
++                        trace_id=trace_id,
++                        requested_model=str(metadata.get("model_group") or "")[
++                            :MAX_LOGGED_MODEL_NAME
++                        ],
++                        model=kwargs.get("model"),
++                    )
+                 )
+-            )
++            except OSError as exc:
++                logger.warning("Could not log a model fallback: %s", exc)
+         freeflow = _freeflow_metadata({"metadata": metadata, "model_info": model_info})
+         if freeflow.get("freeflow_provider"):
+             ledger = self._get_freeflow_ledger()
+diff --git a/src/dopemux/tmux/cli.py b/src/dopemux/tmux/cli.py
+index 6a9089bfe..d1e5c0789 100644
+--- a/src/dopemux/tmux/cli.py
++++ b/src/dopemux/tmux/cli.py
+@@ -30,7 +30,7 @@ from .theme import (
+     TMUX_FOREGROUND,
+     TMUX_SURFACE,
+ )
+-from ..litellm_fallbacks import is_wildcard_model, repair_saved_fallbacks
++from ..litellm_fallbacks import is_wildcard_model, repair_saved_config
+ from ..litellm_proxy import (
+     DEFAULT_LITELLM_CONFIG,
+     ensure_master_key,
+@@ -1983,7 +1983,7 @@ def start_tmux(
+             except yaml.YAMLError:
+                 config_data = {}
+ 
+-        repair_saved_fallbacks(config_data)
++        repair_saved_config(config_data)
+         general_settings = config_data.setdefault("general_settings", {})
+         general_settings["master_key"] = litellm_master_key
+ 
+@@ -2034,7 +2034,7 @@ def start_tmux(
+             litellm_log.parent.mkdir(parents=True, exist_ok=True)
+             with open(litellm_log, "w", encoding="utf-8") as log_file:
+                 subprocess.Popen(
+-                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "0.0.0.0"],
++                    ["litellm", "--config", str(config_path), "--port", str(litellm_port), "--host", "127.0.0.1"],
+                     stdout=log_file,
+                     stderr=subprocess.STDOUT,
+                     start_new_session=True,
+diff --git a/tests/test_freeflow_trace_logger.py b/tests/test_freeflow_trace_logger.py
+index b2fd551f4..9655484f0 100644
+--- a/tests/test_freeflow_trace_logger.py
++++ b/tests/test_freeflow_trace_logger.py
+@@ -298,3 +298,28 @@ def test_unlisted_model_fallback_is_logged_before_the_call(
+     assert [
+         (e["event_type"], e["requested_model"], e["model"]) for e in events
+     ] == [("unlisted_model_fallback", "claude-opus-9-9", "xai/grok")]
++
++
++def test_fallback_event_cannot_fail_the_request(tmp_path: Path, monkeypatch) -> None:
++    blocker = tmp_path / "file"
++    blocker.write_text("")
++    monkeypatch.setenv(LOG_PATH_ENV, str(blocker / "events.jsonl"))
++    kwargs = {"model": "m", "metadata": {}, "model_info": {"unlisted_fallback": True}}
++    hook = DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook
++    assert asyncio.run(hook(kwargs, None))["model"] == "m"
++
++
++def test_fallback_event_shortens_the_requested_name(
++    tmp_path: Path, monkeypatch
++) -> None:
++    log_path = tmp_path / "events.jsonl"
++    monkeypatch.setenv(LOG_PATH_ENV, str(log_path))
++    kwargs = {
++        "model": "m",
++        "metadata": {"model_group": "x" * 5000},
++        "model_info": {"unlisted_fallback": True},
++    }
++    asyncio.run(
++        DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook(kwargs, None)
++    )
++    assert json.loads(log_path.read_text())["requested_model"] == "x" * 200
+diff --git a/tests/unit/test_litellm_unlisted_model_fallbacks.py b/tests/unit/test_litellm_unlisted_model_fallbacks.py
+index d067f77f0..505d037af 100644
+--- a/tests/unit/test_litellm_unlisted_model_fallbacks.py
++++ b/tests/unit/test_litellm_unlisted_model_fallbacks.py
+@@ -11,7 +11,7 @@ from dopemux import litellm_proxy
+ from dopemux.litellm_fallbacks import (
+     add_unlisted_model_fallbacks,
+     fallbacks_as_list,
+-    repair_saved_fallbacks,
++    repair_saved_config,
+ )
+ from dopemux.litellm_manager import LiteLLMManager
+ from dopemux.routing_config import RoutingConfig
+@@ -196,18 +196,57 @@ def test_fallback_order_is_kept():
+     assert fallbacks_as_list(None) == []
+ 
+ 
+-def test_repair_saved_fallbacks_only_changes_the_mapping_form():
++def test_repair_saved_config_only_changes_the_mapping_form():
+     saved = {"litellm_settings": {"fallbacks": {"a": ["b"]}, "timeout": 5}}
+-    repair_saved_fallbacks(saved)
++    repair_saved_config(saved)
+     assert saved == {"litellm_settings": {"fallbacks": [{"a": ["b"]}], "timeout": 5}}
+     for untouched in ({}, {"litellm_settings": None}, {"litellm_settings": {}}, saved):
+         expected = copy.deepcopy(untouched)
+-        repair_saved_fallbacks(untouched)
++        repair_saved_config(untouched)
+         assert untouched == expected
+ 
+ 
++@pytest.mark.parametrize(
++    ("saved", "expected"),
++    [
++        (
++            ["dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger", "a.b"],
++            ["dopemux.litellm_trace_logger.trace_logger", "a.b"],
++        ),
++        (
++            "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger",
++            "dopemux.litellm_trace_logger.trace_logger",
++        ),
++        (["a.b"], ["a.b"]),
++        (
++            [
++                "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger",
++                "dopemux.litellm_trace_logger.trace_logger",
++            ],
++            ["dopemux.litellm_trace_logger.trace_logger"],
++        ),
++    ],
++)
++def test_repair_saved_config_replaces_the_old_logger_path(saved, expected):
++    config = {"litellm_settings": {"callbacks": saved}}
++    repair_saved_config(config)
++    assert config["litellm_settings"]["callbacks"] == expected
++
++
++def test_strict_free_mode_keeps_allowed_fallbacks_as_a_list(tmp_path):
++    data = yaml.safe_load((ROOT / "templates" / "routing.yaml").read_text())
++    allowed = ["ollama-qwen3-coder", "gemini-2.5-flash-lite"]
++    data["fallbacks"] = {allowed[1]: [allowed[0], "gpt-5.4-mini"]}
++    path = tmp_path / "routing.yaml"
++    path.write_text(yaml.safe_dump(data, sort_keys=False))
++    config = RoutingConfig(path)
++    config.load()
++    settings = config.generate_litellm_config("sk-test")["litellm_settings"]
++    assert settings["fallbacks"] == [{allowed[1]: [allowed[0]]}]
++
++
+ @pytest.mark.parametrize("manager", ["proxy", "instances"])
+-def test_managers_repair_saved_fallbacks(tmp_path, monkeypatch, manager):
++def test_managers_repair_saved_config(tmp_path, monkeypatch, manager):
+     saved = {"model_list": [], "litellm_settings": {"fallbacks": {"a": ["b"]}}}
+     if manager == "proxy":
+         source = tmp_path / "custom.yaml"
+diff --git a/tests/unit/test_tmux_alt_routing_launch.py b/tests/unit/test_tmux_alt_routing_launch.py
+new file mode 100644
+index 000000000..5652f23f8
+--- /dev/null
++++ b/tests/unit/test_tmux_alt_routing_launch.py
+@@ -0,0 +1,59 @@
++"""``dopemux tmux start --alt-routing`` with every process and network call faked."""
++
++from unittest.mock import MagicMock, patch
++
++import httpx
++import pytest
++import yaml
++from click.testing import CliRunner
++
++from dopemux.tmux import cli as tmux_cli
++
++
++class _Launched(Exception):
++    """Stop the command as soon as it starts the proxy."""
++
++
++@pytest.fixture
++def launch(tmp_path, monkeypatch):
++    saved = tmp_path / ".dopemux" / "litellm" / "A" / "litellm.config.yaml"
++    saved.parent.mkdir(parents=True)
++    saved.write_text(
++        yaml.safe_dump(
++            {
++                "model_list": [],
++                "litellm_settings": {
++                    "fallbacks": {"a": ["b"]},
++                    "callbacks": [
++                        "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
++                    ],
++                },
++            }
++        )
++    )
++    monkeypatch.chdir(tmp_path)
++    monkeypatch.setenv("DOPEMUX_LITELLM_DB_URL", "postgresql://localhost/test")
++    with (
++        patch.object(tmux_cli, "sync_litellm_database", return_value=("ok", True)),
++        patch.object(tmux_cli.subprocess, "run", return_value=MagicMock(returncode=0)),
++        patch.object(tmux_cli.subprocess, "Popen", side_effect=_Launched) as popen,
++        patch("socket.socket"),
++        patch("httpx.get", side_effect=httpx.ConnectError("down")),
++        patch("time.sleep"),
++    ):
++        result = CliRunner().invoke(
++            tmux_cli.tmux, ["start", "--alt-routing", "--no-attach"]
++        )
++    assert isinstance(result.exception, _Launched), result.output
++    return yaml.safe_load(saved.read_text()), popen.call_args.args[0]
++
++
++def test_saved_config_is_repaired_before_launch(launch):
++    settings = launch[0]["litellm_settings"]
++    assert settings["fallbacks"] == [{"a": ["b"]}]
++    assert settings["callbacks"] == ["dopemux.litellm_trace_logger.trace_logger"]
++
++
++def test_proxy_listens_on_this_machine_only(launch):
++    command = launch[1]
++    assert command[command.index("--host") + 1] == "127.0.0.1"
