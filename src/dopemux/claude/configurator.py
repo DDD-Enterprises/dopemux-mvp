@@ -671,7 +671,7 @@ Multi-model AI configuration optimized for {template} development with ADHD acco
         """Get template-specific attention adaptation patterns."""
         return f"""
 **Focused State ({template})**:
-- Show comprehensive {template} documentation
+- Link to relevant {template} documentation
 - Lead with the answer; add detail on request
 - Show related patterns and best practices
 

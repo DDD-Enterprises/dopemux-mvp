@@ -2,7 +2,7 @@
 description: "Validate a Task Packet against dopetask-canonical-spec.json + AGENTS.md §5 constraints; emit pass/fail table and proof-bundle status"
 arguments: "<TP-ID-or-path> [--strict] [--proof]"
 allowed-tools: ["Bash", "Read", "Glob", "Grep"]
-model: "claude-haiku-4-5-20251001"
+model: "claude-haiku-5-5"
 ---
 
 # /tp:validate — Task Packet Validator
@@ -196,7 +196,7 @@ Verdict: ✅ PASS (1 WARN)
 ## Notes for Claude
 
 - This command is **read-only** — never modifies the packet or proof files.
-- Model: `claude-haiku-4-5-20251001` — mechanical validation, no judgment needed.
+- Model: `claude-haiku-5-5` — mechanical validation, no judgment needed.
 - The schema path `docs/03-reference/spec/dopetask/dopetask-canonical-spec.json` is
   authoritative; do not restate the schema rules inline.
 - `commit: "UNKNOWN"` is a WARN (not yet assigned), not a FAIL — packets are often
