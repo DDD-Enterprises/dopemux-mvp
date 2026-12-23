@@ -28,7 +28,7 @@ For supervised work, use the [shared governance module](modules/shared/governanc
 - **Contract-sensitive surfaces** (schemas, migrations, event payloads, MCP manifests, hooks, proof bundles) require canonical-writer inspection before editing.
 - **Security**: least privilege, fail-closed, never expose secrets, strict tool isolation in MCP/agent flows.
 
-**Required final response shape**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. For supervised repo-changing work, also produce the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
+**Required final response shape (supervised packets only)**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. Supervised repo-changing work also produces the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
 
 **Cost-first delegation**: follow [AGENTS.md §5](../AGENTS.md): cheapest adequate qualified model, lowest sufficient supported effort, explicit bounded ownership/validation/stop conditions. Pin cheaper children; avoid inheriting expensive supervisors. Preserve user/packet restrictions and no-fallback gates; record escalation reasons and unknown actual identity/availability. YAML is advisory; Codex review never formal embedded audit.
 
