@@ -30,6 +30,7 @@ from .theme import (
     TMUX_FOREGROUND,
     TMUX_SURFACE,
 )
+from ..litellm_fallbacks import is_wildcard_model
 from ..litellm_proxy import (
     DEFAULT_LITELLM_CONFIG,
     ensure_master_key,
@@ -2086,7 +2087,9 @@ def start_tmux(
             models = [
                 m.get("model_name")
                 for m in model_list
-                if isinstance(m, dict) and m.get("model_name")
+                if isinstance(m, dict)
+                and m.get("model_name")
+                and not is_wildcard_model(m["model_name"])
             ]
         if models:
             os.environ["CLAUDE_CODE_ROUTER_MODELS"] = ",".join(models)

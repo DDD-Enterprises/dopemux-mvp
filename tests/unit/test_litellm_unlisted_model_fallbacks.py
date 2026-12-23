@@ -1,0 +1,162 @@
+"""Claude model names that no alias lists must still reach a configured route."""
+
+import copy
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+from dopemux import litellm_proxy
+from dopemux.litellm_fallbacks import add_unlisted_model_fallbacks
+from dopemux.routing_config import RoutingConfig
+
+ROOT = Path(__file__).resolve().parents[2]
+UNLISTED_OPUS = "claude-opus-9-9"
+UNLISTED_HAIKU = "claude-haiku-9-9"
+UNLISTED_SONNET = "claude-sonnet-9-9"
+
+
+def _single():
+    provider = litellm_proxy.GROK_PROVIDER
+    return litellm_proxy.generate_single_target_config(
+        provider["name"], provider["model"], provider["api_key_env"]
+    )
+
+
+def _multi():
+    return litellm_proxy.generate_multi_target_config(litellm_proxy.ALTP_TARGETS)
+
+
+def _default():
+    return yaml.safe_load(litellm_proxy.DEFAULT_LITELLM_CONFIG)
+
+
+def _api_mode(tmp_path, *, strict_free):
+    data = yaml.safe_load((ROOT / "templates" / "routing.yaml").read_text())
+    data["freeflow"]["enabled"] = strict_free
+    path = tmp_path / "routing.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    config = RoutingConfig(path)
+    config.load()
+    return config.generate_litellm_config("sk-test")
+
+
+def _resolve(config, name):
+    """Resolve a model the way the proxy does: alias map first, then the router."""
+    router_module = pytest.importorskip("litellm")
+    models = copy.deepcopy(config["model_list"])
+    for entry in models:
+        entry["litellm_params"]["api_key"] = "test"
+    target = config["litellm_settings"]["model_alias_map"].get(name, name)
+    router = router_module.Router(model_list=models, num_retries=0)
+    return router.get_available_deployment(
+        model=target, messages=[{"role": "user", "content": "x"}]
+    )
+
+
+def _entry(config, name):
+    return next(e for e in config["model_list"] if e["model_name"] == name)
+
+
+def _pinned_command_models():
+    pins = set()
+    for path in (ROOT / ".claude" / "commands").rglob("*.md"):
+        match = re.search(
+            r'^model:\s*"?([^"\s]+)"?\s*$', path.read_text(), re.MULTILINE
+        )
+        if match:
+            pins.add(match.group(1))
+    return sorted(pins)
+
+
+def test_command_pins_are_listed_aliases():
+    pins = [pin for pin in _pinned_command_models() if pin.startswith("claude-")]
+    assert pins
+    assert set(pins) <= set(litellm_proxy.CLAUDE_MODEL_ALIASES)
+
+
+@pytest.mark.parametrize(
+    "name", [UNLISTED_OPUS, UNLISTED_HAIKU, UNLISTED_SONNET, "claude-fable-9", "other"]
+)
+def test_single_target_routes_unlisted_models(name):
+    config = _single()
+    assert name not in config["litellm_settings"]["model_alias_map"]
+    assert (
+        _resolve(config, name)["litellm_params"]["model"]
+        == litellm_proxy.GROK_PROVIDER["model"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "target"),
+    [
+        (UNLISTED_OPUS, "altp-opus"),
+        (f"anthropic/{UNLISTED_OPUS}", "altp-opus"),
+        ("claude-9-opus", "altp-opus"),
+        (UNLISTED_HAIKU, "altp-haiku"),
+        (UNLISTED_SONNET, "altp-sonnet"),
+        ("claude-fable-9", "altp-sonnet"),
+        ("other", "altp-sonnet"),
+    ],
+)
+def test_multi_target_keeps_unlisted_models_in_their_tier(name, target):
+    config = _multi()
+    expected = _entry(config, target)["litellm_params"]["model"]
+    assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+def test_listed_models_keep_their_direct_route():
+    config = _multi()
+    assert _resolve(config, "claude-opus-5-6")["model_name"] == "altp-opus"
+    assert _resolve(config, "claude-sonnet-5-6")["model_name"] == "altp-sonnet"
+    assert _resolve(config, "claude-haiku-5-5")["model_name"] == "altp-haiku"
+
+
+def test_default_config_routes_unlisted_models():
+    config = _default()
+    expected = _entry(config, "xai-grok-code-fast")["litellm_params"]["model"]
+    for name in (UNLISTED_OPUS, UNLISTED_HAIKU, UNLISTED_SONNET, "other"):
+        assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+@pytest.mark.parametrize("strict_free", [True, False])
+def test_api_mode_fallbacks_only_copy_existing_routes(tmp_path, strict_free):
+    config = _api_mode(tmp_path, strict_free=strict_free)
+    aliases = config["litellm_settings"]["model_alias_map"]
+    wildcards = [e for e in config["model_list"] if "*" in e["model_name"]]
+    assert "*" in {e["model_name"] for e in wildcards}
+    routes = [e for e in config["model_list"] if "*" not in e["model_name"]]
+    for entry in wildcards:
+        # Limits and spend caps live in model_info, so they must come along.
+        assert {k: v for k, v in entry.items() if k != "model_name"} in [
+            {k: v for k, v in route.items() if k != "model_name"} for route in routes
+        ]
+    for name, alias in (
+        (UNLISTED_OPUS, "claude-opus"),
+        (UNLISTED_HAIKU, "claude-haiku"),
+        (UNLISTED_SONNET, "claude-sonnet"),
+    ):
+        expected = _entry(config, aliases[alias])["litellm_params"]["model"]
+        assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+def test_no_fallback_without_a_usable_claude_route():
+    config = {
+        "model_list": [{"model_name": "a", "litellm_params": {"model": "x/a"}}],
+        "litellm_settings": {"model_alias_map": {"claude-sonnet": "missing"}},
+    }
+    assert add_unlisted_model_fallbacks(copy.deepcopy(config)) == config
+
+
+def test_adding_fallbacks_twice_changes_nothing():
+    config = _multi()
+    assert add_unlisted_model_fallbacks(copy.deepcopy(config)) == config
+
+
+def test_cli_model_choice_ignores_wildcards(tmp_path):
+    from dopemux.cli import _load_litellm_models
+
+    path = tmp_path / "litellm.config.yaml"
+    path.write_text(yaml.safe_dump(_multi()))
+    assert _load_litellm_models(path) == ["altp-opus", "altp-sonnet", "altp-haiku"]

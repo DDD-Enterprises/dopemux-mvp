@@ -35,7 +35,7 @@ model: "claude-sonnet-5-6"
 ```
 
 - `allowed-tools` is a **least-privilege allowlist** — list only the MCP tools the command invokes. Read commands never list write tools.
-- `model: claude-sonnet-5-6` is the established default for `/dx:` commands.
+- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. List each pin in the alias lists in `src/dopemux/litellm_proxy.py`.
 
 ## Required body structure
 

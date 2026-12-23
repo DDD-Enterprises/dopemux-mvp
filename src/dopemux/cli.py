@@ -138,6 +138,8 @@ from .instance_manager import (
     detect_instances_sync,
     detect_orphaned_instances_sync,
 )
+from .litellm_fallbacks import is_wildcard_model
+
 try:
     from .litellm_proxy import (
         ALTP_PROVIDER,
@@ -429,7 +431,11 @@ def _load_litellm_models(config_path: Path) -> List[str]:
     for entry in data.get("model_list", []) if isinstance(data, dict) else []:
         if isinstance(entry, dict):
             name = entry.get("model_name")
-            if isinstance(name, str) and name.strip():
+            if (
+                isinstance(name, str)
+                and name.strip()
+                and not is_wildcard_model(name)
+            ):
                 models.append(name.strip())
     return models
 
