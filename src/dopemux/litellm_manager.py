@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple, Any
 
 import yaml
 
-from dopemux.litellm_fallbacks import repair_saved_fallbacks
+from dopemux.litellm_fallbacks import TRACE_CALLBACK_PATH, repair_saved_config
 from dopemux.litellm_trace_logger import (
     LOGGING_ENABLED_ENV,
     LOG_PATH_ENV,
@@ -30,9 +30,6 @@ from dopemux.litellm_trace_logger import (
 )
 
 logger = logging.getLogger(__name__)
-# LiteLLM needs the path of a logger instance; it exits at startup on a class.
-TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.trace_logger"
-_OLD_TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
 
 
 class LiteLLMManagerError(RuntimeError):
@@ -426,7 +423,7 @@ class LiteLLMManager:
         config_path = instance_dir / "litellm.config.yaml"
         
         # Set master key
-        repair_saved_fallbacks(config_data)
+        repair_saved_config(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = master_key
 
@@ -434,11 +431,8 @@ class LiteLLMManager:
         callbacks = litellm_settings.get("callbacks") or []
         if not isinstance(callbacks, list):
             callbacks = [callbacks]
-        # Saved configs may still name the class, so drop it as well.
         litellm_settings["callbacks"] = [
-            callback
-            for callback in callbacks
-            if callback not in (TRACE_CALLBACK_PATH, _OLD_TRACE_CALLBACK_PATH)
+            callback for callback in callbacks if callback != TRACE_CALLBACK_PATH
         ] + [TRACE_CALLBACK_PATH]
         
         # Handle database configuration

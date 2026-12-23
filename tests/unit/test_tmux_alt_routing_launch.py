@@ -1,0 +1,54 @@
+"""``dopemux tmux start --alt-routing`` with every process and network call faked."""
+
+from unittest.mock import MagicMock, patch
+
+import httpx
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from dopemux.tmux import cli as tmux_cli
+
+
+class _Launched(Exception):
+    """Stop the command as soon as it starts the proxy."""
+
+
+@pytest.fixture
+def launch(tmp_path, monkeypatch):
+    saved = tmp_path / ".dopemux" / "litellm" / "A" / "litellm.config.yaml"
+    saved.parent.mkdir(parents=True)
+    saved.write_text(
+        yaml.safe_dump(
+            {
+                "model_list": [],
+                "litellm_settings": {
+                    "fallbacks": {"a": ["b"]},
+                    "callbacks": [
+                        "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
+                    ],
+                },
+            }
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DOPEMUX_LITELLM_DB_URL", "postgresql://localhost/test")
+    with (
+        patch.object(tmux_cli, "sync_litellm_database", return_value=("ok", True)),
+        patch.object(tmux_cli.subprocess, "run", return_value=MagicMock(returncode=0)),
+        patch.object(tmux_cli.subprocess, "Popen", side_effect=_Launched) as popen,
+        patch("socket.socket"),
+        patch("httpx.get", side_effect=httpx.ConnectError("down")),
+        patch("time.sleep"),
+    ):
+        result = CliRunner().invoke(
+            tmux_cli.tmux, ["start", "--alt-routing", "--no-attach"]
+        )
+    assert isinstance(result.exception, _Launched), result.output
+    return yaml.safe_load(saved.read_text()), popen.call_args.args[0]
+
+
+def test_saved_config_is_repaired_before_launch(launch):
+    settings = launch[0]["litellm_settings"]
+    assert settings["fallbacks"] == [{"a": ["b"]}]
+    assert settings["callbacks"] == ["dopemux.litellm_trace_logger.trace_logger"]

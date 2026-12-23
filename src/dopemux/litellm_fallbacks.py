@@ -15,6 +15,10 @@ from typing import Any, Dict, List
 
 CATCH_ALL = "*"
 
+# LiteLLM needs the path of a logger instance; it exits at startup on a class.
+TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.trace_logger"
+_OLD_TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
+
 # Wildcard pattern -> the alias whose existing route it copies. LiteLLM picks the
 # most specific match, so the catch-all only sees names no other pattern takes. A
 # name that contains two tiers goes to one of them; which one is up to LiteLLM.
@@ -69,8 +73,27 @@ def fallbacks_as_list(fallbacks: Any) -> List[Dict[str, List[str]]]:
     return list(fallbacks or [])
 
 
-def repair_saved_fallbacks(config: Dict[str, Any]) -> None:
-    """Convert ``fallbacks`` in a loaded config, which may predate the list form."""
+def repair_saved_config(config: Dict[str, Any]) -> None:
+    """Fix settings in a loaded config that make LiteLLM exit at startup.
+
+    Older configs hold ``fallbacks`` as one mapping and name the trace logger's
+    class instead of its instance.
+    """
     settings = config.get("litellm_settings")
-    if isinstance(settings, dict) and isinstance(settings.get("fallbacks"), dict):
+    if not isinstance(settings, dict):
+        return
+    if isinstance(settings.get("fallbacks"), dict):
         settings["fallbacks"] = fallbacks_as_list(settings["fallbacks"])
+    callbacks = settings.get("callbacks")
+    if callbacks == _OLD_TRACE_CALLBACK_PATH:
+        settings["callbacks"] = TRACE_CALLBACK_PATH
+    elif isinstance(callbacks, list) and _OLD_TRACE_CALLBACK_PATH in callbacks:
+        renamed = [
+            TRACE_CALLBACK_PATH if callback == _OLD_TRACE_CALLBACK_PATH else callback
+            for callback in callbacks
+        ]
+        settings["callbacks"] = [
+            callback
+            for index, callback in enumerate(renamed)
+            if callback != TRACE_CALLBACK_PATH or index == renamed.index(callback)
+        ]

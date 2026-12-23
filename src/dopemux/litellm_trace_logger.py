@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import uuid
 from datetime import datetime, timezone
@@ -21,11 +22,14 @@ from dopemux.freeflow import (
     normalize_sensitivity,
 )
 
+logger = logging.getLogger(__name__)
+
 TRACE_HEADER_NAME = "X-Dopemux-Trace-Id"
 LITELLM_COMPONENT_NAME = "dopemux_litellm_proxy"
 LOGGING_ENABLED_ENV = "DOPEMUX_LITELLM_STRUCTURED_LOGGING"
 LOG_PATH_ENV = "DOPEMUX_LITELLM_JSONL_LOG_PATH"
 INSTANCE_ID_ENV = "DOPEMUX_LITELLM_INSTANCE_ID"
+MAX_LOGGED_MODEL_NAME = 200
 FREEFLOW_METADATA_KEYS = (
     "route_decision_id",
     "freeflow_provider",
@@ -332,14 +336,20 @@ class DopemuxLiteLLMTraceLogger(CustomLogger):
         metadata["trace_id"] = trace_id
         model_info = _get_model_info(kwargs)
         if model_info.get("unlisted_fallback"):
-            _write_event(
-                _base_event(
-                    "unlisted_model_fallback",
-                    trace_id=trace_id,
-                    requested_model=metadata.get("model_group"),
-                    model=kwargs.get("model"),
+            # This hook runs before the call, so an error here would fail the request.
+            try:
+                _write_event(
+                    _base_event(
+                        "unlisted_model_fallback",
+                        trace_id=trace_id,
+                        requested_model=str(metadata.get("model_group") or "")[
+                            :MAX_LOGGED_MODEL_NAME
+                        ],
+                        model=kwargs.get("model"),
+                    )
                 )
-            )
+            except OSError as exc:
+                logger.warning("Could not log a model fallback: %s", exc)
         freeflow = _freeflow_metadata({"metadata": metadata, "model_info": model_info})
         if freeflow.get("freeflow_provider"):
             ledger = self._get_freeflow_ledger()
