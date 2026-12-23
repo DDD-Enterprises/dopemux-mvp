@@ -35,7 +35,7 @@ model: "claude-sonnet-5-6"
 ```
 
 - `allowed-tools` is a **least-privilege allowlist** — list only the MCP tools the command invokes. Read commands never list write tools.
-- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Generated proxy configs also add wildcard fallbacks for unlisted names when they have a `claude-sonnet` route.
+- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Generated proxy configs also add wildcard fallbacks for unlisted names. When a config has a `claude-sonnet` route, a catch-all copies it. Opus and Fable names copy the `claude-opus` route and Haiku names copy the `claude-haiku` route, when those exist and differ from the Sonnet one.
 
 ## Required body structure
 

@@ -204,6 +204,8 @@ class InstanceOverlayManager:
     def write_compose_override(self) -> Path:
         compose_path = self.instance_dir / "mcp.compose.override.yml"
 
+        # Match compose.yml's host IP exactly: Compose merges ports by adding them, so a
+        # port without 127.0.0.1 here would publish the service on every interface.
         services = []
         if "ConPort" in self.port_map or "CONPORT_HTTP_PORT" in self.env_ports:
             http = self.env_ports.get("CONPORT_HTTP_PORT", self.port_map.get("ConPort", 0))
@@ -213,28 +215,28 @@ class InstanceOverlayManager:
                 "  conport:\n"
                 f"    container_name: {'mcp-conport' if not self.instance_id or self.instance_id == 'A' else f'mcp-conport_{self.instance_id}'}\n"
                 "    ports:\n"
-                f'      - "{http}:3004"\n'
-                f'      - "{mcp}:3005"\n'
-                f'      - "{info}:4004"'
+                f'      - "127.0.0.1:{http}:3004"\n'
+                f'      - "127.0.0.1:{mcp}:3005"\n'
+                f'      - "127.0.0.1:{info}:4004"'
             )
         if "Serena" in self.port_map:
             services.append(
                 "  serena:\n"
                 f"    container_name: {'dopemux-mcp-serena' if not self.instance_id or self.instance_id == 'A' else f'dopemux-mcp-serena_{self.instance_id}'}\n"
                 "    ports:\n"
-                f'      - "{self.port_map["Serena"]}:3006"\n'
-                f'      - "{self.port_map["Serena"] + 1000}:4006"'
+                f'      - "127.0.0.1:{self.port_map["Serena"]}:3006"\n'
+                f'      - "127.0.0.1:{self.port_map["Serena"] + 1000}:4006"'
             )
         if "Dope-Context" in self.port_map:
             services.append(
-                f"  dope-context:\n    ports:\n      - \"{self.port_map['Dope-Context']}:3010\""
+                f"  dope-context:\n    ports:\n      - \"127.0.0.1:{self.port_map['Dope-Context']}:3010\""
             )
         mem = self.env_ports.get("DOPE_MEMORY_PORT", self.port_map.get("Dope-Memory"))
         if mem:
-            services.append(f'  dope-memory:\n    ports:\n      - "{mem}:3020"')
+            services.append(f'  dope-memory:\n    ports:\n      - "127.0.0.1:{mem}:3020"')
         if "LiteLLM" in self.port_map:
             services.append(
-                f"  litellm:\n    ports:\n      - \"{self.port_map['LiteLLM']}:4000\""
+                f"  litellm:\n    ports:\n      - \"127.0.0.1:{self.port_map['LiteLLM']}:4000\""
             )
 
         content = "services:\n" + "\n".join(services)

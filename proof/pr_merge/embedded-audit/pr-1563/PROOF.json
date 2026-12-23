@@ -1,0 +1,96 @@
+{
+  "packet_id": "TP-DMX-PR1563-L2-AUDIT-001",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1563,
+  "head_sha": "a3e70d61b33abe3a7ccfbe00b9746f71fc9fd866",
+  "generated_at": "2026-12-23T06:18:42Z",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-6 (supervising session, all commits: 8dc3205cc, a3e70d61b and the merge of origin/main a9fd31103); self-reported, not provider-attested",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \\{\\\"disableAllHooks\\\":\\ true\\,\\ \\\"outputStyle\\\":\\ \\\"default\\\"\\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt (contained: init tools [] and mcp_servers [], 0 slash commands, 0 skills, no hook events, no tool use, modelUsage ['claude-sonnet-5-5']); claude 2.1.357; session_id=1f4aac45-1a88-4c17-9817-51a7dbd14532; exit=0; 2026-12-23T06:16:38Z..2026-12-23T06:18:12Z; one run, no retry; prompt sha256 31074cdc5e68b74f25d196512af5f4a28b2a203110183c486c97ae5ebed5a71c; see review_bundle/AUDIT_INVOCATION.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1563-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "MEDIUM",
+        "title": "Master-key leak test may pass vacuously",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: tests/unit/test_tmux_alt_routing_launch.py:66 - test_launch_does_not_leak_a_master_key\nEvidence:\n> def test_launch_does_not_leak_a_master_key(monkeypatch, request):\n> monkeypatch.setenv(\"LITELLM_MASTER_KEY\", \"before\")\n> assert os.environ[\"LITELLM_MASTER_KEY\"] == \"before\"\nProblem: The test sets the key before launching and checks it is unchanged afterwards. The material does not show the tmux launch code that writes `LITELLM_MASTER_KEY`. If that code only creates the key when it is absent, which is the usual way a key leaks, this test passes without the new `patch.dict(os.environ)`. It would catch only an unconditional overwrite. The PR body's \"new tests failed before the fixes\" is therefore not shown for this test.\nFailure scenario: A later change drops `patch.dict(os.environ)` from the fixture and a generated key leaks into later tests. This test still passes, so the regression goes unnoticed.\nFix: Remove the key first with `monkeypatch.delenv(\"LITELLM_MASTER_KEY\", raising=False)`, invoke the launch, then assert `\"LITELLM_MASTER_KEY\" not in os.environ`.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T09:48:16Z]"
+      },
+      {
+        "id": "F2",
+        "severity": "LOW",
+        "title": "Unrelated tests placed under a file docstring that describes only the tmux launch",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: tests/unit/test_tmux_alt_routing_launch.py:72 - test_compose_publishes_litellm_on_this_machine_only\nEvidence:\n> \"\"\"``dopemux tmux start --alt-routing`` with every process and network call faked.\"\"\"\n> def test_compose_publishes_litellm_on_this_machine_only():\nProblem: The compose-file test and the printed-snippets test do not exercise `tmux start --alt-routing`. They sit in a module whose docstring says every test fakes process and network calls for that command. This misleads anyone searching for where the loopback publishing is tested.\nFailure scenario: A maintainer reorganising the tmux tests deletes or skips the module and silently drops the compose and snippet loopback checks.\nFix: Move those two tests to a compose or launchd test module, or widen the docstring.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T09:48:16Z]"
+      },
+      {
+        "id": "F3",
+        "severity": "LOW",
+        "title": "New docstring text implies a loaded logger gives events on any launch path",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/litellm_fallbacks.py:9 - rewritten paragraph about which proxies load the trace logger\nEvidence:\n> logger writes an ``unlisted_model_fallback`` event for each request that uses one.\n> saved or hand-written config that does will load it on any path.\n> if target is None:\nProblem: `_write_event` returns without writing when the `DOPEMUX_LITELLM_JSONL_LOG_PATH` variable is unset. The material shows only `LiteLLMManager` setting it (item 40). A proxy that loads the logger through a saved config on another launch path therefore has no event log, although the docstring says the logger writes an event for each such request. The line 8 wording was already there, but the new text makes the gap more visible.\nFailure scenario: A reader trusts the docstring, launches with a saved config naming the logger on a non-Manager path, and finds no fallback events.\nFix: Add \"when `DOPEMUX_LITELLM_JSONL_LOG_PATH` is set (`LiteLLMManager` sets it)\".\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T09:48:16Z]"
+      },
+      {
+        "id": "F4",
+        "severity": "INFO",
+        "title": "Tracked proof artifact of the old overlay is not regenerated",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/mcp/instance_overlay.py:204 - write_compose_override (the generator whose output this file holds)\nEvidence:\n> proof/TP-DOPMUX-AUTO-MCP-PROVISION-0001/INSTANCE_OVERLAY_A/mcp.compose.override.yml\nProblem: This tracked file is a copy of an earlier generated overlay. `generate_provision_proof.py` writes it, but nothing here shows it was regenerated. Its content is not in the material, so I cannot say whether it holds all-interface ports for the five services. The change did not introduce this. No code in the material consumes the file.\nFailure scenario: Someone passes the stale file to `docker compose -f` as an override and republishes the services on all interfaces.\nFix: Regenerate the proof file or mark it historical. No code change is needed.\nConfidence: low\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T09:48:16Z]"
+      },
+      {
+        "id": "F5",
+        "severity": "INFO",
+        "title": "Instance B publishes LiteLLM on both the default and its own port",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/mcp/instance_overlay.py:239 - litellm overlay entry\nEvidence:\n> litellm: 127.0.0.1:4000->4000, 127.0.0.1:4100->4000\n> f\"DOPEMUX_LITELLM_PORT={get_p('LiteLLM')}\",\nProblem: `mcp.env` writes `DOPEMUX_LITELLM_PORT`, but `compose.yml` reads `LITELLM_PORT`. The base `127.0.0.1:4000:4000` therefore stays next to the instance's own port. Instance B and instance A would both bind 127.0.0.1:4000. This predates the change: the bind was `4000:4000` before. Every rendered `docker compose config` shows loopback only.\nFailure scenario: With instance A running, `dopemux start` for instance B fails on the port 4000 conflict.\nFix: Out of scope here. Emit `LITELLM_PORT` in `mcp.env`, or have the overlay replace the base port.\nConfidence: high\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T09:48:16Z]"
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "LiteLLM is no longer reachable from other machines through the published port; the PR discloses this. No in-repo consumer was found.",
+      "Instance B and instance A collide on 127.0.0.1:4000 (F5, pre-existing).",
+      "The new master-key test may not detect the leak it is named for (F1).",
+      "Postgres, Redis, Qdrant and other services still publish on all interfaces; the PR discloses this and it is out of scope for the five services.",
+      "A stale tracked proof overlay may still show all-interface ports (F4).",
+      "Claims the auditor could not verify from the material: That `LiteLLMManager` always adds the trace logger to its config (only its import of the trace-logger module is shown). | That configs generated for the default, launchd API-mode, `--grok`, `--codex` and `--altp` launch paths do not name the logger. The supporting evidence is only the grep in item 33. | That the tmux launch code sets `LITELLM_MASTER_KEY` in `os.environ`, or that it does so when the key is absent or present, and so that the new test fails without the fix. | The PR body's \"735 related tests\" and \"new tests failed before the fixes\". | What `docker_runtime.py` lines 700 and 764 (`-p`) publish and for which service, and whether `coldstart/compose_orchestrator.py` adds ports. | The content of the tracked proof overlay file. | That existing containers keep their old binding until recreated. | That allocator-mode overlays render loopback only (the supervisor ran only the legacy port map).",
+      "supervisor: the owner accepted findings F1 to F5 as risks at 2026-12-23T09:48:16Z, in reply to a question naming them.",
+      "supervisor: auditor and implementers are all Anthropic models in Claude Code; not cross-family (L2 route).",
+      "supervisor: closed-book audit; repository facts reached the auditor only through the parts listed in review_bundle/CONTEXT_FILES.txt. Whether the CLI also loaded user-level instructions into the print session was not verified.",
+      "supervisor: the raw stream and run directory are only in a session scratchpad; copies of the raw stream and prompt are in ~/.dopemux/audit-custody/pr-1563/round2/.",
+      "supervisor: the prompt was built, checked and assembled by a subagent that the implementing session launched; that session chose the questions and the context to include. The subagent did not write the diff or the verdict.",
+      "supervisor: in the prompt a committed development default database password was replaced by a placeholder; PR.diff holds the unredacted git diff.",
+      "supervisor: round 1 audited a9fd3110391fe0fb7e90fe27793abb9d39479a0e and returned PASS_WITH_RISKS (F1 medium: the instance overlay still published LiteLLM on all interfaces and differed from compose.yml; F2 low: docs wording about Fable and the catch-all; F3 info: printed compose snippet). It was voided because all three were then changed. Its report is review_bundle/AUDITOR_REPORT_ROUND1.md.",
+      "supervisor: the owner approved this second audit, which exceeds the usual one-auditor budget (as reported by the coordinating session).",
+      "supervisor check on F1 (does not change the finding): with patch.dict(os.environ) removed from a scratch copy of the test module, test_launch_does_not_leak_a_master_key FAILED; see review_bundle/VALIDATION_mutation-master-key.txt.",
+      "supervisor check on F4 (does not change the finding): the tracked proof/TP-DOPMUX-AUTO-MCP-PROVISION-0001/INSTANCE_OVERLAY_A/mcp.compose.override.yml does hold port entries with no host IP, including for Serena, dope-context, dope-memory, LiteLLM and ConPort 3004.",
+      "supervisor: the docker compose config runs used the legacy port map only; allocator-mode overlays were not rendered."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  }
+}

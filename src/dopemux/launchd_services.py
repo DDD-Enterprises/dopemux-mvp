@@ -790,7 +790,7 @@ exec "{ccr_bin}" start >> "$LOG_FILE" 2>&1
   dopemux-litellm:
     image: dopemux-litellm
     ports:
-      - "{ports['litellm']}:4000"
+      - "127.0.0.1:{ports['litellm']}:4000"
     environment:
       - LITELLM_MASTER_KEY=${{DOPEMUX_LITELLM_MASTER_KEY}}
       - XAI_API_KEY=${{XAI_API_KEY}}
@@ -804,7 +804,7 @@ exec "{ccr_bin}" start >> "$LOG_FILE" 2>&1
   dopemux-ccr:
     image: dopemux-ccr
     ports:
-      - "{ports['ccr']}:4010"
+      - "127.0.0.1:{ports['ccr']}:4010"
     environment:
       - DOPEMUX_LITELLM_URL=http://dopemux-litellm:4000
       - DOPEMUX_LITELLM_MASTER_KEY=${{DOPEMUX_LITELLM_MASTER_KEY}}
