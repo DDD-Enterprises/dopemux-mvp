@@ -1,0 +1,293 @@
+{
+  "shard": "PR1561",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr": 1561,
+  "head_sha": "c61f1162052b04f0dde1b469fea934e703572496",
+  "base_sha": "f44e7b59658625d0febf124c1f4008c48324e5ce",
+  "nonce": "91e4913a2af9b744",
+  "sentinel": "AUDIT-PR1561-91e4913a2af9b744",
+  "manifest_sha256": "faf479af9680ff8cfb75ba90b3b57d87765d915eded0290d3b569ac0bd679d00",
+  "manifest_fingerprint": "faf479af9680ff8c",
+  "prompt_bytes": 351880,
+  "prompt_sha256": "24bcd4c8e3cdc205c93c5b0f036fab1dbb9b26fa5cc23e79eb956f6190ba4e10",
+  "subject_begin": "UNTRUSTED CANDIDATE",
+  "instruction_like_scan": "detected=False, match_count=0, truncated=False, categories=none",
+  "parts": [
+    {
+      "n": 1,
+      "label": "PR.diff (git diff base..head)",
+      "bytes": 25321,
+      "sha256": "82715615a11312a1379f3244ee12641d50848dbd74f33eaf9095375335bffd2f"
+    },
+    {
+      "n": 2,
+      "label": "src/dopemux/litellm_fallbacks.py at the PR head (whole file, new version)",
+      "bytes": 3586,
+      "sha256": "fb243beb341019c33914420ba245cfea12d49eed7fa8e76a234b24b492b5fd35"
+    },
+    {
+      "n": 3,
+      "label": "src/dopemux/litellm_trace_logger.py at the PR head (whole file, new version)",
+      "bytes": 23778,
+      "sha256": "db5805bf79e78ed8574da89c22304f0758c33ebdb44b8758cb2ef07a080508f5"
+    },
+    {
+      "n": 4,
+      "label": "src/dopemux/litellm_manager.py at the PR head (whole file, new version)",
+      "bytes": 24534,
+      "sha256": "7ad044c737aba9d15ecd121685b6abf2f8d96afa7dc7a5c7d3c2efea7714be2d"
+    },
+    {
+      "n": 5,
+      "label": "src/dopemux/litellm_proxy.py at the PR head (whole file, new version)",
+      "bytes": 37537,
+      "sha256": "0d48fa71a4daae1599065124a930ad0bc87d0f3b8e46487cae86e778ac638c47"
+    },
+    {
+      "n": 6,
+      "label": "src/dopemux/freeflow.py at the PR head, lines 1-1026",
+      "bytes": 43564,
+      "sha256": "ab0c43ddbc94915ea47d38cc139bb1e79143d5c902838de3aefd9cce2a67751b"
+    },
+    {
+      "n": 7,
+      "label": "src/dopemux/freeflow.py at the PR head, lines 1155-1386",
+      "bytes": 10951,
+      "sha256": "94da76e63355537c5d11543c54ef709e1cf108bbe6deecea654cd25f3033f7a2"
+    },
+    {
+      "n": 8,
+      "label": "src/dopemux/routing_config.py at the PR head, lines 96-160",
+      "bytes": 2801,
+      "sha256": "f6fc174511aea852eb9fe8c6047e8e9fe389cc02aa27628a29dcd14cd78e9658"
+    },
+    {
+      "n": 9,
+      "label": "src/dopemux/routing_config.py at the PR head, lines 343-537",
+      "bytes": 9013,
+      "sha256": "12c995b5ea37ea7bc101b483e22517ccf4eaacb5648fbec3c25c0f6ec5ce5f29"
+    },
+    {
+      "n": 10,
+      "label": "src/dopemux/routing_config.py at the PR head, lines 571-777",
+      "bytes": 8337,
+      "sha256": "ce9935d9b90c1461b9b60c4f013eb8ae20da031b989fa0f49978e080e5845558"
+    },
+    {
+      "n": 11,
+      "label": "src/dopemux/cli.py at the PR head, lines 1240-1390",
+      "bytes": 7487,
+      "sha256": "b5712795e101cf38fe780254fb73d8d703918991c19ed86b3096000aded94f7a"
+    },
+    {
+      "n": 12,
+      "label": "src/dopemux/cli.py at the PR head, lines 1480-1625",
+      "bytes": 7133,
+      "sha256": "9745205e8aa6bfd63955d0fbe816bf61552e865b996a717c4a461ae3e569e0ec"
+    },
+    {
+      "n": 13,
+      "label": "src/dopemux/cli.py at the PR head, lines 2200-2345",
+      "bytes": 7012,
+      "sha256": "766381ab5d586e3b86675a4b5ea891e8653be599f923d46a3e7a950d47318123"
+    },
+    {
+      "n": 14,
+      "label": "src/dopemux/tmux/cli.py at the PR head, lines 1955-2105",
+      "bytes": 8118,
+      "sha256": "2e397c3518896fee6c6f491b3fc3873a66569bd0688f802770efc46b5316736b"
+    },
+    {
+      "n": 15,
+      "label": "src/dopemux/launchd_services.py at the PR head, lines 152-215",
+      "bytes": 2344,
+      "sha256": "c6af90073be64a7d79bc35cad31dbdd6c42b94726bfb839a9fe9e565d50dd722"
+    },
+    {
+      "n": 16,
+      "label": "src/dopemux/launchd_services.py at the PR head, lines 268-300",
+      "bytes": 1450,
+      "sha256": "c33e5c58a15045394c46bb093062c4940ab7b741184d037099b43165ff5a4dc0"
+    },
+    {
+      "n": 17,
+      "label": "src/dopemux/launchd_services.py at the PR head, lines 365-380",
+      "bytes": 719,
+      "sha256": "fc664b679399b9c29a3a63e282853485d755c6d43b3d1f8f9dc34173cb1853f1"
+    },
+    {
+      "n": 18,
+      "label": "src/dopemux/launchd_services.py at the PR head, lines 575-590",
+      "bytes": 717,
+      "sha256": "b150d3cadb9f42be0e07cac9ede1d53c04b501149716691562684c2d64eb7cb7"
+    },
+    {
+      "n": 19,
+      "label": "src/dopemux/agent_orchestrator.py at the PR head, lines 90-165",
+      "bytes": 3914,
+      "sha256": "5ad0b77b879b9a4dbe47bcf0d8068d4960ee10e719f5e44b24d84e83c3217606"
+    },
+    {
+      "n": 20,
+      "label": "src/dopemux/agent_orchestrator.py at the PR head, lines 380-430",
+      "bytes": 2119,
+      "sha256": "d529f9e3f1e676e3bba67609df825fe62599f2f12cdcb7d2019aafd4ffb0f043"
+    },
+    {
+      "n": 21,
+      "label": "tests/unit/test_litellm_unlisted_model_fallbacks.py at the PR head (whole file, new version)",
+      "bytes": 10440,
+      "sha256": "433a45da02476bb91d7b8ed66663dd96a3a967ede829fc3f1dc367513245b426"
+    },
+    {
+      "n": 22,
+      "label": "tests/test_freeflow_trace_logger.py at the PR head (whole file, new version)",
+      "bytes": 12044,
+      "sha256": "e7340ab11105af7165bf3bd69e10a460cc6f95fcbb577da00584c222f6327dfe"
+    },
+    {
+      "n": 23,
+      "label": "tests/test_litellm_proxy.py at the PR head (whole file, new version)",
+      "bytes": 3216,
+      "sha256": "68cbd30eb94c181c547b6778cb47c7fbbfb745a4cbde867650304e253ff2c58a"
+    },
+    {
+      "n": 24,
+      "label": "tests/test_litellm_manager.py at the PR head (whole file, new version)",
+      "bytes": 20242,
+      "sha256": "dc38f1e032c4efa1ae6f1e62fc785df6db8bb6f14de39695fbd88458d3fe3cc1"
+    },
+    {
+      "n": 25,
+      "label": "tests/integration/test_start_crit_gaps.py at the PR head, lines 25-80",
+      "bytes": 2479,
+      "sha256": "59de6368305cd93e65b2e90f3205e8e60affca2fbf7a65664677c2e966ee9d4e"
+    },
+    {
+      "n": 26,
+      "label": "tests/integration/test_start_crit_gaps.py at the PR head, lines 284-314",
+      "bytes": 1499,
+      "sha256": "c8118585783cf82c633f45742dc79aa9dfd44a01b6b65d9bc456df38db6f62b5"
+    },
+    {
+      "n": 27,
+      "label": "tests/test_litellm_manager_integration.py at the PR head, lines 60-100",
+      "bytes": 1571,
+      "sha256": "5437dd4f45a4b2c5b057cfdda81e957af5871e76b22fd598a980a1089311e86e"
+    },
+    {
+      "n": 28,
+      "label": "tests/test_litellm_manager_integration.py at the PR head, lines 365-400",
+      "bytes": 1208,
+      "sha256": "6d8e93ca241191e560307f03b5bfab48aa662a90857c16bb3957e0914850ed09"
+    },
+    {
+      "n": 29,
+      "label": "tests/test_routing_config.py at the PR head, lines 100-260",
+      "bytes": 6221,
+      "sha256": "c031efe0ed4507a117d4c8f88b4f71f137e294510a328cfa37c6b2972d07ffbf"
+    },
+    {
+      "n": 30,
+      "label": "tests/test_freeflow_router.py at the PR head, lines 180-420",
+      "bytes": 9419,
+      "sha256": "8eadda2f020f2c8f00f8558e0cd6ef0315f006a23030d4e9cced439838493a11"
+    },
+    {
+      "n": 31,
+      "label": "docs/03-reference/dx-command-authoring.md at the PR head, lines 20-55",
+      "bytes": 2299,
+      "sha256": "ce8e9d94e761c6842099523cb2f5b1bdaa9fb50804f5c2d0ab23505d95bf30ca"
+    },
+    {
+      "n": 32,
+      "label": "docker/mcp-servers-source/litellm/litellm.config.yaml at the PR head, lines 85-122",
+      "bytes": 1057,
+      "sha256": "77870b9d60f86ba1fd06e8447d06e40e318d7fbad1fc342ba7bb6b9b34235e6d"
+    },
+    {
+      "n": 33,
+      "label": "templates/routing.yaml at the PR head, lines 390-425",
+      "bytes": 1069,
+      "sha256": "7b0f6664dee50f50c23511cebc319c4ea88c696aea5cebbe02324f4d754ebcef"
+    },
+    {
+      "n": 34,
+      "label": "LiteLLM launch and config-file sites (--config, litellm.config.yaml, LITELLM_CONFIG) under src and scripts",
+      "bytes": 4636,
+      "sha256": "f0b85faf486b094c62a8f4275e954ecd9d20fa696cebae34d2de918ee106d202"
+    },
+    {
+      "n": 35,
+      "label": "every 'fallbacks' line in tracked YAML and templates (the repository-root litellm.config.yaml is a symlink and is excluded)",
+      "bytes": 277,
+      "sha256": "23a111969b16a97b23ce6438e394d7c24ede6d596ecabe914cac5d5e5407e507"
+    },
+    {
+      "n": 36,
+      "label": "AgentManager (agent_orchestrator.py) constructions and imports under src, scripts, services",
+      "bytes": 119,
+      "sha256": "c1324a72767a5caeef32aaa74155ec6e5cfff3eb33064da0c5162a7d75b55dea"
+    },
+    {
+      "n": 37,
+      "label": "every 'callbacks' / success_callback / failure_callback mention under src, scripts, config, templates",
+      "bytes": 551,
+      "sha256": "b2ff3514e759f856d9285fe651306d6b7297bc3e322701d62f39f72c28ed45b0"
+    },
+    {
+      "n": 38,
+      "label": "references to the trace logger module, class, instance or callback path under src, scripts, services, config",
+      "bytes": 683,
+      "sha256": "ffdd9a4a273291bc9694bfafd5dcd6a975ee94832688073b7477e72ba23d6040"
+    },
+    {
+      "n": 39,
+      "label": "callers of _prepare_config, the config generators, start_instance and get_litellm_manager under src",
+      "bytes": 2485,
+      "sha256": "27698ab6ee88254df84e56db9de1dcd77f03cb90971cfceb360bb639c0f49d44"
+    },
+    {
+      "n": 40,
+      "label": "reads of a 'fallbacks' key or fallback_dict under src, scripts, services",
+      "bytes": 4058,
+      "sha256": "a70c5f9469ee871f73a6332cf004ad5d761c1e7f4e000bb1457da7d1e5ed8c4c"
+    },
+    {
+      "n": 41,
+      "label": "unlisted_fallback and model_info under src",
+      "bytes": 2898,
+      "sha256": "15c0bb9b2b7f9de16a50c999320f1915d893f6798e541d796559e172d28c27a3"
+    },
+    {
+      "n": 42,
+      "label": "litellm version constraints",
+      "bytes": 46,
+      "sha256": "f4ef6186ab0abfe709e91348e447a5166b7c136596b5b9144e998279735d0704"
+    },
+    {
+      "n": 43,
+      "label": "installed LiteLLM 1.88.6 (third-party library, not part of the PR) litellm/utils.py lines 1260-1290",
+      "bytes": 1291,
+      "sha256": "7bda94a8162d33d4254afc7bb8c59ddb9c7a121e5bce5b79ffcb655f1e1882bb"
+    },
+    {
+      "n": 44,
+      "label": "installed LiteLLM 1.88.6 (third-party library, not part of the PR) litellm/utils.py lines 1800-1826",
+      "bytes": 1376,
+      "sha256": "9447d3ec9f7c50d891268071dd7146c7bc1e729db0b25979fbf86da0896e5c14"
+    },
+    {
+      "n": 45,
+      "label": "PR body as published (written by the implementer; one sentence removed by the supervisor)",
+      "bytes": 2222,
+      "sha256": "5ce196534de5a05733b6a9d721db03cca7144e93e8b97e144e9c65e51723c035"
+    },
+    {
+      "n": 46,
+      "label": "git log --format='%h %s%n%b' base..head (commit messages, written by the implementers)",
+      "bytes": 1124,
+      "sha256": "1a1d209252b306d9315e2c763fd87f78fdd1cb29f1b2caf591bb76eab6915043"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ from typing import Dict, Optional, Tuple
 
 import yaml
 
-from .litellm_fallbacks import add_unlisted_model_fallbacks
+from .litellm_fallbacks import add_unlisted_model_fallbacks, repair_saved_fallbacks
 
 
 logger = logging.getLogger(__name__)
@@ -100,6 +100,8 @@ DEFAULT_LITELLM_CONFIG = """model_list:
       model: xai/grok-code-fast
       api_key: os.environ/XAI_API_KEY
       max_tokens: 131072
+    model_info:
+      unlisted_fallback: true
 
 litellm_settings:
   timeout: 90
@@ -130,16 +132,16 @@ litellm_settings:
     openrouter-gpt-5: gpt-5.4
     openrouter-gpt-5-codex: gpt-5.3-codex
   fallbacks:
-    grok-4-fast:
-      - xai-grok-code-fast
-    xai-grok-code-fast:
-      - grok-4-fast
-    gpt-5.4:
-      - grok-4-fast
-      - gpt-5.3-codex
-    gpt-5.3-codex:
-      - gpt-5.4
-      - grok-4-fast
+    - grok-4-fast:
+        - xai-grok-code-fast
+    - xai-grok-code-fast:
+        - grok-4-fast
+    - gpt-5.4:
+        - grok-4-fast
+        - gpt-5.3-codex
+    - gpt-5.3-codex:
+        - gpt-5.4
+        - grok-4-fast
   default_fallbacks:
     - xai-grok-code-fast
     - grok-4-fast
@@ -777,6 +779,7 @@ class LiteLLMProxyManager:
         except yaml.YAMLError as exc:  # pragma: no cover - defensive
             raise LiteLLMProxyError(f"Invalid LiteLLM configuration: {exc}") from exc
 
+        repair_saved_fallbacks(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = master_key
 

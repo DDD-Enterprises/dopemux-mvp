@@ -8,7 +8,12 @@ import pytest
 import yaml
 
 from dopemux import litellm_proxy
-from dopemux.litellm_fallbacks import add_unlisted_model_fallbacks
+from dopemux.litellm_fallbacks import (
+    add_unlisted_model_fallbacks,
+    fallbacks_as_list,
+    repair_saved_fallbacks,
+)
+from dopemux.litellm_manager import LiteLLMManager
 from dopemux.routing_config import RoutingConfig
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,7 +101,8 @@ def test_single_target_routes_unlisted_models(name):
         ("claude-9-opus", "altp-opus"),
         (UNLISTED_HAIKU, "altp-haiku"),
         (UNLISTED_SONNET, "altp-sonnet"),
-        ("claude-fable-9", "altp-sonnet"),
+        ("claude-fable-9", "altp-opus"),
+        ("anthropic/claude-fable-9", "altp-opus"),
         ("other", "altp-sonnet"),
     ],
 )
@@ -104,6 +110,24 @@ def test_multi_target_keeps_unlisted_models_in_their_tier(name, target):
     config = _multi()
     expected = _entry(config, target)["litellm_params"]["model"]
     assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+def test_every_generated_config_marks_its_wildcards():
+    """Needs no LiteLLM, so it still runs where the routing tests skip."""
+    for config in (_single(), _multi(), _default()):
+        wildcards = [e for e in config["model_list"] if "*" in e["model_name"]]
+        assert "*" in {e["model_name"] for e in wildcards}
+        assert all(e["model_info"]["unlisted_fallback"] is True for e in wildcards)
+
+
+def test_name_matching_two_tiers_uses_one_of_them():
+    config = _multi()
+    tiers = {
+        _entry(config, name)["litellm_params"]["model"]
+        for name in ("altp-opus", "altp-haiku")
+    }
+    resolved = _resolve(config, "claude-opus-haiku-9")
+    assert resolved["litellm_params"]["model"] in tiers
 
 
 def test_listed_models_keep_their_direct_route():
@@ -129,16 +153,76 @@ def test_api_mode_fallbacks_only_copy_existing_routes(tmp_path, strict_free):
     routes = [e for e in config["model_list"] if "*" not in e["model_name"]]
     for entry in wildcards:
         # Limits and spend caps live in model_info, so they must come along.
-        assert {k: v for k, v in entry.items() if k != "model_name"} in [
-            {k: v for k, v in route.items() if k != "model_name"} for route in routes
+        info = dict(entry["model_info"])
+        assert info.pop("unlisted_fallback") is True
+        assert (entry["litellm_params"], info) in [
+            (route["litellm_params"], route.get("model_info", {})) for route in routes
         ]
+    assert not any("unlisted_fallback" in r.get("model_info", {}) for r in routes)
     for name, alias in (
         (UNLISTED_OPUS, "claude-opus"),
+        ("claude-fable-9", "claude-opus"),
         (UNLISTED_HAIKU, "claude-haiku"),
         (UNLISTED_SONNET, "claude-sonnet"),
     ):
         expected = _entry(config, aliases[alias])["litellm_params"]["model"]
         assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+@pytest.mark.parametrize("source", ["default", "strict-free", "api"])
+def test_generated_fallbacks_are_accepted_by_litellm(tmp_path, source):
+    """LiteLLM exits at startup when ``fallbacks`` is a mapping instead of a list."""
+    if source == "default":
+        config = _default()
+    else:
+        config = _api_mode(tmp_path, strict_free=source == "strict-free")
+    fallbacks = config["litellm_settings"]["fallbacks"]
+    assert isinstance(fallbacks, list)
+    # Free-only mode drops every fallback whose route it does not allow.
+    assert fallbacks or source == "strict-free"
+    models = copy.deepcopy(config["model_list"])
+    for entry in models:
+        entry["litellm_params"]["api_key"] = "test"
+    router = pytest.importorskip("litellm").Router(
+        model_list=models, fallbacks=fallbacks, num_retries=0
+    )
+    assert (router.fallbacks or []) == fallbacks
+
+
+def test_fallback_order_is_kept():
+    mapping = {"a": ["b", "c"], "d": ["a"]}
+    assert fallbacks_as_list(mapping) == [{"a": ["b", "c"]}, {"d": ["a"]}]
+    assert fallbacks_as_list([{"a": ["b"]}]) == [{"a": ["b"]}]
+    assert fallbacks_as_list(None) == []
+
+
+def test_repair_saved_fallbacks_only_changes_the_mapping_form():
+    saved = {"litellm_settings": {"fallbacks": {"a": ["b"]}, "timeout": 5}}
+    repair_saved_fallbacks(saved)
+    assert saved == {"litellm_settings": {"fallbacks": [{"a": ["b"]}], "timeout": 5}}
+    for untouched in ({}, {"litellm_settings": None}, {"litellm_settings": {}}, saved):
+        expected = copy.deepcopy(untouched)
+        repair_saved_fallbacks(untouched)
+        assert untouched == expected
+
+
+@pytest.mark.parametrize("manager", ["proxy", "instances"])
+def test_managers_repair_saved_fallbacks(tmp_path, monkeypatch, manager):
+    saved = {"model_list": [], "litellm_settings": {"fallbacks": {"a": ["b"]}}}
+    if manager == "proxy":
+        source = tmp_path / "custom.yaml"
+        source.write_text(yaml.safe_dump(saved))
+        monkeypatch.setenv("DOPEMUX_LITELLM_CONFIG", str(source))
+        proxy = litellm_proxy.LiteLLMProxyManager(tmp_path, "A", 3000)
+        proxy.instance_dir.mkdir(parents=True, exist_ok=True)
+        path = proxy._prepare_config("k")
+        assert yaml.safe_load(source.read_text()) == saved
+    else:
+        path = LiteLLMManager(tmp_path)._prepare_config(
+            tmp_path, saved, "k", False, None
+        )
+    settings = yaml.safe_load(Path(path).read_text())["litellm_settings"]
+    assert settings["fallbacks"] == [{"a": ["b"]}]
 
 
 def test_no_fallback_without_a_usable_claude_route():

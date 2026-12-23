@@ -30,7 +30,7 @@ from .theme import (
     TMUX_FOREGROUND,
     TMUX_SURFACE,
 )
-from ..litellm_fallbacks import is_wildcard_model
+from ..litellm_fallbacks import is_wildcard_model, repair_saved_fallbacks
 from ..litellm_proxy import (
     DEFAULT_LITELLM_CONFIG,
     ensure_master_key,
@@ -1983,6 +1983,7 @@ def start_tmux(
             except yaml.YAMLError:
                 config_data = {}
 
+        repair_saved_fallbacks(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = litellm_master_key
 

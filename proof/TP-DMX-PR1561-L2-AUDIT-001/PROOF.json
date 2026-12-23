@@ -1,0 +1,203 @@
+{
+  "packet_id": "TP-DMX-PR1561-L2-AUDIT-001",
+  "tp_id": "TP-DMX-PR1561-L2-AUDIT-001",
+  "kind": "governance",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1561,
+  "risk_lane": "L2",
+  "branch": "fix/litellm-proxy-startup",
+  "base": "main",
+  "base_sha": "f44e7b59658625d0febf124c1f4008c48324e5ce",
+  "head_sha": "c61f1162052b04f0dde1b469fea934e703572496",
+  "audited_head_sha": "c61f1162052b04f0dde1b469fea934e703572496",
+  "audited_files": [
+    "docs/03-reference/dx-command-authoring.md",
+    "src/dopemux/cli.py",
+    "src/dopemux/freeflow.py",
+    "src/dopemux/litellm_fallbacks.py",
+    "src/dopemux/litellm_manager.py",
+    "src/dopemux/litellm_proxy.py",
+    "src/dopemux/litellm_trace_logger.py",
+    "src/dopemux/routing_config.py",
+    "src/dopemux/tmux/cli.py",
+    "tests/integration/test_start_crit_gaps.py",
+    "tests/test_freeflow_trace_logger.py",
+    "tests/test_litellm_manager.py",
+    "tests/unit/test_litellm_unlisted_model_fallbacks.py"
+  ],
+  "generated_at": "2026-12-23T04:00:08Z",
+  "implementer": "Claude Code: claude-opus-5-6 (supervising session, all commits: a31c5cc72, 000cd3f42, c61f11620 and the merge of origin/main 9017b261f); self-reported.",
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1561",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-6 (supervising session, all commits: a31c5cc72, 000cd3f42, c61f11620 and the merge of origin/main 9017b261f); self-reported, not provider-attested",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \\{\\\"disableAllHooks\\\":\\ true\\,\\ \\\"outputStyle\\\":\\ \\\"default\\\"\\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt (contained: init tools [] and mcp_servers [], 0 slash commands, 0 skills, no hook events, no tool use, modelUsage ['claude-sonnet-5-5']); claude 2.1.357; session_id=7f3757cd-ab37-4c65-b72a-670852debdfd; exit=0; 2026-12-23T03:57:46Z..2026-12-23T03:59:51Z; one run, no retry; prompt sha256 24bcd4c8e3cdc205c93c5b0f036fab1dbb9b26fa5cc23e79eb956f6190ba4e10; see review_bundle/AUDIT_INVOCATION.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1561-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "MEDIUM",
+        "title": "Saved configs that still name the old logger class are repaired only in LiteLLMManager",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/cli.py:1540 - repair call after loading `<instance_dir>/litellm.config.yaml`; the same gap is at src/dopemux/tmux/cli.py:1986 and src/dopemux/litellm_proxy.py:782\nEvidence:\n> repair_saved_fallbacks(config_data)\n> config_source = instance_dir / \"litellm.config.yaml\"\n> _OLD_TRACE_CALLBACK_PATH = \"dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger\"\nProblem: The old `LiteLLMManager._prepare_config` wrote `callbacks: [...DopemuxLiteLLMTraceLogger]` into `.dopemux/litellm/<id>/litellm.config.yaml`. That is the same directory layout the CLI and tmux start paths read as a saved config. Those paths, and `LiteLLMProxyManager._prepare_config`, convert `fallbacks` but never the old class callback. Per the reported facts, LiteLLM 1.99 exits at startup on a class callback. If the instance ids overlap, such a saved config is loaded, rewritten and launched with plain `litellm --config`, and the proxy exits. If the config already holds the new instance path, those launches would load the logger, which contradicts the docstring that only `LiteLLMManager` loads it.\nFailure scenario: A user ran the agent orchestrator with the old code and has a leftover config for instance `A`. They then run `dopemux start --alt-routing`. The saved config keeps the stale class callback and the proxy exits at startup, which is the failure this PR is meant to remove.\nFix: Add a shared saved-config repair that also drops `_OLD_TRACE_CALLBACK_PATH` from `litellm_settings.callbacks`, and call it from the four load sites. Alternatively, state in the PR that only `LiteLLMManager` repairs it.\nConfidence: low\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T04:03:26Z]"
+      },
+      {
+        "id": "F2",
+        "severity": "LOW",
+        "title": "Docs say every generated proxy config has wildcard fallbacks",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: docs/03-reference/dx-command-authoring.md:38 - last sentence of the `model:` bullet\nEvidence:\n> Every generated proxy config also has wildcard fallbacks for unlisted names.\n> def test_no_fallback_without_a_usable_claude_route():\nProblem: `add_unlisted_model_fallbacks` adds nothing when the `claude-sonnet` alias does not resolve to a route, and its own test covers that case. The agent orchestrator's hand-built config (`\"model_name\": \"default-model\"`) also has no wildcards. \"Every\" is an overclaim. The docstring list of non-logger proxies also omits the `--alt-routing` and tmux start paths.\nFailure scenario: An author pins a new model but skips the alias list, relying on \"every config has wildcards\". On a config without a Sonnet route, the name fails with \"no healthy deployments\".\nFix: Reword to \"Generated proxy configs add wildcard fallbacks when the config has a `claude-sonnet` route.\"\nConfidence: high\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T04:03:26Z]"
+      },
+      {
+        "id": "F3",
+        "severity": "LOW",
+        "title": "New pre-call event writes an unbounded client-supplied name and can fail the request",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/litellm_trace_logger.py:339 - `unlisted_model_fallback` event in `async_pre_call_deployment_hook`\nEvidence:\n> requested_model=metadata.get(\"model_group\"),\n> _write_event(\nProblem: `_write_event` is now called inside the pre-call deployment hook. Before, it ran only in `log_*` callbacks. A filesystem error from `mkdir` or `open` now raises inside the request path and fails the call, which the PR does not state. `requested_model` is whatever model string a client sent to the wildcard. It is logged without a length cap, so a client with the master key can write large or accidentally sensitive strings to the JSONL log. No prompt content is involved, and the test confirms only the two model names are logged.\nFailure scenario: A disk-full or permission error on the events path makes every wildcard-routed request fail. A client sends a very long model string and bloats the log.\nFix: Wrap the event write in try/except, and truncate `requested_model` to a fixed length (e.g. 200 characters).\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T04:03:26Z]"
+      },
+      {
+        "id": "F4",
+        "severity": "INFO",
+        "title": "The event and the logger never coexist on a shipped launch path",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/litellm_fallbacks.py:9 - docstring on where the logger loads\nEvidence:\n> Only proxies started through ``LiteLLMManager`` load that logger. The default,\n> \"model_name\": \"default-model\",\nProblem: The only `start_instance` caller is the agent orchestrator, and its config has no wildcard entries and no freeflow `model_info`. Loading the logger there activates none of the quota, spend or sensitivity checks. It adds only the `X-Dopemux-Trace-Id` upstream header and trace events. The `unlisted_model_fallback` event therefore cannot fire on any shipped path. The PR body and docstrings disclose this and the owner chose it, so it needs no change. It does mean C4 enforcement is not newly activated in practice.\nFailure scenario: None.\nFix: None required.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T04:03:26Z]"
+      },
+      {
+        "id": "F5",
+        "severity": "LOW",
+        "title": "Weak or missing coverage for two claims",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: tests/unit/test_litellm_unlisted_model_fallbacks.py:182 - strict-free case of the LiteLLM acceptance test\nEvidence:\n> assert fallbacks or source == \"strict-free\"\n> assert (router.fallbacks or []) == fallbacks\nProblem: For `strict-free` the list can be empty, so `[] == []` passes and the list shape is not exercised for that source. Constructing a `Router` does not show that the proxy config loader accepts the shape. The `isinstance(..., list)` assertion carries the regression, and I could not see whether `Router` also accepts a mapping. The tmux `repair_saved_fallbacks` call has no launch test, as the PR admits. The real `LiteLLMManager` to `litellm` launch with `TRACE_CALLBACK_PATH` was not run end to end; the harness added the callback itself.\nFailure scenario: A future edit empties or reshapes the strict-free output, or breaks the tmux path, and no test fails.\nFix: Use a strict-free fixture that keeps at least one fallback, and add a tmux launch test that mirrors the `--alt-routing` one.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T04:03:26Z]"
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "Stale old-class callbacks in per-instance saved configs on non-manager paths (F1).",
+      "Wildcard fallbacks and the logger do not coexist on any shipped path, so unlisted-name use is not logged in practice (F4).",
+      "Per the PR body, LiteLLM never called `log_success_event` for async calls, so `usage_events` stays empty and free-mode request limits may undercount.",
+      "Unlisted Fable names now go to the Opus tier, which may cost more than the Sonnet tier did. This is owner-chosen.",
+      "The trace logger now moves to the end of any existing callback list. This is likely harmless but unverified.",
+      "The tmux path and the end-to-end `LiteLLMManager` launch are untested (F5).",
+      "`has_fallbacks` in `_launch_process` reads `router_settings.fallbacks`, but the generators write `litellm_settings.fallbacks`. This was already the case, so the startup event likely always reports false.",
+      "Claims the auditor could not verify from the material: That LiteLLM 1.99.0 exits at startup on a mapping `fallbacks` or a class callback (reported by the coordinating session, not re-run). Only 1.88.6 and the mapping form are stated for the lock version; the class callback on older versions is unknown. | That the CLI `instance_dir` equals the manager's `<project>/.dopemux/litellm/<id>`. The definition lies outside the extracts. | That `CustomLogger.__init__` in LiteLLM has no import-time side effects. Only the lazy ledger is visible here. | That LiteLLM picks the most specific wildcard and which tier wins for a name matching two. The tests exercise this only under the installed LiteLLM. | The \"PR 1560 audit F1/F2/F4/F5\" references. | That `.claude/commands` pins all start with `claude-`, which the enforcing test relies on.",
+      "supervisor: this is the second auditor call for this PR; the change contract budget is one. Round 1 is recorded in audit_history.",
+      "supervisor: the owner accepted findings F1 to F5 as risks at 2026-12-23T04:03:26Z, in reply to a question naming them.",
+      "supervisor: auditor and implementers are all Anthropic models in Claude Code; not cross-family (L2 route).",
+      "supervisor: closed-book audit; repository facts reached the auditor only through the parts listed in review_bundle/CONTEXT_FILES.txt. Whether the CLI also loaded user-level instructions into the print session was not verified.",
+      "supervisor: the raw stream and run directory are only in a session scratchpad; copies of the raw stream and prompt are in ~/.dopemux/audit-custody/pr-1561/round2/."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "audit_history": [
+    {
+      "round": 1,
+      "audited_head_sha": "9017b261ff7edb514b1169b771106ba0d71a5b65",
+      "verdict": "PASS_WITH_RISKS",
+      "findings": "F1 MEDIUM (docstring overstated which proxies load the trace logger); F2 MEDIUM (saved configs could keep the mapping form of fallbacks); F3 LOW (docs wording); F4 INFO",
+      "disposition": "VOID for this head: F1 to F3 were then fixed, changing the content.",
+      "report": "proof/TP-DMX-PR1561-L2-AUDIT-001/review_bundle/ROUND1_AUDITOR_REPORT.md"
+    },
+    {
+      "round": 2,
+      "audited_head_sha": "c61f1162052b04f0dde1b469fea934e703572496",
+      "verdict": "PASS_WITH_RISKS",
+      "disposition": "Current. The coordinating session reports the owner approved this second audit, which exceeds the usual one-auditor budget."
+    }
+  ],
+  "auditor_run": {
+    "claude_code_version": "2.1.357",
+    "session_id": "7f3757cd-ab37-4c65-b72a-670852debdfd",
+    "launched": "2026-12-23T03:57:46Z",
+    "stream_end": "2026-12-23T03:59:51Z",
+    "attempts": 1,
+    "audit_round": 2,
+    "verdict": "PASS_WITH_RISKS",
+    "validation_status": "validation_status: NOT_RUN. A reviewer could run `litellm --config` on a config written by the old `LiteLLMManager._prepare_config` through the `--alt-routing` path, and start a real `LiteLLMManager` instance with the wildcard configs under LiteLLM 1.99.",
+    "reported_cost_usd": 0.7727989000000001,
+    "input_tokens": 149001,
+    "output_tokens": 17933,
+    "init_model": "claude-sonnet-5-5",
+    "model_usage": [
+      "claude-sonnet-5-5"
+    ],
+    "prompt_sha256": "24bcd4c8e3cdc205c93c5b0f036fab1dbb9b26fa5cc23e79eb956f6190ba4e10",
+    "subject_manifest_sha256": "faf479af9680ff8cfb75ba90b3b57d87765d915eded0290d3b569ac0bd679d00",
+    "raw_stream_sha256": "16f1ed2964a85f881a055fee77fb9ede9931fa27b56b7686504697bb0cc2f589",
+    "sentinel_echoed_first_line": true,
+    "gates": {
+      "exit_code_0": "PASS",
+      "init_contained": "PASS",
+      "no_hook_events": "PASS",
+      "no_tool_use": "PASS",
+      "result_success": "PASS",
+      "model_usage_only_requested": "PASS",
+      "workdir_still_empty": "PASS",
+      "sentinel_present": "PASS",
+      "end_marker_last_line": "PASS",
+      "verdict_line_valid": "PASS",
+      "manifest_echo": "PASS"
+    }
+  },
+  "validations": [
+    {
+      "name": "git diff --check",
+      "result": "PASS (exit 0)"
+    },
+    {
+      "name": "change contract",
+      "result": "PASS (exit 0); max_lane L2; findings 0"
+    },
+    {
+      "name": "secret, email and home-path patterns on added lines",
+      "result": "PASS (0 hits; email pattern excludes only the token pytest.mark)"
+    },
+    {
+      "name": "trusted instruction-like scanner",
+      "result": "detected=False, match_count=0"
+    },
+    {
+      "name": "pytest unlisted-model fallbacks, freeflow trace logger, litellm manager, manager integration, litellm proxy, routing config, freeflow router, model catalog",
+      "result": "PASS (110 passed, 0 skipped; LiteLLM 1.88.6; includes the saved-config alt-routing launch test)"
+    },
+    {
+      "name": "test_sync_litellm_database_imports_litellm_lazily ordering failure",
+      "result": "NOT_RUN (reported failing on main)"
+    },
+    {
+      "name": "full test suite and live provider calls",
+      "result": "NOT_RUN"
+    }
+  ],
+  "evidence": {
+    "report": "proof/TP-DMX-PR1561-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "prompt": "proof/TP-DMX-PR1561-L2-AUDIT-001/review_bundle/AUDIT_PROMPT.txt",
+    "stream": "proof/TP-DMX-PR1561-L2-AUDIT-001/review_bundle/CLAUDE_STREAM_FILTERED.ndjson",
+    "checks": "proof/TP-DMX-PR1561-L2-AUDIT-001/review_bundle/CHECK.json",
+    "custody": "proof/TP-DMX-PR1561-L2-AUDIT-001/review_bundle/CUSTODY.md"
+  }
+}

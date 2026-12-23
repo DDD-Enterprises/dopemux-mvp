@@ -2,19 +2,27 @@
 
 New Claude models ship more often than the alias lists change. Without a
 wildcard entry, LiteLLM rejects an unlisted name with "no healthy deployments".
+
+The trade-off is that a mistyped name is answered by the Sonnet route instead of
+failing. Fallback routes carry ``model_info.unlisted_fallback``, and the trace
+logger writes an ``unlisted_model_fallback`` event for each request that uses one.
+Only proxies started through ``LiteLLMManager`` load that logger. The default,
+launchd API-mode, ``--grok``, ``--codex`` and ``--altp`` proxies do not.
 """
 
 from copy import deepcopy
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 CATCH_ALL = "*"
 
 # Wildcard pattern -> the alias whose existing route it copies. LiteLLM picks the
-# most specific match, so the catch-all only sees names no other pattern takes.
+# most specific match, so the catch-all only sees names no other pattern takes. A
+# name that contains two tiers goes to one of them; which one is up to LiteLLM.
 _FALLBACK_ALIASES = (
     (CATCH_ALL, "claude-sonnet"),
     ("*claude*opus*", "claude-opus"),
     ("*claude*haiku*", "claude-haiku"),
+    ("*claude*fable*", "claude-opus"),
 )
 
 
@@ -26,9 +34,11 @@ def is_wildcard_model(name: str) -> bool:
 def add_unlisted_model_fallbacks(config: Dict[str, Any]) -> Dict[str, Any]:
     """Add wildcard entries to ``config`` in place and return it.
 
-    Each entry is a full copy of a route already in ``model_list``, including its
-    ``model_info``. A fallback therefore keeps that route's quota and spend limits
-    and can never reach a provider the config did not already allow.
+    Each entry copies a route already in ``model_list``, including its
+    ``model_info``, so it can never reach a provider the config did not already
+    allow. The copied ``model_info`` holds the route's quota and spend limits, but
+    only the trace logger enforces them. Without it they have no effect, on the
+    original route or on the copy.
     """
     model_list = config["model_list"]
     aliases = config["litellm_settings"]["model_alias_map"]
@@ -43,5 +53,24 @@ def add_unlisted_model_fallbacks(config: Dict[str, Any]) -> Dict[str, Any]:
             continue  # The catch-all already sends these names to the same route.
         entry = deepcopy(routes[route_name])
         entry["model_name"] = pattern
+        entry.setdefault("model_info", {})["unlisted_fallback"] = True
         model_list.append(entry)
     return config
+
+
+def fallbacks_as_list(fallbacks: Any) -> List[Dict[str, List[str]]]:
+    """Return LiteLLM's ``fallbacks`` setting in the only shape it accepts.
+
+    LiteLLM wants one single-key mapping per model, in a list. Given one mapping
+    for all models, its proxy exits at startup.
+    """
+    if isinstance(fallbacks, dict):
+        return [{name: targets} for name, targets in fallbacks.items()]
+    return list(fallbacks or [])
+
+
+def repair_saved_fallbacks(config: Dict[str, Any]) -> None:
+    """Convert ``fallbacks`` in a loaded config, which may predate the list form."""
+    settings = config.get("litellm_settings")
+    if isinstance(settings, dict) and isinstance(settings.get("fallbacks"), dict):
+        settings["fallbacks"] = fallbacks_as_list(settings["fallbacks"])

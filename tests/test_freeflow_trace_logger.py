@@ -275,3 +275,26 @@ def test_trace_logger_reuses_single_freeflow_ledger_instance(
     assert ("record_route_decision", "strict_free_pre_call_admitted") in instances[0].calls
     assert ("record_usage", "completed") in instances[0].calls
     assert ("ingest_response_headers", 200) in instances[0].calls
+
+
+def test_unlisted_model_fallback_is_logged_before_the_call(
+    tmp_path: Path, monkeypatch
+) -> None:
+    log_path = tmp_path / "events.jsonl"
+    monkeypatch.setenv(LOG_PATH_ENV, str(log_path))
+    monkeypatch.setenv("DOPEMUX_FREEFLOW_LEDGER", str(tmp_path / "quota.sqlite"))
+    logger = DopemuxLiteLLMTraceLogger()
+    for name, model_info in (
+        ("claude-opus-9-9", {"unlisted_fallback": True}),
+        ("listed", {}),
+    ):
+        kwargs = {
+            "model": "xai/grok",
+            "metadata": {"model_group": name},
+            "model_info": model_info,
+        }
+        asyncio.run(logger.async_pre_call_deployment_hook(kwargs, None))
+    events = [json.loads(line) for line in log_path.read_text().splitlines()]
+    assert [
+        (e["event_type"], e["requested_model"], e["model"]) for e in events
+    ] == [("unlisted_model_fallback", "claude-opus-9-9", "xai/grok")]

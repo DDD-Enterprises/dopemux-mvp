@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 import yaml
 
-from .litellm_fallbacks import add_unlisted_model_fallbacks
+from .litellm_fallbacks import add_unlisted_model_fallbacks, fallbacks_as_list
 
 logger = logging.getLogger(__name__)
 
@@ -675,7 +675,7 @@ class RoutingConfig:
                 "max_retries": 2,
                 "drop_params": True,
                 "model_alias_map": model_alias_map,
-                "fallbacks": fallback_dict,
+                "fallbacks": fallbacks_as_list(fallback_dict),
                 "default_fallbacks": default_fb,
             },
             "general_settings": {

@@ -1,0 +1,66 @@
+{
+  "findings": [],
+  "max_lane": "L2",
+  "model_audit_required": true,
+  "model_call_budget": {
+    "auditor": 1,
+    "implementer": 1
+  },
+  "notes": [],
+  "paths": [
+    {
+      "lane": "L2",
+      "path": "docs/03-reference/dx-command-authoring.md"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/cli.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/freeflow.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_fallbacks.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_manager.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_proxy.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_trace_logger.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/routing_config.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/tmux/cli.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/integration/test_start_crit_gaps.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/test_freeflow_trace_logger.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/test_litellm_manager.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/unit/test_litellm_unlisted_model_fallbacks.py"
+    }
+  ],
+  "proof_only": false,
+  "status": "PASS"
+}
