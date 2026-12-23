@@ -1,0 +1,128 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.356",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.4843849,
+    "duration_ms": 101863,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 85089,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 14396
+    },
+    "thinking_tokens": 10928,
+    "sentinel_first_line": true,
+    "subject_parts_found": "15/15",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 1,
+    "LOW": 1,
+    "INFO": 2
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "\"Model: claude-sonnet-5-5 per routing policy\" is not supported by the visible routing policy",
+      "location": ".claude/commands/dcp/denylist-check.md:142 - closing note; the same line is in dcp/doctor.md:141, mcp/doctor.md:139 and proof/bundle.md:192 (line numbers derived from the diff hunks)",
+      "evidence": [
+        {
+          "quote": "...- Model: `claude-sonnet-5-5` per routing policy.",
+          "match": "exact"
+        },
+        {
+          "quote": "...Formal audit candidate Sonnet 5.5 (claude-sonnet-5-5); Opus 5.5 (claude-opus-5-5) escalation only.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Long-answer cleanup incomplete in the generator and in the repo's generated copy",
+      "location": "src/dopemux/claude/configurator.py:674 - `_get_attention_patterns` focused-state block",
+      "evidence": [
+        {
+          "quote": "- Show comprehensive {template} documentation",
+          "match": "exact"
+        },
+        {
+          "quote": "- Lead with the answer; add detail on request",
+          "match": "exact"
+        },
+        {
+          "quote": "- Include multiple implementation approaches",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "INFO",
+      "title": "Final-response scoping narrows format only; the core obligations remain",
+      "location": ".claude/modules/shared/governance-principles.md:513 - \"Required Final Structure\" heading text",
+      "evidence": [
+        {
+          "quote": "Every final response for a supervised packet must contain:",
+          "match": "exact"
+        },
+        {
+          "quote": "Reporting buckets in every result: **PASS / FAIL / NOT_RUN** \u2014 never collapse `NOT_RUN` into `PASS`.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "INFO",
+      "title": "implement.md moved from a dated snapshot id to the undated alias",
+      "location": ".claude/commands/dx/implement.md:11 - `model:` frontmatter",
+      "evidence": [
+        {
+          "quote": "HEAD:.claude/commands/dx/implement.md:11:model: \"claude-sonnet-5-5\"",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 4,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

@@ -1,0 +1,15 @@
+PR.diff (git diff base..head)	sha256 55bd4ded68466190cf5129e282be6d59b14cf75436afd2b797641399a7f7c538	18031 bytes
+AGENTS.md at the PR head (whole file, new version)	sha256 0264311dea0b1c509063709416d1a4943ce9489e60d89999950d10d149b288e2	44589 bytes
+.claude/claude.md at the PR head (whole file, new version)	sha256 41af6ac112db6ffa90d0a520f0e9c28b5c7a854d2456a93e32660a13a78c359f	22681 bytes
+.claude/PROJECT_INSTRUCTIONS.md at the PR head (whole file, new version)	sha256 5ce1cb4838a7eb84ee8582353e75275c3b647cfd740d4ceef08ee7ffb65aa408	13753 bytes
+.claude/modules/shared/governance-principles.md at the PR head (whole file, new version)	sha256 ab59538ff6580c5b1f5f3c6bfccef6fcb4bfeb9580f84f2b884ec8a67461ecc5	22614 bytes
+src/dopemux/claude/configurator.py at the PR head (whole file, new version)	sha256 fd5a4001e1e6da92af32d421ba65b45cb21410c028c9a7aea75e8dc1792dfc24	33294 bytes
+docs/03-reference/dx-command-authoring.md at the PR head (whole file, new version)	sha256 44a2750f4d948dbdb6eb897a3605d4fcab9790692ef7766e68c073c8100a3fb6	8932 bytes
+.claude/context.md at the PR head (whole file, new version)	sha256 6db3eb0a38168a551cd2347cc9f8f25d1a8ead4ba83a64aca267628b0da8f138	2044 bytes
+.claude/llm.md at the PR head (whole file, new version)	sha256 c5fa615225fc17d52fae4671a6bdd6f392fd1b07be6f9e8747f97939c8c76f76	6734 bytes
+model: frontmatter values under .claude/commands at head: git grep -E '^model:'	sha256 cd642256a0cfbcd841a933648a9eb153b6bee7efe707afb0318a2106d6204d0b	1718 bytes
+older Sonnet 4.5 ids left at head: git grep -E 'sonnet-4-5|sonnet-4\.5' -- .claude src tests scripts config docs/03-reference	sha256 12f893d4b0a96dcea830b3723f885821d0c9e4e482eb117937162d81e850e3ea	1925 bytes
+mentions of claude-sonnet-5-5 outside .claude/commands: git grep -- AGENTS.md config src tests scripts	sha256 447be05cb3153def2cd35228da58656cf76896bc87219416e6b30242a46f6177	549 bytes
+long-answer and final-structure phrases at head (excluding proof, reports, archives and history copies)	sha256 2df1c8a74586d596303537bb23fca4e661caa21c08ff5239437b197680593ff7	4012 bytes
+tests that reference the configurator text generators	sha256 a70af5a48d13b15d11982f79061d2bf1bd2261299ab393c2093fd98238c57450	1079 bytes
+git log --format='%h %s%n%b' base..head (commit messages, written by the implementers)	sha256 8da6028a67e64734fdda6b9fa8726df6fb6fa3f414ef30133329a30f22a59ee8	621 bytes
