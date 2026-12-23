@@ -2,7 +2,7 @@
 description: "DCP read-only facade preflight: registry contract, backend probes, ConPort auto-fork hazard, facade test suite"
 arguments: "[--live] [--project <id>]"
 allowed-tools: ["Bash", "Read", "Grep", "Glob"]
-model: "claude-sonnet-4-5"
+model: "claude-sonnet-5-5"
 ---
 
 # /dcp:doctor — DCP Facade Preflight
@@ -138,4 +138,4 @@ End with **tunnel-readiness verdict**:
 - The dope-context BLOCKED state is intentional (Phase-1 architectural decision, not a bug).
   Report it as expected-blocked, not as a failure.
 - This command is read-only — it never modifies the registry, containers, or tests.
-- Model: `claude-sonnet-4-5` per routing policy.
+- Model: `claude-sonnet-5-5` per routing policy.

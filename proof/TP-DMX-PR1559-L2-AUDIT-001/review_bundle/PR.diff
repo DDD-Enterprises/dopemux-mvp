@@ -1,0 +1,441 @@
+diff --git a/.claude/claude.md b/.claude/claude.md
+index 8b25ca190..8bddaeae1 100644
+--- a/.claude/claude.md
++++ b/.claude/claude.md
+@@ -28,7 +28,7 @@ For supervised work, use the [shared governance module](modules/shared/governanc
+ - **Contract-sensitive surfaces** (schemas, migrations, event payloads, MCP manifests, hooks, proof bundles) require canonical-writer inspection before editing.
+ - **Security**: least privilege, fail-closed, never expose secrets, strict tool isolation in MCP/agent flows.
+ 
+-**Required final response shape**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. For supervised repo-changing work, also produce the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
++**Required final response shape (supervised packets only)**: Change Summary · Authority Used · Analysis Performed · Validation Performed (PASS/FAIL/NOT_RUN) · Remaining Uncertainty · Files Touched · Git State · Rollback Plan · Requested Next Step. Supervised repo-changing work also produces the full proof bundle from [AGENTS.md §9](../AGENTS.md); routine work returns the compact result from [AGENTS.md section 3](../AGENTS.md#3-default-behavior).
+ 
+ **Cost-first delegation**: follow [AGENTS.md §5](../AGENTS.md): cheapest adequate qualified model, lowest sufficient supported effort, explicit bounded ownership/validation/stop conditions. Pin cheaper children; avoid inheriting expensive supervisors. Preserve user/packet restrictions and no-fallback gates; record escalation reasons and unknown actual identity/availability. YAML is advisory; Codex review never formal embedded audit.
+ 
+diff --git a/.claude/commands/ctx/index-search.md b/.claude/commands/ctx/index-search.md
+index 13bf47355..1c1ed8056 100644
+--- a/.claude/commands/ctx/index-search.md
++++ b/.claude/commands/ctx/index-search.md
+@@ -9,7 +9,7 @@ allowed-tools: [
+   "mcp__dope-context__docs_search",
+   "mcp__dope-context__get_index_status"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /ctx:index-search — Index + Search (dope-context)
+diff --git a/.claude/commands/ctx/search-here.md b/.claude/commands/ctx/search-here.md
+index 4cabfa420..29ad84f26 100644
+--- a/.claude/commands/ctx/search-here.md
++++ b/.claude/commands/ctx/search-here.md
+@@ -8,7 +8,7 @@ allowed-tools: [
+   "mcp__dope-context__search_all",
+   "mcp__dope-context__get_index_status"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /ctx:search-here — Semantic Search (dope-context)
+diff --git a/.claude/commands/dcp/denylist-check.md b/.claude/commands/dcp/denylist-check.md
+index 2dce7c97b..bb3081f05 100644
+--- a/.claude/commands/dcp/denylist-check.md
++++ b/.claude/commands/dcp/denylist-check.md
+@@ -2,7 +2,7 @@
+ description: "DCP regression gate: red-lane scanner + denied-route token sweep + denylist tests; output paste-ready for COMMAND_LOG.md"
+ arguments: "[--files <paths>] [--base <ref>]"
+ allowed-tools: ["Bash", "Read", "Grep", "Glob"]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dcp:denylist-check — DCP Regression Gate
+@@ -139,4 +139,4 @@ result: <N passed / N failed>
+   Only flag it as a problem when proof-paths are provided and the scanner still returns
+   non-zero.
+ - This command is read-only — it never modifies the manifest, adapters, or tests.
+-- Model: `claude-sonnet-4-5` per routing policy.
++- Model: `claude-sonnet-5-5` per routing policy.
+diff --git a/.claude/commands/dcp/doctor.md b/.claude/commands/dcp/doctor.md
+index a857067ba..06b56f5e2 100644
+--- a/.claude/commands/dcp/doctor.md
++++ b/.claude/commands/dcp/doctor.md
+@@ -2,7 +2,7 @@
+ description: "DCP read-only facade preflight: registry contract, backend probes, ConPort auto-fork hazard, facade test suite"
+ arguments: "[--live] [--project <id>]"
+ allowed-tools: ["Bash", "Read", "Grep", "Glob"]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dcp:doctor — DCP Facade Preflight
+@@ -138,4 +138,4 @@ End with **tunnel-readiness verdict**:
+ - The dope-context BLOCKED state is intentional (Phase-1 architectural decision, not a bug).
+   Report it as expected-blocked, not as a failure.
+ - This command is read-only — it never modifies the registry, containers, or tests.
+-- Model: `claude-sonnet-4-5` per routing policy.
++- Model: `claude-sonnet-5-5` per routing policy.
+diff --git a/.claude/commands/dx/backlinks.md b/.claude/commands/dx/backlinks.md
+index 104e48f16..3dc6b9565 100644
+--- a/.claude/commands/dx/backlinks.md
++++ b/.claude/commands/dx/backlinks.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash(git rev-parse:*)", "Read",
+   "mcp__task-orchestrator__query_dependencies"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:backlinks — What Blocks This Item? (read-only)
+diff --git a/.claude/commands/dx/block.md b/.claude/commands/dx/block.md
+index 9d5ce2ae9..16eaa4ea1 100644
+--- a/.claude/commands/dx/block.md
++++ b/.claude/commands/dx/block.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:block — Pause a Work-Item (block trigger)
+diff --git a/.claude/commands/dx/blocked.md b/.claude/commands/dx/blocked.md
+index 071da24de..55d31fb9e 100644
+--- a/.claude/commands/dx/blocked.md
++++ b/.claude/commands/dx/blocked.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash(git rev-parse:*)", "Read",
+   "mcp__task-orchestrator__get_blocked_items"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:blocked — Blocked Work-Items
+diff --git a/.claude/commands/dx/cancel.md b/.claude/commands/dx/cancel.md
+index 949779b15..f40b6166c 100644
+--- a/.claude/commands/dx/cancel.md
++++ b/.claude/commands/dx/cancel.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:cancel — Cancel a Work-Item (cancel trigger)
+diff --git a/.claude/commands/dx/complete-tree.md b/.claude/commands/dx/complete-tree.md
+index 54245fcba..85df1885f 100644
+--- a/.claude/commands/dx/complete-tree.md
++++ b/.claude/commands/dx/complete-tree.md
+@@ -7,7 +7,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__complete_tree",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:complete-tree — Complete a Subtree (complete_tree)
+diff --git a/.claude/commands/dx/complete.md b/.claude/commands/dx/complete.md
+index c6c4b229c..09d661f7a 100644
+--- a/.claude/commands/dx/complete.md
++++ b/.claude/commands/dx/complete.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:complete — Complete a Work-Item (complete trigger)
+diff --git a/.claude/commands/dx/context.md b/.claude/commands/dx/context.md
+index 205abc288..62ccddc7a 100644
+--- a/.claude/commands/dx/context.md
++++ b/.claude/commands/dx/context.md
+@@ -7,7 +7,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__query_notes",
+   "mcp__conport__conport_get_context"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:context — Orchestrator Context Snapshot
+diff --git a/.claude/commands/dx/depends.md b/.claude/commands/dx/depends.md
+index d4acd08e7..72f0c90e5 100644
+--- a/.claude/commands/dx/depends.md
++++ b/.claude/commands/dx/depends.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__query_dependencies",
+   "mcp__task-orchestrator__manage_dependencies"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:depends — Create a Dependency Edge
+diff --git a/.claude/commands/dx/implement.md b/.claude/commands/dx/implement.md
+index 92d3f1c36..c5569449f 100644
+--- a/.claude/commands/dx/implement.md
++++ b/.claude/commands/dx/implement.md
+@@ -8,7 +8,7 @@ allowed-tools: [
+   "mcp__pal__apilookup",
+   "mcp__pal__thinkdeep", "mcp__pal__debug", "mcp__pal__codereview"
+ ]
+-model: "claude-sonnet-4-5-20250929"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:implement - ADHD Implementation Session
+diff --git a/.claude/commands/dx/next.md b/.claude/commands/dx/next.md
+index 380d6fcf5..ad3c8cc74 100644
+--- a/.claude/commands/dx/next.md
++++ b/.claude/commands/dx/next.md
+@@ -7,7 +7,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__conport__conport_get_context"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:next — Pick the Next Work Item
+diff --git a/.claude/commands/dx/note.md b/.claude/commands/dx/note.md
+index 1e947072a..31f139fed 100644
+--- a/.claude/commands/dx/note.md
++++ b/.claude/commands/dx/note.md
+@@ -7,7 +7,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__manage_notes",
+   "mcp__task-orchestrator__query_notes"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:note — Fill or Read a Work-Item Note
+diff --git a/.claude/commands/dx/notes.md b/.claude/commands/dx/notes.md
+index f0d5c786a..d40e64d77 100644
+--- a/.claude/commands/dx/notes.md
++++ b/.claude/commands/dx/notes.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash(git rev-parse:*)", "Read",
+   "mcp__task-orchestrator__query_notes"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:notes — List Notes on a Work-Item (read-only)
+diff --git a/.claude/commands/dx/preview.md b/.claude/commands/dx/preview.md
+index 02f9d7f1f..6f2442054 100644
+--- a/.claude/commands/dx/preview.md
++++ b/.claude/commands/dx/preview.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash(git rev-parse:*)", "Read",
+   "mcp__task-orchestrator__get_next_status"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:preview — Preview the Next Transition (read-only)
+diff --git a/.claude/commands/dx/reopen.md b/.claude/commands/dx/reopen.md
+index d46384c8b..3dfbe3fb1 100644
+--- a/.claude/commands/dx/reopen.md
++++ b/.claude/commands/dx/reopen.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash", "Read",
+   "mcp__task-orchestrator__get_context"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:reopen — Reopen Is Not Currently Exposed
+diff --git a/.claude/commands/dx/resume.md b/.claude/commands/dx/resume.md
+index e57bb9931..d4ea915bb 100644
+--- a/.claude/commands/dx/resume.md
++++ b/.claude/commands/dx/resume.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:resume — Unblock a Work-Item (resume trigger)
+diff --git a/.claude/commands/dx/search.md b/.claude/commands/dx/search.md
+index fa211445c..f7ca624ca 100644
+--- a/.claude/commands/dx/search.md
++++ b/.claude/commands/dx/search.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__query_items",
+   "mcp__task-orchestrator__query_notes"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:search — Find Work-Items by Text + Filters
+diff --git a/.claude/commands/dx/start.md b/.claude/commands/dx/start.md
+index 8dce4e304..6ecdc5938 100644
+--- a/.claude/commands/dx/start.md
++++ b/.claude/commands/dx/start.md
+@@ -6,7 +6,7 @@ allowed-tools: [
+   "mcp__task-orchestrator__get_context",
+   "mcp__task-orchestrator__advance_item"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:start — Advance a Work-Item (start trigger)
+diff --git a/.claude/commands/dx/tree.md b/.claude/commands/dx/tree.md
+index 2c98b3946..f7bf3f83d 100644
+--- a/.claude/commands/dx/tree.md
++++ b/.claude/commands/dx/tree.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Bash(git rev-parse:*)", "Read",
+   "mcp__task-orchestrator__query_items"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /dx:tree — Work-Item Tree Overview
+diff --git a/.claude/commands/mcp/doctor.md b/.claude/commands/mcp/doctor.md
+index 562badd0d..da8ec646f 100644
+--- a/.claude/commands/mcp/doctor.md
++++ b/.claude/commands/mcp/doctor.md
+@@ -2,7 +2,7 @@
+ description: "MCP fleet health: wraps `dopemux mcp doctor`, probes singletons, detects leaked task-orchestrator containers, offers safe prune"
+ arguments: "[--prune] [--json]"
+ allowed-tools: ["Bash", "Read", "Grep"]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /mcp:doctor — MCP Fleet Health Sweep
+@@ -136,4 +136,4 @@ ADHD: list max 3 fix actions prominently with their exact commands; collapse the
+   until that cutover packet runs.
+ - The leaked-container check belongs inside `dopemux mcp doctor` CLI eventually — this
+   skill validates the check before that promotion.
+-- Model: `claude-sonnet-4-5` per routing policy.
++- Model: `claude-sonnet-5-5` per routing policy.
+diff --git a/.claude/commands/mem/recap.md b/.claude/commands/mem/recap.md
+index bc1c8d92e..50eaea77d 100644
+--- a/.claude/commands/mem/recap.md
++++ b/.claude/commands/mem/recap.md
+@@ -5,7 +5,7 @@ allowed-tools: [
+   "Read", "Bash",
+   "mcp__dope-memory__*"
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /mem:recap — Chronicle Recap (dope-memory)
+diff --git a/.claude/commands/proof/bundle.md b/.claude/commands/proof/bundle.md
+index 3d9d72ae5..45be82fef 100644
+--- a/.claude/commands/proof/bundle.md
++++ b/.claude/commands/proof/bundle.md
+@@ -2,7 +2,7 @@
+ description: "Scaffold, validate, or force-track a proof bundle (AGENTS.md §9 + TP-DMX-PROOF-TRACKING-POLICY-001)"
+ arguments: "<scaffold|validate|track> <TP-ID> [--strict]"
+ allowed-tools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ 
+ # /proof:bundle — Proof Bundle Lifecycle
+@@ -189,4 +189,4 @@ Print exactly what was staged and what was deliberately skipped (with reason).
+   The force-add is the deliberate exception per policy.
+ - Haiku is intentionally NOT used here — proof-bundle scaffolding requires judgment about
+   AGENTS.md §9 field completeness. Sonnet is the correct tier.
+-- Model: `claude-sonnet-4-5` per routing policy.
++- Model: `claude-sonnet-5-5` per routing policy.
+diff --git a/.claude/modules/shared/governance-principles.md b/.claude/modules/shared/governance-principles.md
+index 764e17db4..de0a0f9c9 100644
+--- a/.claude/modules/shared/governance-principles.md
++++ b/.claude/modules/shared/governance-principles.md
+@@ -510,7 +510,7 @@ Prefer:
+ 
+ ## Required Final Structure
+ 
+-Every substantial response must contain:
++Every final response for a supervised packet must contain:
+ 
+ * **Change Summary** — what changed, in plain terms
+ * **Authority Used** — which sources you relied on (Task Packet, runtime code, schema, tests, docs)
+diff --git a/AGENTS.md b/AGENTS.md
+index e1deb9d7c..c063b9a57 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -203,7 +203,7 @@ The canonical module elaborates the same Truth Order (§2), proof-and-finality r
+ - canonical writer rules and contract-sensitive surfaces specific to this repo
+ - validation policy with explicit `PASS / FAIL / NOT_RUN` buckets
+ - confidence states and communication style
+-- required final response structure for every substantial response
++- required final response structure for supervised packets
+ 
+ PAL workflow chain rules remain owned by §5 of this file. The canonical module references §5 — it does not duplicate the chains. If chain rules change, update §5 only; the module link will continue to resolve.
+ 
+diff --git a/docs/03-reference/dx-command-authoring.md b/docs/03-reference/dx-command-authoring.md
+index d05891fae..6186fd4c8 100644
+--- a/docs/03-reference/dx-command-authoring.md
++++ b/docs/03-reference/dx-command-authoring.md
+@@ -30,12 +30,12 @@ allowed-tools: [
+   "mcp__task-orchestrator__<tool>",
+   "...only the tools this command actually calls..."
+ ]
+-model: "claude-sonnet-4-5"
++model: "claude-sonnet-5-5"
+ ---
+ ```
+ 
+ - `allowed-tools` is a **least-privilege allowlist** — list only the MCP tools the command invokes. Read commands never list write tools.
+-- `model: claude-sonnet-4-5` is the established default for `/dx:` commands.
++- `model: claude-sonnet-5-5` is the established default for `/dx:` commands.
+ 
+ ## Required body structure
+ 
+@@ -105,7 +105,7 @@ Verified against the loaded MCP schemas (2026-05-27). Re-verify if the orchestra
+ ## Authoring checklist
+ 
+ - [ ] File at `.claude/commands/dx/<name>.md`; nothing non-command in that dir.
+-- [ ] Frontmatter: description, arguments, least-privilege `allowed-tools`, `model: claude-sonnet-4-5`.
++- [ ] Frontmatter: description, arguments, least-privilege `allowed-tools`, `model: claude-sonnet-5-5`.
+ - [ ] Authority line present and verbatim.
+ - [ ] Phases 1–4 + Error Handling + Success Criteria + Notes for Claude.
+ - [ ] Read-only declaration (read cmd) **or** Safety & Confirmation subsection (write cmd).
+diff --git a/src/dopemux/claude/configurator.py b/src/dopemux/claude/configurator.py
+index f007c888d..d51989a5a 100644
+--- a/src/dopemux/claude/configurator.py
++++ b/src/dopemux/claude/configurator.py
+@@ -271,9 +271,7 @@ You are working on a **{template} project** with Dopemux ADHD optimizations enab
+ ## ADHD-Optimized Response Patterns
+ 
+ ### When User is Focused
+-- Provide comprehensive technical details
+-- Include multiple implementation approaches
+-- Show complete code examples with explanations
++- Lead with the answer; add detail on request
+ 
+ ### When User is Scattered
+ - Use bullet points and concise explanations
+@@ -674,8 +672,7 @@ Multi-model AI configuration optimized for {template} development with ADHD acco
+         return f"""
+ **Focused State ({template})**:
+ - Show comprehensive {template} documentation
+-- Include multiple implementation approaches
+-- Provide detailed code explanations
++- Lead with the answer; add detail on request
+ - Show related patterns and best practices
+ 
+ **Scattered State ({template})**:

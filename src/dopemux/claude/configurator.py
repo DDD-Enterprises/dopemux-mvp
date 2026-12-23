@@ -271,9 +271,7 @@ You are working on a **{template} project** with Dopemux ADHD optimizations enab
 ## ADHD-Optimized Response Patterns
 
 ### When User is Focused
-- Provide comprehensive technical details
-- Include multiple implementation approaches
-- Show complete code examples with explanations
+- Lead with the answer; add detail on request
 
 ### When User is Scattered
 - Use bullet points and concise explanations
@@ -674,8 +672,7 @@ Multi-model AI configuration optimized for {template} development with ADHD acco
         return f"""
 **Focused State ({template})**:
 - Show comprehensive {template} documentation
-- Include multiple implementation approaches
-- Provide detailed code explanations
+- Lead with the answer; add detail on request
 - Show related patterns and best practices
 
 **Scattered State ({template})**:

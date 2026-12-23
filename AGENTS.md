@@ -203,7 +203,7 @@ The canonical module elaborates the same Truth Order (§2), proof-and-finality r
 - canonical writer rules and contract-sensitive surfaces specific to this repo
 - validation policy with explicit `PASS / FAIL / NOT_RUN` buckets
 - confidence states and communication style
-- required final response structure for every substantial response
+- required final response structure for supervised packets
 
 PAL workflow chain rules remain owned by §5 of this file. The canonical module references §5 — it does not duplicate the chains. If chain rules change, update §5 only; the module link will continue to resolve.
 

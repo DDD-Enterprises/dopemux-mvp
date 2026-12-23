@@ -510,7 +510,7 @@ Prefer:
 
 ## Required Final Structure
 
-Every substantial response must contain:
+Every final response for a supervised packet must contain:
 
 * **Change Summary** — what changed, in plain terms
 * **Authority Used** — which sources you relied on (Task Packet, runtime code, schema, tests, docs)
