@@ -5,7 +5,7 @@ allowed-tools: [
   "Bash(git rev-parse:*)", "Read",
   "mcp__task-orchestrator__query_items"
 ]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /dx:tree — Work-Item Tree Overview

@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 
 import yaml
 
+from .litellm_fallbacks import add_unlisted_model_fallbacks
+
 logger = logging.getLogger(__name__)
 
 LOCAL_PROVIDER_NAMES = {"ollama", "lmstudio"}
@@ -604,7 +606,9 @@ class RoutingConfig:
                 if _entry_enabled(model)
                 and _entry_enabled(providers_by_name[model["provider"]])
             ]
-            return generate_freeflow_litellm_config(active_config, master_key)
+            return add_unlisted_model_fallbacks(
+                generate_freeflow_litellm_config(active_config, master_key)
+            )
 
         models = self.config.get("models", [])
         slots = self.config.get("slots", {})
@@ -679,7 +683,7 @@ class RoutingConfig:
             },
         }
 
-        return config
+        return add_unlisted_model_fallbacks(config)
 
     def generate_ccr_config(
         self, litellm_url: str, litellm_key: str, ccr_api_key: str

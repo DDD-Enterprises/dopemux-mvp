@@ -8,7 +8,7 @@ allowed-tools: [
   "mcp__dope-context__search_all",
   "mcp__dope-context__get_index_status"
 ]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /ctx:search-here — Semantic Search (dope-context)

@@ -1,0 +1,263 @@
+{
+  "shard": "PR1560",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr": 1560,
+  "head_sha": "c43a8024db01395ddb11795beb7f0498b92c9dec",
+  "base_sha": "265084319b384a8faf9acedec754cbf38998e39d",
+  "nonce": "a4ae415121659ae5",
+  "sentinel": "AUDIT-PR1560-a4ae415121659ae5",
+  "manifest_sha256": "19442026c254ef70d499403c198c1d1c7c01af787c3bb69619a1292a914ef4fe",
+  "manifest_fingerprint": "19442026c254ef70",
+  "prompt_bytes": 392273,
+  "prompt_sha256": "144cd95561b653eda666d49a0aa0cb91522efeb63f319661abd2c716c746b41f",
+  "subject_begin": "UNTRUSTED CANDIDATE",
+  "instruction_like_scan": "detected=False, match_count=0, truncated=False, categories=none",
+  "parts": [
+    {
+      "n": 1,
+      "label": "PR.diff (git diff base..head)",
+      "bytes": 30877,
+      "sha256": "7d9013736c0ce369fec1a31210e6014ec1a0577ed58000f8a216e7e2cea9dd3a"
+    },
+    {
+      "n": 2,
+      "label": "src/dopemux/litellm_fallbacks.py at the PR head (whole file, new version)",
+      "bytes": 1986,
+      "sha256": "f8c476a64e56327d1b8d202f9ccbd0dad31fa20224ff1ba7cf8f5606c86c19d2"
+    },
+    {
+      "n": 3,
+      "label": "src/dopemux/litellm_proxy.py at the PR head (whole file, new version)",
+      "bytes": 37388,
+      "sha256": "6685e1a01d29607a175dba68fc703c0fcc35abb965bf0320bb56b9a63e71531d"
+    },
+    {
+      "n": 4,
+      "label": "src/dopemux/freeflow.py at the PR head (whole file, new version)",
+      "bytes": 60270,
+      "sha256": "29268cc055d926778cc64f10c332093857f3508fae75cd719eafb968fb8fd8d3"
+    },
+    {
+      "n": 5,
+      "label": "src/dopemux/litellm_trace_logger.py at the PR head (whole file, new version)",
+      "bytes": 23265,
+      "sha256": "19efec1f959726394f514628699c8a6b6036ad9866d6edb3bf5e246dfc0feda6"
+    },
+    {
+      "n": 6,
+      "label": "src/dopemux/routing_config.py at the PR head, lines 1-60",
+      "bytes": 1917,
+      "sha256": "7029239a68f4a82157266852fef6ef1cbe35e9486c605a57937b983a4774e7fa"
+    },
+    {
+      "n": 7,
+      "label": "src/dopemux/routing_config.py at the PR head, lines 360-720",
+      "bytes": 16346,
+      "sha256": "4c225cc48ccd046ffbf9b3055c1832024c6104ac521ac8b81388728a48b41c93"
+    },
+    {
+      "n": 8,
+      "label": "src/dopemux/litellm_manager.py at the PR head, lines 20-45",
+      "bytes": 661,
+      "sha256": "8d2ab053c7395741bfcaa89d5881b9a17394a3716118381136624f8f916dddfe"
+    },
+    {
+      "n": 9,
+      "label": "src/dopemux/litellm_manager.py at the PR head, lines 200-280",
+      "bytes": 3542,
+      "sha256": "d5413d9bad7d4c143080d9216f6b08f144398b4060cf9fe06038d51573047195"
+    },
+    {
+      "n": 10,
+      "label": "src/dopemux/litellm_manager.py at the PR head, lines 390-480",
+      "bytes": 3808,
+      "sha256": "a690772c2eeafb30460600bfaa38fcb65b0daa65a46564eabe4a03ee0ed67fa3"
+    },
+    {
+      "n": 11,
+      "label": "src/dopemux/cli.py at the PR head, lines 415-450",
+      "bytes": 1337,
+      "sha256": "0774861348598be27ba09b098d2d8c785ad61640113b3e073d92f160d228a39f"
+    },
+    {
+      "n": 12,
+      "label": "src/dopemux/cli.py at the PR head, lines 1240-1390",
+      "bytes": 7487,
+      "sha256": "b5712795e101cf38fe780254fb73d8d703918991c19ed86b3096000aded94f7a"
+    },
+    {
+      "n": 13,
+      "label": "src/dopemux/cli.py at the PR head, lines 1500-1565",
+      "bytes": 3319,
+      "sha256": "09a79a0a6ce51a115f307db5b0d9525ac559def30ed7ba441fb7423200da9bca"
+    },
+    {
+      "n": 14,
+      "label": "src/dopemux/cli.py at the PR head, lines 1670-1700",
+      "bytes": 1538,
+      "sha256": "5a9dbd67b7b5d059c069f3b9543beba4b243e8883b0f63c02e301e453f8f1720"
+    },
+    {
+      "n": 15,
+      "label": "src/dopemux/cli.py at the PR head, lines 2270-2345",
+      "bytes": 3531,
+      "sha256": "68f8bf7c3f5170f037a274d1f727c7ad37821da4f7c07d0d974a6149be9478f2"
+    },
+    {
+      "n": 16,
+      "label": "src/dopemux/cli.py at the PR head, lines 3690-3725",
+      "bytes": 1297,
+      "sha256": "dec5ee8a56cfd54d059e21f13b405412c9d48495fd666c38e10aa5efe583e2fb"
+    },
+    {
+      "n": 17,
+      "label": "src/dopemux/tmux/cli.py at the PR head, lines 1955-2105",
+      "bytes": 8095,
+      "sha256": "ae960d16fd3cd61f4c6781d2d24115532672a0afd1635ded6314f302e109f08c"
+    },
+    {
+      "n": 18,
+      "label": "src/dopemux/launchd_services.py at the PR head, lines 262-295",
+      "bytes": 1508,
+      "sha256": "a7241fe983758ee37afc70ee73127bb6c0fcb521a25fef7ce5e708f83597a02a"
+    },
+    {
+      "n": 19,
+      "label": "templates/routing.yaml at the PR head (whole file, new version)",
+      "bytes": 14849,
+      "sha256": "3acc2099ccb9eccf3a86c2ef069f0594f96b6ecae926447071b53af9e8e08c35"
+    },
+    {
+      "n": 20,
+      "label": "tests/test_litellm_proxy.py at the PR head (whole file, new version)",
+      "bytes": 3216,
+      "sha256": "68cbd30eb94c181c547b6778cb47c7fbbfb745a4cbde867650304e253ff2c58a"
+    },
+    {
+      "n": 21,
+      "label": "tests/test_routing_config.py at the PR head, lines 1-260",
+      "bytes": 10260,
+      "sha256": "a8ff6c33960116fb0dc1c0985d83f0451197ff86c995dfb59bafc0731209487e"
+    },
+    {
+      "n": 22,
+      "label": "tests/test_freeflow_router.py at the PR head, lines 1-420",
+      "bytes": 16420,
+      "sha256": "30875bf3014f379c4344086ede676107d1dd0370015926cdbfa8867b62b6e2f7"
+    },
+    {
+      "n": 23,
+      "label": "where the LiteLLM trace callback (pre-call quota and spend enforcement) is referenced under src, scripts, services, config",
+      "bytes": 794,
+      "sha256": "3600887042c59d8f329ce756873b2d5da9654558bf3bac7aeef67fa69fa0a002"
+    },
+    {
+      "n": 24,
+      "label": "consumers of model_list / model_name entries under src",
+      "bytes": 2696,
+      "sha256": "ed75d5c8e3c321b9d3e2c96140611ff13cd460288421b766a243eeb7efed6509"
+    },
+    {
+      "n": 25,
+      "label": "AGENTS.md at the PR head (whole file, new version)",
+      "bytes": 44589,
+      "sha256": "0264311dea0b1c509063709416d1a4943ce9489e60d89999950d10d149b288e2"
+    },
+    {
+      "n": 26,
+      "label": ".claude/context.md at the PR head (whole file, new version)",
+      "bytes": 2002,
+      "sha256": "6f627cadad59be2ea55c7275432a807d607bcbb6e6ba2b51ff13e191deb44fef"
+    },
+    {
+      "n": 27,
+      "label": "docs/03-reference/dx-command-authoring.md at the PR head (whole file, new version)",
+      "bytes": 9102,
+      "sha256": "edafeb379849c7da47462aa0268ec3471daec5c2bab51a2042475642ab2e8516"
+    },
+    {
+      "n": 28,
+      "label": ".claude/commands/tp/validate.md at the PR head (whole file, new version)",
+      "bytes": 8345,
+      "sha256": "f8407e087b996f47d74e59409fc833350ccb469e4dd9b49e8bf582b378bcfc41"
+    },
+    {
+      "n": 29,
+      "label": ".claude/commands/dcp/denylist-check.md at the PR head (whole file, new version)",
+      "bytes": 5093,
+      "sha256": "ce8e56063673a6f7928203715ef28f3d829b5efdf55cb751ca367e430950dc8a"
+    },
+    {
+      "n": 30,
+      "label": "config/ai/model-routing.policy.yaml at the PR head (whole file, new version)",
+      "bytes": 22499,
+      "sha256": "741dd9e670bd97805662ad5db5ee983a1dabcf11bfed74e42a277a8d2ce0c87d"
+    },
+    {
+      "n": 31,
+      "label": "src/dopemux/claude/configurator.py at the PR head, lines 640-720",
+      "bytes": 2895,
+      "sha256": "c7b465d735e3a0bbbc9604e17a50897ef6f2bb427f1ae900f5f659f5517eb3da"
+    },
+    {
+      "n": 32,
+      "label": "model: frontmatter values under .claude/commands at head: git grep -E '^model:'",
+      "bytes": 1709,
+      "sha256": "bce709d00ddf6dfdb38bf92e2bc249f7ae02bea8e89798b48e3f7de322358354"
+    },
+    {
+      "n": 33,
+      "label": "Sonnet/Opus 5.5 naming at head (excluding history and archive docs, proof)",
+      "bytes": 3698,
+      "sha256": "baa28bfa01b903efde08a225251cbafce361b1eecb7e96c249c44b5f2450261b"
+    },
+    {
+      "n": 34,
+      "label": "where the new ids appear at head: claude-sonnet-5-6, claude-opus-5-6, claude-haiku-5-5 (outside .claude/commands and proof)",
+      "bytes": 1758,
+      "sha256": "07428f4bca22f5a8e99b8e9c9967b6a30bd0993c4224448027a75a02fa1422ac"
+    },
+    {
+      "n": 35,
+      "label": "Haiku 4.5 ids at head",
+      "bytes": 1254,
+      "sha256": "6103ede3cfd82109cdfa7cbbc300de6a771923c2f9da8de29c0ea56154429f0b"
+    },
+    {
+      "n": 36,
+      "label": "claude model ids and aliases in src/dopemux/litellm_proxy.py",
+      "bytes": 1453,
+      "sha256": "16a102503704456b841431874e81c99aa6c98cb9f210527032b1043134980f89"
+    },
+    {
+      "n": 37,
+      "label": "model detection in .claude/statusline.sh",
+      "bytes": 599,
+      "sha256": "f4d74be5f15c0647d98e54b1ea0af827dc301d203d137c5c654461ebe07e4170"
+    },
+    {
+      "n": 38,
+      "label": "old long-answer phrases at head (excluding proof, reports, archives and history copies)",
+      "bytes": 2944,
+      "sha256": "52ae75a51804cc6573d4ef5327943f67f2174a6aac187853b72e322efcf885c7"
+    },
+    {
+      "n": 39,
+      "label": "tests that reference the configurator text generators",
+      "bytes": 610,
+      "sha256": "325a4ac5c106228252fe5749fd680ea8b5c7e47482ee079a0e6cc1345f4bd466"
+    },
+    {
+      "n": 40,
+      "label": "Findings F1 and F2 of the earlier PR #1559 audit (proof/TP-DMX-PR1559-L2-AUDIT-001/AUDITOR_REPORT.md)",
+      "bytes": 2287,
+      "sha256": "c3b4319d70d3b19034917d0153b4632ca6702c4d3a797a4514708418178134fb"
+    },
+    {
+      "n": 41,
+      "label": "git log --format='%h %s%n%b' base..head (commit messages, written by the implementers)",
+      "bytes": 488,
+      "sha256": "32c80a453ebafc421c1419f26c88fe15559ec7759ab71a8ff0fbf54393676601"
+    }
+  ]
+}

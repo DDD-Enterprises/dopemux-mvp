@@ -5,7 +5,7 @@ allowed-tools: [
   "Bash", "Read",
   "mcp__task-orchestrator__get_context"
 ]
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 ---
 
 # /dx:reopen — Reopen Is Not Currently Exposed
