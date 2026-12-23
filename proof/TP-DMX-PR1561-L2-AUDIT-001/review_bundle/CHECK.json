@@ -1,0 +1,149 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.357",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.7727989000000001,
+    "duration_ms": 124342,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 148350,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 17933
+    },
+    "thinking_tokens": 13794,
+    "sentinel_first_line": true,
+    "subject_parts_found": "46/46",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 1,
+    "LOW": 3,
+    "INFO": 1
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Saved configs that still name the old logger class are repaired only in LiteLLMManager",
+      "location": "src/dopemux/cli.py:1540 - repair call after loading `<instance_dir>/litellm.config.yaml`; the same gap is at src/dopemux/tmux/cli.py:1986 and src/dopemux/litellm_proxy.py:782",
+      "evidence": [
+        {
+          "quote": "repair_saved_fallbacks(config_data)",
+          "match": "exact"
+        },
+        {
+          "quote": "config_source = instance_dir / \"litellm.config.yaml\"",
+          "match": "exact"
+        },
+        {
+          "quote": "_OLD_TRACE_CALLBACK_PATH = \"dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger\"",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Docs say every generated proxy config has wildcard fallbacks",
+      "location": "docs/03-reference/dx-command-authoring.md:38 - last sentence of the `model:` bullet",
+      "evidence": [
+        {
+          "quote": "Every generated proxy config also has wildcard fallbacks for unlisted names.",
+          "match": "exact"
+        },
+        {
+          "quote": "def test_no_fallback_without_a_usable_claude_route():",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "New pre-call event writes an unbounded client-supplied name and can fail the request",
+      "location": "src/dopemux/litellm_trace_logger.py:339 - `unlisted_model_fallback` event in `async_pre_call_deployment_hook`",
+      "evidence": [
+        {
+          "quote": "requested_model=metadata.get(\"model_group\"),",
+          "match": "exact"
+        },
+        {
+          "quote": "_write_event(",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "INFO",
+      "title": "The event and the logger never coexist on a shipped launch path",
+      "location": "src/dopemux/litellm_fallbacks.py:9 - docstring on where the logger loads",
+      "evidence": [
+        {
+          "quote": "Only proxies started through ``LiteLLMManager`` load that logger. The default,",
+          "match": "exact"
+        },
+        {
+          "quote": "\"model_name\": \"default-model\",",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Weak or missing coverage for two claims",
+      "location": "tests/unit/test_litellm_unlisted_model_fallbacks.py:182 - strict-free case of the LiteLLM acceptance test",
+      "evidence": [
+        {
+          "quote": "assert fallbacks or source == \"strict-free\"",
+          "match": "exact"
+        },
+        {
+          "quote": "assert (router.fallbacks or []) == fallbacks",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 5,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}
