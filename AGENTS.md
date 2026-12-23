@@ -38,6 +38,11 @@ Supervised work is L2/L3 work (including a single-owner change), work explicitly
 
 The team lead coordinates legal children and preserves one mutating implementer per workstream. Parallel writers require proven disjoint physical and semantic writes, custody, rollback, and workflow legality. Do not widen scope, borrow another child's authority, waive proof or audit, override Task Orchestrator, or self-certify. Return one aggregate for supervised work, and stop only the affected slice for a real contradiction unless a global stop applies. A packet or binding does not grant merge or activation authority.
 
+### Repository checks
+
+- `tests/arch` runs in CI (unit test job); run `pytest tests/arch` before pushing changes to the registry, compose, the MCP catalog, personas or ports. Reference: `docs/03-reference/ci-contract-gates.md`.
+- Read ADHD engine state with `dopemux adhd status` (`--json` for scripts); exit 3 means the engine runs on its fallback class (only with `ADHD_ENGINE_ALLOW_DEGRADED_STARTUP`; a failed start without it is exit 1, unreachable). Reference: `docs/03-reference/adhd-status-cli.md`.
+
 ## 4. Codex End-to-End Default
 
 Within the Supervisor MacroPacket, ChatGPT/Codex must execute this lifecycle for authorized children:
