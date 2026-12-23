@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 from zoneinfo import ZoneInfo
 
+from .litellm_fallbacks import fallbacks_as_list
+
 STRICT_FREE_MODE = "strict_free"
 FREEFLOW_LEDGER_ENV = "DOPEMUX_FREEFLOW_LEDGER"
 LOCAL_PROVIDERS = {"ollama", "lmstudio"}
@@ -1315,7 +1317,7 @@ def generate_freeflow_litellm_config(
             "max_retries": int(policy.get("max_retries") or 1),
             "drop_params": True,
             "model_alias_map": model_alias_map,
-            "fallbacks": fallback_dict,
+            "fallbacks": fallbacks_as_list(fallback_dict),
             "default_fallbacks": default_fallbacks,
         },
         "router_settings": {

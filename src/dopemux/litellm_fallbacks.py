@@ -5,7 +5,7 @@ wildcard entry, LiteLLM rejects an unlisted name with "no healthy deployments".
 """
 
 from copy import deepcopy
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 CATCH_ALL = "*"
 
@@ -15,6 +15,7 @@ _FALLBACK_ALIASES = (
     (CATCH_ALL, "claude-sonnet"),
     ("*claude*opus*", "claude-opus"),
     ("*claude*haiku*", "claude-haiku"),
+    ("*claude*fable*", "claude-opus"),
 )
 
 
@@ -45,3 +46,14 @@ def add_unlisted_model_fallbacks(config: Dict[str, Any]) -> Dict[str, Any]:
         entry["model_name"] = pattern
         model_list.append(entry)
     return config
+
+
+def fallbacks_as_list(fallbacks: Any) -> List[Dict[str, List[str]]]:
+    """Return LiteLLM's ``fallbacks`` setting in the only shape it accepts.
+
+    LiteLLM wants one single-key mapping per model, in a list. Given one mapping
+    for all models, its proxy exits at startup.
+    """
+    if isinstance(fallbacks, dict):
+        return [{name: targets} for name, targets in fallbacks.items()]
+    return list(fallbacks or [])

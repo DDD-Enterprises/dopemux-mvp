@@ -130,16 +130,16 @@ litellm_settings:
     openrouter-gpt-5: gpt-5.4
     openrouter-gpt-5-codex: gpt-5.3-codex
   fallbacks:
-    grok-4-fast:
-      - xai-grok-code-fast
-    xai-grok-code-fast:
-      - grok-4-fast
-    gpt-5.4:
-      - grok-4-fast
-      - gpt-5.3-codex
-    gpt-5.3-codex:
-      - gpt-5.4
-      - grok-4-fast
+    - grok-4-fast:
+        - xai-grok-code-fast
+    - xai-grok-code-fast:
+        - grok-4-fast
+    - gpt-5.4:
+        - grok-4-fast
+        - gpt-5.3-codex
+    - gpt-5.3-codex:
+        - gpt-5.4
+        - grok-4-fast
   default_fallbacks:
     - xai-grok-code-fast
     - grok-4-fast

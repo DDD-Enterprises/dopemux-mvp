@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from dopemux import litellm_proxy
-from dopemux.litellm_fallbacks import add_unlisted_model_fallbacks
+from dopemux.litellm_fallbacks import add_unlisted_model_fallbacks, fallbacks_as_list
 from dopemux.routing_config import RoutingConfig
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,7 +96,8 @@ def test_single_target_routes_unlisted_models(name):
         ("claude-9-opus", "altp-opus"),
         (UNLISTED_HAIKU, "altp-haiku"),
         (UNLISTED_SONNET, "altp-sonnet"),
-        ("claude-fable-9", "altp-sonnet"),
+        ("claude-fable-9", "altp-opus"),
+        ("anthropic/claude-fable-9", "altp-opus"),
         ("other", "altp-sonnet"),
     ],
 )
@@ -134,11 +135,39 @@ def test_api_mode_fallbacks_only_copy_existing_routes(tmp_path, strict_free):
         ]
     for name, alias in (
         (UNLISTED_OPUS, "claude-opus"),
+        ("claude-fable-9", "claude-opus"),
         (UNLISTED_HAIKU, "claude-haiku"),
         (UNLISTED_SONNET, "claude-sonnet"),
     ):
         expected = _entry(config, aliases[alias])["litellm_params"]["model"]
         assert _resolve(config, name)["litellm_params"]["model"] == expected
+
+
+@pytest.mark.parametrize("source", ["default", "strict-free", "api"])
+def test_generated_fallbacks_are_accepted_by_litellm(tmp_path, source):
+    """LiteLLM exits at startup when ``fallbacks`` is a mapping instead of a list."""
+    if source == "default":
+        config = _default()
+    else:
+        config = _api_mode(tmp_path, strict_free=source == "strict-free")
+    fallbacks = config["litellm_settings"]["fallbacks"]
+    assert isinstance(fallbacks, list)
+    # Free-only mode drops every fallback whose route it does not allow.
+    assert fallbacks or source == "strict-free"
+    models = copy.deepcopy(config["model_list"])
+    for entry in models:
+        entry["litellm_params"]["api_key"] = "test"
+    router = pytest.importorskip("litellm").Router(
+        model_list=models, fallbacks=fallbacks, num_retries=0
+    )
+    assert (router.fallbacks or []) == fallbacks
+
+
+def test_fallback_order_is_kept():
+    mapping = {"a": ["b", "c"], "d": ["a"]}
+    assert fallbacks_as_list(mapping) == [{"a": ["b", "c"]}, {"d": ["a"]}]
+    assert fallbacks_as_list([{"a": ["b"]}]) == [{"a": ["b"]}]
+    assert fallbacks_as_list(None) == []
 
 
 def test_no_fallback_without_a_usable_claude_route():
