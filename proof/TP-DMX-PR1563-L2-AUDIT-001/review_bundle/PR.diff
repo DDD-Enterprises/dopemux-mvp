@@ -1,0 +1,249 @@
+diff --git a/compose.yml b/compose.yml
+index 1f11a31d6..edd1383ff 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -380,7 +380,7 @@ services:
+       - DATABASE_URL=${LITELLM_DATABASE_URL:-postgresql://dopemux_age:${AGE_PASSWORD:-dopemux_age_dev_password}@dopemux-postgres-age:5432/litellm}
+       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+     ports:
+-      - "${LITELLM_PORT:-4000}:4000"
++      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+     depends_on:
+       postgres:
+         condition: service_healthy
+diff --git a/docs/03-reference/dx-command-authoring.md b/docs/03-reference/dx-command-authoring.md
+index fdf49a907..9e29b9930 100644
+--- a/docs/03-reference/dx-command-authoring.md
++++ b/docs/03-reference/dx-command-authoring.md
+@@ -35,7 +35,7 @@ model: "claude-sonnet-5-6"
+ ```
+ 
+ - `allowed-tools` is a **least-privilege allowlist** — list only the MCP tools the command invokes. Read commands never list write tools.
+-- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Generated proxy configs also add wildcard fallbacks for unlisted names when they have a `claude-sonnet` route.
++- `model: claude-sonnet-5-6` is the established default for `/dx:` commands. The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` §5. Add each new pin to the alias lists in `src/dopemux/litellm_proxy.py`; a test enforces this. Generated proxy configs also add wildcard fallbacks for unlisted names. When a config has a `claude-sonnet` route, a catch-all copies it. Opus and Fable names copy the `claude-opus` route and Haiku names copy the `claude-haiku` route, when those exist and differ from the Sonnet one.
+ 
+ ## Required body structure
+ 
+diff --git a/src/dopemux/launchd_services.py b/src/dopemux/launchd_services.py
+index 5d9e892a7..c9efca1bf 100644
+--- a/src/dopemux/launchd_services.py
++++ b/src/dopemux/launchd_services.py
+@@ -790,7 +790,7 @@ exec "{ccr_bin}" start >> "$LOG_FILE" 2>&1
+   dopemux-litellm:
+     image: dopemux-litellm
+     ports:
+-      - "{ports['litellm']}:4000"
++      - "127.0.0.1:{ports['litellm']}:4000"
+     environment:
+       - LITELLM_MASTER_KEY=${{DOPEMUX_LITELLM_MASTER_KEY}}
+       - XAI_API_KEY=${{XAI_API_KEY}}
+@@ -804,7 +804,7 @@ exec "{ccr_bin}" start >> "$LOG_FILE" 2>&1
+   dopemux-ccr:
+     image: dopemux-ccr
+     ports:
+-      - "{ports['ccr']}:4010"
++      - "127.0.0.1:{ports['ccr']}:4010"
+     environment:
+       - DOPEMUX_LITELLM_URL=http://dopemux-litellm:4000
+       - DOPEMUX_LITELLM_MASTER_KEY=${{DOPEMUX_LITELLM_MASTER_KEY}}
+diff --git a/src/dopemux/litellm_fallbacks.py b/src/dopemux/litellm_fallbacks.py
+index f4e7648e0..6cbede76f 100644
+--- a/src/dopemux/litellm_fallbacks.py
++++ b/src/dopemux/litellm_fallbacks.py
+@@ -6,8 +6,9 @@ wildcard entry, LiteLLM rejects an unlisted name with "no healthy deployments".
+ The trade-off is that a mistyped name is answered by the Sonnet route instead of
+ failing. Fallback routes carry ``model_info.unlisted_fallback``, and the trace
+ logger writes an ``unlisted_model_fallback`` event for each request that uses one.
+-Only proxies started through ``LiteLLMManager`` load that logger. The default,
+-launchd API-mode, ``--grok``, ``--codex`` and ``--altp`` proxies do not.
++A proxy loads that logger only if its config names it. ``LiteLLMManager`` always
++adds it. The configs generated for the other launch paths do not name it, but a
++saved or hand-written config that does will load it on any path.
+ """
+ 
+ from copy import deepcopy
+diff --git a/src/dopemux/litellm_trace_logger.py b/src/dopemux/litellm_trace_logger.py
+index 85624f61b..5e1c91a46 100644
+--- a/src/dopemux/litellm_trace_logger.py
++++ b/src/dopemux/litellm_trace_logger.py
+@@ -336,15 +336,16 @@ class DopemuxLiteLLMTraceLogger(CustomLogger):
+         metadata["trace_id"] = trace_id
+         model_info = _get_model_info(kwargs)
+         if model_info.get("unlisted_fallback"):
++            requested = metadata.get("model_group")
+             # This hook runs before the call, so an error here would fail the request.
+             try:
+                 _write_event(
+                     _base_event(
+                         "unlisted_model_fallback",
+                         trace_id=trace_id,
+-                        requested_model=str(metadata.get("model_group") or "")[
+-                            :MAX_LOGGED_MODEL_NAME
+-                        ],
++                        requested_model=(
++                            str(requested)[:MAX_LOGGED_MODEL_NAME] if requested else None
++                        ),
+                         model=kwargs.get("model"),
+                     )
+                 )
+diff --git a/src/dopemux/mcp/instance_overlay.py b/src/dopemux/mcp/instance_overlay.py
+index 92198b2c8..6dcce32c6 100644
+--- a/src/dopemux/mcp/instance_overlay.py
++++ b/src/dopemux/mcp/instance_overlay.py
+@@ -204,6 +204,8 @@ class InstanceOverlayManager:
+     def write_compose_override(self) -> Path:
+         compose_path = self.instance_dir / "mcp.compose.override.yml"
+ 
++        # Match compose.yml's host IP exactly: Compose merges ports by adding them, so a
++        # port without 127.0.0.1 here would publish the service on every interface.
+         services = []
+         if "ConPort" in self.port_map or "CONPORT_HTTP_PORT" in self.env_ports:
+             http = self.env_ports.get("CONPORT_HTTP_PORT", self.port_map.get("ConPort", 0))
+@@ -213,28 +215,28 @@ class InstanceOverlayManager:
+                 "  conport:\n"
+                 f"    container_name: {'mcp-conport' if not self.instance_id or self.instance_id == 'A' else f'mcp-conport_{self.instance_id}'}\n"
+                 "    ports:\n"
+-                f'      - "{http}:3004"\n'
+-                f'      - "{mcp}:3005"\n'
+-                f'      - "{info}:4004"'
++                f'      - "127.0.0.1:{http}:3004"\n'
++                f'      - "127.0.0.1:{mcp}:3005"\n'
++                f'      - "127.0.0.1:{info}:4004"'
+             )
+         if "Serena" in self.port_map:
+             services.append(
+                 "  serena:\n"
+                 f"    container_name: {'dopemux-mcp-serena' if not self.instance_id or self.instance_id == 'A' else f'dopemux-mcp-serena_{self.instance_id}'}\n"
+                 "    ports:\n"
+-                f'      - "{self.port_map["Serena"]}:3006"\n'
+-                f'      - "{self.port_map["Serena"] + 1000}:4006"'
++                f'      - "127.0.0.1:{self.port_map["Serena"]}:3006"\n'
++                f'      - "127.0.0.1:{self.port_map["Serena"] + 1000}:4006"'
+             )
+         if "Dope-Context" in self.port_map:
+             services.append(
+-                f"  dope-context:\n    ports:\n      - \"{self.port_map['Dope-Context']}:3010\""
++                f"  dope-context:\n    ports:\n      - \"127.0.0.1:{self.port_map['Dope-Context']}:3010\""
+             )
+         mem = self.env_ports.get("DOPE_MEMORY_PORT", self.port_map.get("Dope-Memory"))
+         if mem:
+-            services.append(f'  dope-memory:\n    ports:\n      - "{mem}:3020"')
++            services.append(f'  dope-memory:\n    ports:\n      - "127.0.0.1:{mem}:3020"')
+         if "LiteLLM" in self.port_map:
+             services.append(
+-                f"  litellm:\n    ports:\n      - \"{self.port_map['LiteLLM']}:4000\""
++                f"  litellm:\n    ports:\n      - \"127.0.0.1:{self.port_map['LiteLLM']}:4000\""
+             )
+ 
+         content = "services:\n" + "\n".join(services)
+diff --git a/tests/mcp/test_provision.py b/tests/mcp/test_provision.py
+index d9e8f84b2..53178e5e0 100644
+--- a/tests/mcp/test_provision.py
++++ b/tests/mcp/test_provision.py
+@@ -1,6 +1,7 @@
+ import os
+ import shutil
+ import pytest
++import yaml
+ from pathlib import Path
+ from unittest.mock import MagicMock, patch
+ from dopemux.mcp.provision import MCPProvisioner, PINNED_VERSION
+@@ -65,6 +66,26 @@ def test_instance_overlay_uniqueness(temp_project):
+     assert overlay_a["compose_project_name"] != overlay_b["compose_project_name"]
+     assert overlay_a["instance_dir"] != overlay_b["instance_dir"]
+ 
++def test_instance_overlay_publishes_on_this_machine_only(temp_project):
++    """Compose keeps an overlay port that differs from compose.yml only by host IP,
++    so an overlay port without 127.0.0.1 would expose the service again."""
++    empty_catalog = {"defaults": {"per_worktree": []}, "servers": {}}
++    overlay = InstanceOverlayManager(
++        temp_project, "A", catalog=empty_catalog
++    ).materialize()
++    services = yaml.safe_load(Path(overlay["compose_path"]).read_text())["services"]
++    assert set(services) == {
++        "conport",
++        "serena",
++        "dope-context",
++        "dope-memory",
++        "litellm",
++    }
++    for name, service in services.items():
++        for port in service["ports"]:
++            assert port.startswith("127.0.0.1:"), (name, port)
++
++
+ def test_provision_vendor_fallback(temp_project):
+     # Setup vendor path
+     vendor_mcp = temp_project / ".dopemux" / "vendor" / "mcp-servers" / PINNED_VERSION
+diff --git a/tests/test_freeflow_trace_logger.py b/tests/test_freeflow_trace_logger.py
+index 9655484f0..54199c421 100644
+--- a/tests/test_freeflow_trace_logger.py
++++ b/tests/test_freeflow_trace_logger.py
+@@ -323,3 +323,15 @@ def test_fallback_event_shortens_the_requested_name(
+         DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook(kwargs, None)
+     )
+     assert json.loads(log_path.read_text())["requested_model"] == "x" * 200
++
++
++def test_fallback_event_omits_a_missing_requested_name(
++    tmp_path: Path, monkeypatch
++) -> None:
++    log_path = tmp_path / "events.jsonl"
++    monkeypatch.setenv(LOG_PATH_ENV, str(log_path))
++    kwargs = {"model": "m", "metadata": {}, "model_info": {"unlisted_fallback": True}}
++    asyncio.run(
++        DopemuxLiteLLMTraceLogger().async_pre_call_deployment_hook(kwargs, None)
++    )
++    assert "requested_model" not in json.loads(log_path.read_text())
+diff --git a/tests/unit/test_tmux_alt_routing_launch.py b/tests/unit/test_tmux_alt_routing_launch.py
+index 5652f23f8..1757cb092 100644
+--- a/tests/unit/test_tmux_alt_routing_launch.py
++++ b/tests/unit/test_tmux_alt_routing_launch.py
+@@ -1,5 +1,7 @@
+ """``dopemux tmux start --alt-routing`` with every process and network call faked."""
+ 
++import os
++from pathlib import Path
+ from unittest.mock import MagicMock, patch
+ 
+ import httpx
+@@ -7,6 +9,7 @@ import pytest
+ import yaml
+ from click.testing import CliRunner
+ 
++from dopemux.launchd_services import LaunchdServiceManager
+ from dopemux.tmux import cli as tmux_cli
+ 
+ 
+@@ -34,6 +37,7 @@ def launch(tmp_path, monkeypatch):
+     monkeypatch.chdir(tmp_path)
+     monkeypatch.setenv("DOPEMUX_LITELLM_DB_URL", "postgresql://localhost/test")
+     with (
++        patch.dict(os.environ),
+         patch.object(tmux_cli, "sync_litellm_database", return_value=("ok", True)),
+         patch.object(tmux_cli.subprocess, "run", return_value=MagicMock(returncode=0)),
+         patch.object(tmux_cli.subprocess, "Popen", side_effect=_Launched) as popen,
+@@ -57,3 +61,23 @@ def test_saved_config_is_repaired_before_launch(launch):
+ def test_proxy_listens_on_this_machine_only(launch):
+     command = launch[1]
+     assert command[command.index("--host") + 1] == "127.0.0.1"
++
++
++def test_launch_does_not_leak_a_master_key(monkeypatch, request):
++    monkeypatch.setenv("LITELLM_MASTER_KEY", "before")
++    request.getfixturevalue("launch")
++    assert os.environ["LITELLM_MASTER_KEY"] == "before"
++
++
++def test_compose_publishes_litellm_on_this_machine_only():
++    root = Path(__file__).resolve().parents[2]
++    services = yaml.safe_load((root / "compose.yml").read_text())["services"]
++    assert services["litellm"]["ports"] == ["127.0.0.1:${LITELLM_PORT:-4000}:4000"]
++
++
++def test_printed_compose_snippets_publish_on_this_machine_only():
++    manager = MagicMock()
++    manager.routing_config.load.return_value = {"ports": {"litellm": 4000, "ccr": 4010}}
++    snippets = LaunchdServiceManager.generate_docker_compose_snippets(manager)
++    assert '- "127.0.0.1:4000:4000"' in snippets["litellm"]
++    assert '- "127.0.0.1:4010:4010"' in snippets["ccr"]

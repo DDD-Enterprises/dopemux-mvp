@@ -1,0 +1,44 @@
+PR.diff (git diff base..head)	sha256 6e0ddce97dfbd905a35ce38d3dcbfc8439d5cff065218797bcc6e545148b54f5	12317 bytes
+compose.yml at the PR head, lines 233-303	sha256 0c694051be53a70998d0ee450680cf44e236cb62d5712cb696b96139ce1a296c	3948 bytes
+compose.yml at the PR head, lines 365-395	sha256 0af8bbb8011b8d755ff48ec2d2062dfaeccd4ce587403282a9a4a2e7cf8b9077	1277 bytes
+compose.yml at the PR head, lines 397-441	sha256 c31672c24f97056917bc1c54734fafad48e1f130d43b8c8c4c207236fffd2d80	2166 bytes
+compose.yml at the PR head, lines 594-634	sha256 5d6663e301fadc5daa533c62920c240449bd3c351cff29b69114180c007be484	1729 bytes
+compose.yml at the PR head, lines 636-661	sha256 c0c13670942372f13d0e1a6c56b2cd0dd9d5d7a19c2a9965b171b4ad54b4a82a	961 bytes
+every published port entry in compose.yml (line: service: entry), extracted by script	sha256 89ecb05e3cc6704aace2b92b849f45f7915c748e17317e1b5d0d98718da47192	1460 bytes
+compose.yml lines mentioning network_mode, extra_hosts, host.docker.internal, external or top-level networks	sha256 ef2e9ec94f099b7b0b7e6d5abd6c7fcfb0a6316cc545109ee844f5759ce32c79	69 bytes
+git ls-files '*compose*.yml' '*compose*.yaml' (every tracked compose file)	sha256 d38183c7ed2e2db9b82f907e3f33b02374ca5a3ef472541fb5edc3387a5e829b	160 bytes
+files that define a compose service named after one of the five services (all tracked yml/yaml outside proof and reports)	sha256 7406fc3bce64ccd9a78abb54a8e2f635597a557f3641b4545b4a35121a96c7e5	1194 bytes
+lines in compose, code, scripts and installer where a quoted string ends in one of the container ports 3004/3005/4004/3006/4006/3010/3020/4000 (ports mappings and URLs)	sha256 a571c010df9e94340583ecab05533cb9b9afb666dbb8161615a547a9ca9562b9	4806 bytes
+direct docker run / publish arguments under src, scripts, install.sh	sha256 47f08e5c93dcdab4129972c67d48b217015c25aa08ab560374f8222f33a13159	316 bytes
+src/dopemux/mcp/instance_overlay.py at the PR head (whole file, new version)	sha256 112c174dcdb12ff184646aab49d5538214589d3dbd68eccb660d9fe0bb588ea8	11199 bytes
+src/dopemux/cli.py at the PR head, lines 3740-3920	sha256 2520a794b5da69b23ccd332024c75c1051df28ddbd9914c2d48f773ff79c6aac	8663 bytes
+every user of the overlay manager, of its compose_path, and callers of the function that runs compose with it	sha256 0cae48e08ae45c5613e6ad84cb4f09827355a5be8ac40dc05e5df2e7aa21f601	613 bytes
+src/dopemux/mcp/provision.py at the PR head, lines 1-134	sha256 d2abdda927c7e8ec51ca007878e5b887162ba105c162265e5ec4449f258e9b83	6129 bytes
+src/dopemux/mcp/docker_runtime.py at the PR head, lines 373-483	sha256 b78877478e4e97476ff7f999b9e5d19de090d1ec0aa582b869d85f0715f24e41	5486 bytes
+docker compose invocations in the dopemux mcp commands, and users of docker_runtime's override	sha256 7faeedaa9e5b8a6d97c023f089a05dfd81439cd46b414867868665426fa076a1	4001 bytes
+src/dopemux/launchd_services.py at the PR head, lines 780-829	sha256 941acec40291352f718924c24d91d453b532f428648f5008532ea4610657688a	1756 bytes
+callers of generate_docker_compose_snippets	sha256 c362a497f768f3ac745bc3a10eb12275e43831ce5e9b2866535c783412af66ea	335 bytes
+consumers: host-gateway addresses and service-name:port URLs for the five services, in compose.yml, code, scripts, tests, QA, config and installer (third-party pal server excluded)	sha256 5a01ca543d3cec797b5c73f63e07a8884845865c498e14dd7ffb22e647047105	1263 bytes
+consumers: localhost or variable-host URLs for the ConPort, Serena, dope-context and dope-memory ports in src, scripts, config and installer	sha256 37b63971f886eafbc0ca5fbf3c01b6ce1dfbb78e51f224018342ba7e10d91c00	5622 bytes
+consumers of the LiteLLM port and proxy URLs in code, scripts, config and installer	sha256 4276e32348ee6f10059bae9839b1eebd9e8cfe06fbfbac0e7b9e761120e11b5e	4251 bytes
+lines in current documentation about reaching these services from another machine or host	sha256 357e18af6d194625d6a6540905ca74ae06ad54fd585eb503bea64d86175347bd	13 bytes
+tests/mcp/test_provision.py at the PR head (whole file, new version)	sha256 d7952e8fe25014ccbea40f18c564ea5ae8b13da194fe958309fd31c49a79a6ac	9979 bytes
+tests/unit/test_tmux_alt_routing_launch.py at the PR head (whole file, new version)	sha256 7c1295b2449fbb43f818c4f3c45a089caf6b69350c5c8ce66156bfbf2ee4c813	3330 bytes
+tests/test_freeflow_trace_logger.py at the PR head (whole file, new version)	sha256 574164b3eee3e034b5a218a02bf9d631d75ce762066636c9eaec96e5dc8dbea8	13628 bytes
+tests/arch/test_compose_guard.py at the PR head (whole file, new version)	sha256 b55d850e5dd612ba0898a6985e327462cd0e46fb05cd4d880ef64ff96ca8aa95	1488 bytes
+tests/arch/test_compose_required_vars.py at the PR head (whole file, new version)	sha256 2a4eaa0dbd33ce91506c456b072675e8f09759068dda0ea1d4624f5420ed7706	1690 bytes
+tests/arch/test_registry_compose_alignment.py at the PR head, lines 20-226	sha256 f33b6694c0f9ec2574f8290621a01338b9696012f27ac053bdc2785e5d72574e	8693 bytes
+port / litellm lines in the other two compose contract tests	sha256 6e71eee4f9ac98e7b52f4412d53376ec1e322371226b39b081755cf58cf751b6	959 bytes
+src/dopemux/litellm_fallbacks.py at the PR head (whole file, new version)	sha256 d7152ebdf53d012a196d5a96ad778fc83dbaec70d193c0564def75989ab766d7	4696 bytes
+how configs come to name the trace logger	sha256 dd6496c237d2fed6eb2c3c43711120cbf07b0f5f7f6e197667cb1749b1f7aa68	402 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 1-122	sha256 99b7a89208b82feffb656b7462f241b77bb0175c13a602ea55f3b55dac8f8c50	3856 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 148-160	sha256 7541b42644aca6f449b446c2f1d4e2691b9a5c9f165bd86f85f10dc8413b751c	517 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 319-370	sha256 00232641117393089d5a0e721ebcc7e05b7f790151b283c12b7c81b096d54e71	2649 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 477-497	sha256 83e7f367ce6eb8394830f449ed7811af5ce4f033e2df564b250bca54778885f9	905 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 499-542	sha256 3fe607f25133df96748996c7a63436bfc1f9caf01522c354dd4b8962890c7786	1965 bytes
+src/dopemux/litellm_trace_logger.py at the PR head, lines 544-579	sha256 2167435d3876af4a38e04dfe0720650d4ae7bc692bdc7b14781a51568dc70fcf	1621 bytes
+every mention of the unlisted_model_fallback event or of the event log path variable (a reader of the event log would need one), under src, scripts, services, tests and current docs	sha256 d67bbc6f6436b9e35906f3c79c0d439f030d05d6bf7e28f0750452dc7d4c4736	2969 bytes
+docs/03-reference/dx-command-authoring.md at the PR head, lines 20-55	sha256 2f8df828e9bb42b78b942806e26506a84af67d7f4923d9139d877cfcc76b3cfc	2506 bytes
+PR body as published (written by the implementer)	sha256 16eb91b111e2ec3abba9f6217e0a9255e41fda1faa33bb45b2c2a4f5e5559476	1793 bytes
+git log --format='%h %s%n%b' base..head (commit messages, written by the implementers)	sha256 cf31b9ec21fbbc73992fc47fb4e278544501ede0c9150ab53503949bb17b39da	816 bytes
+supervisor's `docker compose config` runs at the head: published ports of the five services (script output; see the header for how it was produced)	sha256 e72a3aaae3b620d934993384de2284061595426cfb581401b10ca190eb59b03a	1919 bytes
