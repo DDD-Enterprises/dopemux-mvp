@@ -107,6 +107,24 @@ def test_multi_target_keeps_unlisted_models_in_their_tier(name, target):
     assert _resolve(config, name)["litellm_params"]["model"] == expected
 
 
+def test_every_generated_config_marks_its_wildcards():
+    """Needs no LiteLLM, so it still runs where the routing tests skip."""
+    for config in (_single(), _multi(), _default()):
+        wildcards = [e for e in config["model_list"] if "*" in e["model_name"]]
+        assert "*" in {e["model_name"] for e in wildcards}
+        assert all(e["model_info"]["unlisted_fallback"] is True for e in wildcards)
+
+
+def test_name_matching_two_tiers_uses_one_of_them():
+    config = _multi()
+    tiers = {
+        _entry(config, name)["litellm_params"]["model"]
+        for name in ("altp-opus", "altp-haiku")
+    }
+    resolved = _resolve(config, "claude-opus-haiku-9")
+    assert resolved["litellm_params"]["model"] in tiers
+
+
 def test_listed_models_keep_their_direct_route():
     config = _multi()
     assert _resolve(config, "claude-opus-5-6")["model_name"] == "altp-opus"
@@ -130,9 +148,12 @@ def test_api_mode_fallbacks_only_copy_existing_routes(tmp_path, strict_free):
     routes = [e for e in config["model_list"] if "*" not in e["model_name"]]
     for entry in wildcards:
         # Limits and spend caps live in model_info, so they must come along.
-        assert {k: v for k, v in entry.items() if k != "model_name"} in [
-            {k: v for k, v in route.items() if k != "model_name"} for route in routes
+        info = dict(entry["model_info"])
+        assert info.pop("unlisted_fallback") is True
+        assert (entry["litellm_params"], info) in [
+            (route["litellm_params"], route.get("model_info", {})) for route in routes
         ]
+    assert not any("unlisted_fallback" in r.get("model_info", {}) for r in routes)
     for name, alias in (
         (UNLISTED_OPUS, "claude-opus"),
         ("claude-fable-9", "claude-opus"),

@@ -100,6 +100,8 @@ DEFAULT_LITELLM_CONFIG = """model_list:
       model: xai/grok-code-fast
       api_key: os.environ/XAI_API_KEY
       max_tokens: 131072
+    model_info:
+      unlisted_fallback: true
 
 litellm_settings:
   timeout: 90
