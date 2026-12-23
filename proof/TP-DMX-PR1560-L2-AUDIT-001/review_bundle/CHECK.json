@@ -1,0 +1,196 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.356",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.9238128999999999,
+    "duration_ms": 173061,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 169016,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 24768
+    },
+    "thinking_tokens": 19457,
+    "sentinel_first_line": true,
+    "subject_parts_found": "41/41",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 2,
+    "LOW": 3,
+    "INFO": 3
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Catch-all silently routes any unknown name to the Sonnet-tier route",
+      "location": "src/dopemux/litellm_fallbacks.py:15 - `_FALLBACK_ALIASES` first entry (the catch-all)",
+      "evidence": [
+        {
+          "quote": "(CATCH_ALL, \"claude-sonnet\"),",
+          "match": "exact"
+        },
+        {
+          "quote": "# Catch-all for model names the alias map below does not list.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "Default and API-mode wildcard routes are unproven end to end; tier tests skip without litellm",
+      "location": "src/dopemux/routing_config.py:686 - API-mode return path",
+      "evidence": [
+        {
+          "quote": "...return add_unlisted_model_fallbacks(config)",
+          "match": "exact"
+        },
+        {
+          "quote": "...\"fallbacks\": fallback_dict,",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Pins moved to 5.6 / Haiku 5.5 while governance documents still name 5.5 / Haiku 4.5; authority claim unverified",
+      "location": "docs/03-reference/dx-command-authoring.md:38 - new sentence about command pins",
+      "evidence": [
+        {
+          "quote": "...The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` \u00a75.",
+          "match": "exact"
+        },
+        {
+          "quote": "Claude Sonnet 5.5 (`claude-sonnet-5-5`) is a candidate for adequate coding/audit work; Claude Opus 5.5 (`claude-opus-5-5`) is escalation only.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "\"List each pin in the alias lists\" covers only the --grok/--codex/--altp path",
+      "location": "docs/03-reference/dx-command-authoring.md:38 - last sentence of the pin bullet",
+      "evidence": [
+        {
+          "quote": "List each pin in the alias lists in `src/dopemux/litellm_proxy.py`.",
+          "match": "exact"
+        },
+        {
+          "quote": "claude-opus-4-6: opus",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Tier patterns need \"claude\" in the name; precedence depends on the installed LiteLLM",
+      "location": "src/dopemux/litellm_fallbacks.py:16 - opus/haiku wildcard patterns",
+      "evidence": [
+        {
+          "quote": "(\"*claude*opus*\", \"claude-opus\"),",
+          "match": "exact"
+        },
+        {
+          "quote": "# most specific match, so the catch-all only sees names no other pattern takes.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F6",
+      "severity": "INFO",
+      "title": "statusline.sh has no branch for the 5.x IDs",
+      "location": ".claude/commands/tp/validate.md:5 - one of the new 5.x pins (the statusline is unchanged)",
+      "evidence": [
+        {
+          "quote": "...*\"sonnet-4-5\"*|*\"sonnet-4.5\"*)",
+          "match": "exact"
+        },
+        {
+          "quote": "...*\"sonnet\"*|*\"haiku\"*)",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F7",
+      "severity": "INFO",
+      "title": "Remaining long-answer phrases elsewhere are mild tension, not a defect",
+      "location": ".claude/context.md:31 - rewritten focused-state bullet",
+      "evidence": [
+        {
+          "quote": "- Lead with the answer; add detail on request",
+          "match": "exact"
+        },
+        {
+          "quote": "...- Provide multiple implementation approaches (max 3)",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F8",
+      "severity": "INFO",
+      "title": "Wildcard copies do not bypass quota accounting today; the guarantee is ledger-based only",
+      "location": "src/dopemux/litellm_fallbacks.py:29 - docstring claim about quota and spend limits",
+      "evidence": [
+        {
+          "quote": "Each entry is a full copy of a route already in ``model_list``, including its",
+          "match": "exact"
+        },
+        {
+          "quote": "...litellm_settings[\"callbacks\"] = [TRACE_CALLBACK_PATH]",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 8,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

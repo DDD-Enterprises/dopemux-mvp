@@ -1,0 +1,233 @@
+{
+  "packet_id": "TP-DMX-PR1560-L2-AUDIT-001",
+  "tp_id": "TP-DMX-PR1560-L2-AUDIT-001",
+  "kind": "governance",
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1560,
+  "risk_lane": "L2",
+  "branch": "chore/claude-5-6",
+  "base": "main",
+  "base_sha": "265084319b384a8faf9acedec754cbf38998e39d",
+  "head_sha": "c43a8024db01395ddb11795beb7f0498b92c9dec",
+  "audited_head_sha": "c43a8024db01395ddb11795beb7f0498b92c9dec",
+  "audited_files": [
+    ".claude/commands/ctx/index-search.md",
+    ".claude/commands/ctx/search-here.md",
+    ".claude/commands/dcp/denylist-check.md",
+    ".claude/commands/dcp/doctor.md",
+    ".claude/commands/dx/backlinks.md",
+    ".claude/commands/dx/block.md",
+    ".claude/commands/dx/blocked.md",
+    ".claude/commands/dx/cancel.md",
+    ".claude/commands/dx/complete-tree.md",
+    ".claude/commands/dx/complete.md",
+    ".claude/commands/dx/context.md",
+    ".claude/commands/dx/depends.md",
+    ".claude/commands/dx/implement.md",
+    ".claude/commands/dx/next.md",
+    ".claude/commands/dx/note.md",
+    ".claude/commands/dx/notes.md",
+    ".claude/commands/dx/preview.md",
+    ".claude/commands/dx/reopen.md",
+    ".claude/commands/dx/resume.md",
+    ".claude/commands/dx/search.md",
+    ".claude/commands/dx/start.md",
+    ".claude/commands/dx/tree.md",
+    ".claude/commands/mcp/doctor.md",
+    ".claude/commands/mem/recap.md",
+    ".claude/commands/proof/bundle.md",
+    ".claude/commands/tp/validate.md",
+    ".claude/context.md",
+    "docs/03-reference/dx-command-authoring.md",
+    "src/dopemux/claude/configurator.py",
+    "src/dopemux/cli.py",
+    "src/dopemux/litellm_fallbacks.py",
+    "src/dopemux/litellm_proxy.py",
+    "src/dopemux/routing_config.py",
+    "src/dopemux/tmux/cli.py",
+    "tests/unit/test_litellm_unlisted_model_fallbacks.py"
+  ],
+  "generated_at": "2026-12-23T02:35:26Z",
+  "implementer": "Claude Code: claude-opus-5-6 (supervising session, both commits 9aca9a53f and c43a8024d); self-reported.",
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1560",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-6 (supervising session, both commits 9aca9a53f and c43a8024d); self-reported, not provider-attested",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "claude -p --model claude-sonnet-5-5 --effort high --tools '' --strict-mcp-config --disable-slash-commands --settings \\{\\\"disableAllHooks\\\":\\ true\\,\\ \\\"outputStyle\\\":\\ \\\"default\\\"\\} --no-session-persistence --permission-mode default --include-hook-events --output-format stream-json --verbose < prompt.txt (contained: init tools [] and mcp_servers [], 0 slash commands, 0 skills, no hook events, no tool use, modelUsage ['claude-sonnet-5-5']); claude 2.1.356; session_id=039b2f9e-e0d9-42a3-a98a-70f720f48023; exit=0; 2026-12-23T02:32:14Z..2026-12-23T02:35:08Z; one run, no retry; prompt sha256 144cd95561b653eda666d49a0aa0cb91522efeb63f319661abd2c716c746b41f; see review_bundle/AUDIT_INVOCATION.txt",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1560-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "MEDIUM",
+        "title": "Catch-all silently routes any unknown name to the Sonnet-tier route",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/litellm_fallbacks.py:15 - `_FALLBACK_ALIASES` first entry (the catch-all)\nEvidence:\n> (CATCH_ALL, \"claude-sonnet\"),\n> # Catch-all for model names the alias map below does not list.\nProblem: `\"*\"` matches every name, including typos, non-Claude names and provider-qualified names, not only unlisted Claude IDs. Nothing marks the request as a fallback: the copy keeps the original `model_info`, and the `model_group` shown in logs will be `*`. The owner asked for fallbacks, but the cost is that \"model not found\" no longer surfaces as an error. In API (non-strict) mode the Sonnet route is a hosted xAI model.\nFailure scenario: A caller mistypes a model name or asks for a model the config lacks, for example `claude-fable-5` or a misspelt route name. It is answered by the Sonnet-tier model (paid xAI in API mode) with no error, and the wrong model's output is accepted as correct.\nFix: Mark the copied entries so the trace log shows the fallback (for example `model_info.unlisted_fallback: true` plus a log line). Or narrow the catch-all to `claude*` names if non-Claude names do not need it. State the silent-substitution behaviour in the module docstring.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T03:24:39Z]"
+      },
+      {
+        "id": "F2",
+        "severity": "MEDIUM",
+        "title": "Default and API-mode wildcard routes are unproven end to end; tier tests skip without litellm",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/routing_config.py:686 - API-mode return path\nEvidence:\n> ...return add_unlisted_model_fallbacks(config)\n> ...\"fallbacks\": fallback_dict,\nProblem: The generated default and API-mode configs write `fallbacks` as a mapping. LiteLLM 1.99.0 rejects it at startup, on main as well. The new wildcard entries in those two modes were therefore checked only with the section converted in a local harness. The new tests resolve through `litellm.Router` directly and call `pytest.importorskip(\"litellm\")` inside `_resolve`. Without litellm, every routing assertion skips quietly. The supervisor reports \"138 passed\" without a skipped count.\nFailure scenario: An operator runs the default or API-mode proxy. It fails at startup for the pre-existing reason, so the wildcard routes are never exercised. In an environment without litellm, CI stays green while the routing tests are skipped.\nFix: Report the skip count. Add a non-skipping unit assertion on the wildcard entries in both generated configs, such as names, patterns and copied bodies. Track the `fallbacks` format defect separately and state that this PR does not fix it.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T03:24:39Z]"
+      },
+      {
+        "id": "F3",
+        "severity": "LOW",
+        "title": "Pins moved to 5.6 / Haiku 5.5 while governance documents still name 5.5 / Haiku 4.5; authority claim unverified",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: docs/03-reference/dx-command-authoring.md:38 - new sentence about command pins\nEvidence:\n> ...The owner chooses command pins; they are separate from the audit-candidate models in `AGENTS.md` \u00a75.\n> Claude Sonnet 5.5 (`claude-sonnet-5-5`) is a candidate for adequate coding/audit work; Claude Opus 5.5 (`claude-opus-5-5`) is escalation only.\nProblem: The new sentence asserts that the owner chooses the pins. The supplied material does not show this: the coordinating session reports only the owner's fallback request. AGENTS.md \u00a75, `config/ai/model-routing.policy.yaml` and `docs/03-reference/governance/model-routing.md` still name 5.5 and `claude-haiku-4-5`. The cost basis for 5.6 and Haiku 5.5 is `UNKNOWN`. The sentence reconciles the two sets of names but does not resolve the drift.\nFailure scenario: A maintainer follows the policy documents, finds 5.5 and 4.5, and reverts or re-pins the commands. Or an agent treats \"the owner chooses\" as settled authority and skips the cost-first qualification AGENTS.md \u00a75 asks for.\nFix: Cite where the owner chose the pins, or soften the sentence to \"pinned by repo maintainers; not governed by the \u00a75 audit candidates\". Update the policy documents in a follow-up.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T03:24:39Z]"
+      },
+      {
+        "id": "F4",
+        "severity": "LOW",
+        "title": "\"List each pin in the alias lists\" covers only the --grok/--codex/--altp path",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: docs/03-reference/dx-command-authoring.md:38 - last sentence of the pin bullet\nEvidence:\n> List each pin in the alias lists in `src/dopemux/litellm_proxy.py`.\n> claude-opus-4-6: opus\nProblem: In API mode the alias map comes from `templates/routing.yaml` aliases, and the default config has its own map. Neither lists any 5.x ID. Those modes reach the 5.x pins only through the new wildcard entries. The instruction is accurate for the single-target and `--altp` configs, and a test enforces it for those lists.\nFailure scenario: An author adds a new pin to `litellm_proxy.py` and believes API mode is covered. API mode silently depends on the catch-all, so tier routing there rests on the wildcard patterns.\nFix: Reword to \"required for --grok/--codex/--altp; API and default modes rely on the wildcard fallbacks\", or add the 5.x IDs to the template aliases.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T03:24:39Z]"
+      },
+      {
+        "id": "F5",
+        "severity": "LOW",
+        "title": "Tier patterns need \"claude\" in the name; precedence depends on the installed LiteLLM",
+        "status": "ACCEPTED_RISK",
+        "body": "Location: src/dopemux/litellm_fallbacks.py:16 - opus/haiku wildcard patterns\nEvidence:\n> (\"*claude*opus*\", \"claude-opus\"),\n> # most specific match, so the catch-all only sees names no other pattern takes.\nProblem: Names that carry a tier word without \"claude\" (for example a bare `opus` or `haiku`) fall to the Sonnet catch-all. A name containing both `opus` and `haiku` matches two patterns, and nothing in the material defines which wins. \"Most specific wins\" is LiteLLM behaviour, observed on one version and not pinned by a test that runs without litellm (see F2).\nFailure scenario: A tier-specific name without \"claude\", or a LiteLLM upgrade that changes pattern ordering, sends opus-tier traffic to the Sonnet-tier (cheaper or weaker) target.\nFix: Document the \"claude\" requirement in the docstring and test an ambiguous name. Consider pinning or asserting the LiteLLM version used for the routing tests.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]\n[owner: ACCEPTED_RISK 2026-12-23T03:24:39Z]"
+      },
+      {
+        "id": "F6",
+        "severity": "INFO",
+        "title": "statusline.sh has no branch for the 5.x IDs",
+        "status": "OPEN",
+        "body": "Location: .claude/commands/tp/validate.md:5 - one of the new 5.x pins (the statusline is unchanged)\nEvidence:\n> ...*\"sonnet-4-5\"*|*\"sonnet-4.5\"*)\n> ...*\"sonnet\"*|*\"haiku\"*)\nProblem: `.claude/statusline.sh` special-cases 4.5 Sonnet and uses a generic `sonnet`/`haiku` branch otherwise. The 5.6 and Haiku 5.5 pins therefore take the generic branch. Any context-window assumption in that branch is not visible in the material.\nFailure scenario: Possibly a wrong context-size percentage or label in the status line; display only.\nFix: None required here. Optionally add 5.x branches later.\nConfidence: low\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]"
+      },
+      {
+        "id": "F7",
+        "severity": "INFO",
+        "title": "Remaining long-answer phrases elsewhere are mild tension, not a defect",
+        "status": "OPEN",
+        "body": "Location: .claude/context.md:31 - rewritten focused-state bullet\nEvidence:\n> - Lead with the answer; add detail on request\n> ...- Provide multiple implementation approaches (max 3)\nProblem: `.claude/llm.md:51` still says to provide multiple approaches (capped at 3), and `.claude/claude.md:123` still says \"When you need comprehensive details\". The PR's change to the focused state is consistent with the `configurator.py` generator, and the #1559 F2 follow-up is closed. The wording elsewhere is a different rule, so no change is needed.\nFailure scenario: None material.\nFix: None.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]"
+      },
+      {
+        "id": "F8",
+        "severity": "INFO",
+        "title": "Wildcard copies do not bypass quota accounting today; the guarantee is ledger-based only",
+        "status": "OPEN",
+        "body": "Location: src/dopemux/litellm_fallbacks.py:29 - docstring claim about quota and spend limits\nEvidence:\n> Each entry is a full copy of a route already in ``model_list``, including its\n> ...litellm_settings[\"callbacks\"] = [TRACE_CALLBACK_PATH]\nProblem: The copy keeps `model_info`, which holds the freeflow bucket id, limits, pricing and paid-cap settings. The pre-call callback charges the shared ledger bucket, so the wildcard shares quota with the original route. Two limits on this guarantee:\n- Enforcement exists only where `LiteLLMManager._prepare_config` attaches the callback. This PR does not change that.\n- Any LiteLLM-native per-deployment `rpm`, `tpm` or `max_budget` would be duplicated on the copy. The generators shown set none.\nFailure scenario: None today. A later native limit added to a route would apply separately to the wildcard copy.\nFix: Note this limit in the docstring.\nConfidence: medium\n[supervisor: evidence quotes VERIFIED against the prompt by AUDIT_CHECKER.py]"
+      }
+    ],
+    "fixes_applied": [],
+    "remaining_risks": [
+      "Silent fallback hides model-name errors and can spend on the paid Sonnet-tier route (F1).",
+      "The default and API-mode wildcard routes are unproven end to end until the `fallbacks` format defect is fixed (F2).",
+      "Tier matching depends on LiteLLM pattern ordering; ambiguous or \"claude\"-less names fall to the Sonnet route (F5).",
+      "Governance documents still name 5.5 and Haiku 4.5, so the cost-first and authority basis for the new pins is not recorded (F3).",
+      "Existing instance configs may lack the wildcards until regenerated.",
+      "Claims the auditor could not verify from the material: LiteLLM 1.99.0 wildcard precedence, and that an unlisted name is rejected with \"no healthy deployments\". | That the owner chose the 5.6 and Haiku 5.5 pins, and the cost or qualification basis for them. The ID validity and test-prompt answers are reported by the coordinating session only. | The skipped-test count in the 138-test run, and whether litellm is installed in CI. | Other consumers of `model_list`: `agent_orchestrator.py:393` and `model_catalog.py:134` were not inspected. | Behaviour of `.claude/statusline.sh` for the 5.x IDs. | That no other \"per routing policy\" attributions remain beyond the 4 command files changed. | Whether previously written instance `litellm.config.yaml` files, which are reused, lack the wildcards until regenerated. | The remaining generated configurator text (around `configurator.py:271-273`), which was not supplied.",
+      "supervisor: the owner accepted findings F1 to F5 as risks at 2026-12-23T03:24:39Z, in reply to a question naming them; F6 to F8 are informational and stay OPEN.",
+      "supervisor: auditor and implementers are all Anthropic models in Claude Code; not cross-family (L2 route).",
+      "supervisor: closed-book audit; repository facts reached the auditor only through the parts listed in review_bundle/CONTEXT_FILES.txt. Whether the CLI also loaded user-level instructions into the print session was not verified.",
+      "supervisor: the raw stream and run directory are only in a session scratchpad, which a reboot or cleanup can remove.",
+      "supervisor: Round 1 audited head 9aca9a53f and returned PASS_WITH_RISKS (F1 MEDIUM claude-haiku-5-5 untested; F2 LOW pins 5.6 vs policy 5.5; F3 LOW proxy does not know 5.x ids; F4 INFO). It was voided because the content changed, not because of the verdict. The coordinating session reports that the owner approved adding the proxy fix and unlisted-model fallbacks to this PR and running a second audit, which exceeds the usual one-auditor budget. This bundle is that second audit; the round 1 report is kept as review_bundle/ROUND1_AUDITOR_REPORT.md."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "auditor_run": {
+    "claude_code_version": "2.1.356",
+    "session_id": "039b2f9e-e0d9-42a3-a98a-70f720f48023",
+    "launched": "2026-12-23T02:32:14Z",
+    "stream_end": "2026-12-23T02:35:08Z",
+    "attempts": 1,
+    "audit_round": 2,
+    "verdict": "PASS_WITH_RISKS",
+    "validation_status": "validation_status: NOT_RUN. A reviewer could run the new test file with litellm installed and with `-rs` to see skips, and start a real proxy on the default and API-mode generated configs (after the `fallbacks` format fix) to confirm the wildcard routes.",
+    "reported_cost_usd": 0.9238128999999999,
+    "input_tokens": 169667,
+    "output_tokens": 24768,
+    "init_model": "claude-sonnet-5-5",
+    "model_usage": [
+      "claude-sonnet-5-5"
+    ],
+    "prompt_sha256": "144cd95561b653eda666d49a0aa0cb91522efeb63f319661abd2c716c746b41f",
+    "subject_manifest_sha256": "19442026c254ef70d499403c198c1d1c7c01af787c3bb69619a1292a914ef4fe",
+    "raw_stream_sha256": "a6e7e5f63bbfb10b68d7d341f99b19345636268a9a8cb36aae6540a10b39ba91",
+    "sentinel_echoed_first_line": true,
+    "gates": {
+      "exit_code_0": "PASS",
+      "init_contained": "PASS",
+      "no_hook_events": "PASS",
+      "no_tool_use": "PASS",
+      "result_success": "PASS",
+      "model_usage_only_requested": "PASS",
+      "workdir_still_empty": "PASS",
+      "sentinel_present": "PASS",
+      "end_marker_last_line": "PASS",
+      "verdict_line_valid": "PASS",
+      "manifest_echo": "PASS"
+    }
+  },
+  "audit_history": "Round 1 audited head 9aca9a53f and returned PASS_WITH_RISKS (F1 MEDIUM claude-haiku-5-5 untested; F2 LOW pins 5.6 vs policy 5.5; F3 LOW proxy does not know 5.x ids; F4 INFO). It was voided because the content changed, not because of the verdict. The coordinating session reports that the owner approved adding the proxy fix and unlisted-model fallbacks to this PR and running a second audit, which exceeds the usual one-auditor budget. This bundle is that second audit; the round 1 report is kept as review_bundle/ROUND1_AUDITOR_REPORT.md.",
+  "validations": [
+    {
+      "name": "git diff --check",
+      "result": "PASS (exit 0)"
+    },
+    {
+      "name": "change contract",
+      "result": "PASS (exit 0); max_lane L2; findings 0"
+    },
+    {
+      "name": "secret, email and home-path patterns on added lines",
+      "result": "PASS (3 pattern hits, all @pytest.mark.parametrize decorator lines: email-pattern false positives)"
+    },
+    {
+      "name": "trusted instruction-like scanner",
+      "result": "detected=False, match_count=0"
+    },
+    {
+      "name": "pytest unlisted-model fallbacks, litellm proxy, routing config, freeflow router, claude configurator, auto configurator, l0 membership",
+      "result": "PASS (138 passed, none skipped)"
+    },
+    {
+      "name": "scripts/validate_dx_surface.py",
+      "result": "FAIL (2 violations; known identical on main)"
+    },
+    {
+      "name": "test_sync_litellm_database_imports_litellm_lazily ordering failure",
+      "result": "NOT_RUN in this round (known failure identical on main)"
+    },
+    {
+      "name": "test_setup_project_config_role_preserves_doctrine (macOS)",
+      "result": "NOT_RUN in this round (known failure identical on main)"
+    }
+  ],
+  "evidence": {
+    "report": "proof/TP-DMX-PR1560-L2-AUDIT-001/AUDITOR_REPORT.md",
+    "prompt": "proof/TP-DMX-PR1560-L2-AUDIT-001/review_bundle/AUDIT_PROMPT.txt",
+    "stream": "proof/TP-DMX-PR1560-L2-AUDIT-001/review_bundle/CLAUDE_STREAM_FILTERED.ndjson",
+    "checks": "proof/TP-DMX-PR1560-L2-AUDIT-001/review_bundle/CHECK.json",
+    "custody": "proof/TP-DMX-PR1560-L2-AUDIT-001/review_bundle/CUSTODY.md"
+  }
+}
