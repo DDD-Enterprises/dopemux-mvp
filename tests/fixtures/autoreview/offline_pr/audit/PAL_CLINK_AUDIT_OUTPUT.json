@@ -1,5 +1,15 @@
 {
   "findings": [],
+  "rationale": "Synthetic offline result: the final harvest records a successful unit check at the placeholder head, no review threads, and a matching proof head. This fixture represents no live audit.",
+  "inspected_paths": [
+    "tests/fixtures/autoreview/offline_pr/final/harvest.json"
+  ],
+  "evidence_refs": [
+    "fixture:tests/fixtures/autoreview/offline_pr/final/harvest.json#/checks/0/conclusion",
+    "fixture:tests/fixtures/autoreview/offline_pr/final/harvest.json#/review_threads",
+    "fixture:tests/fixtures/autoreview/offline_pr/final/harvest.json#/proof"
+  ],
+  "validation_status": "NOT_RUN",
   "risks": [],
   "status": "success",
   "verdict": "PASS"
