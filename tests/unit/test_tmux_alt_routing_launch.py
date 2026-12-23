@@ -9,6 +9,7 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
+from dopemux.launchd_services import LaunchdServiceManager
 from dopemux.tmux import cli as tmux_cli
 
 
@@ -72,3 +73,11 @@ def test_compose_publishes_litellm_on_this_machine_only():
     root = Path(__file__).resolve().parents[2]
     services = yaml.safe_load((root / "compose.yml").read_text())["services"]
     assert services["litellm"]["ports"] == ["127.0.0.1:${LITELLM_PORT:-4000}:4000"]
+
+
+def test_printed_compose_snippets_publish_on_this_machine_only():
+    manager = MagicMock()
+    manager.routing_config.load.return_value = {"ports": {"litellm": 4000, "ccr": 4010}}
+    snippets = LaunchdServiceManager.generate_docker_compose_snippets(manager)
+    assert '- "127.0.0.1:4000:4000"' in snippets["litellm"]
+    assert '- "127.0.0.1:4010:4010"' in snippets["ccr"]
