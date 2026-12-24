@@ -489,6 +489,103 @@ def test_ensure_backend_api_only_leaves_a_warm_sidecar_to_the_runtime_checks(
     assert lifecycle.calls == []
 
 
+# --- L-1 (#1548): the start uses the gate's value, not a re-read -----------
+
+
+def _bind_to_real_lifecycle(call: Dict[str, Any]) -> None:
+    """FakeLifecycle takes any keyword; the real start must take these too."""
+    from inspect import signature
+
+    from dopemux.mcp.lifecycle import run_lifecycle
+
+    kwargs = {k: v for k, v in call.items() if k != "operation"}
+    signature(run_lifecycle).bind(call["operation"], **kwargs)
+
+
+# api_only with "true" or an omitted flag is refused before any start (K-5).
+@pytest.mark.parametrize(
+    "api_only, gate_value",
+    [(True, "false"), (False, "false"), (False, "true"), (False, None)],
+)
+def test_ensure_backend_pins_the_lock_confirmed_eventbus_value_for_the_start(
+    tmp_path: Path, registry, no_image_build, api_only, gate_value
+):
+    target = _memory_target(tmp_path, gate_value)
+    lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
+    launcher.ensure_backend(
+        target,
+        wait_s=5,
+        lifecycle=lifecycle,
+        probe=lambda b: True,
+        api_only=api_only,
+    )
+    expected = None if gate_value is None else gate_value == "true"
+    assert lifecycle.calls[0]["expected_dope_memory_eventbus"] is expected
+    _bind_to_real_lifecycle(lifecycle.calls[0])
+
+
+@pytest.mark.parametrize("edit", ["true", "removed"])
+def test_api_only_start_pins_false_when_envrc_changes_during_build(
+    tmp_path: Path, registry, monkeypatch, edit
+):
+    # The issue's scenario: the gate sees false under the lock, then the envrc
+    # changes while `_build_image_if_missing` runs, before the start reads it.
+    target = _memory_target(tmp_path, "false")
+    envrc = target.root / ".envrc.dopemux-mcp"
+
+    def build(_target: Any) -> None:
+        text = "DOPE_MEMORY_EVENTBUS_ENABLED=true\n" if edit == "true" else ""
+        envrc.write_text(text, encoding="utf-8")
+
+    monkeypatch.setattr(launcher, "_build_image_if_missing", build)
+    lifecycle = FakeLifecycle(_started("dope-memory", MEMORY_PORTS))
+    launcher.ensure_backend(
+        target,
+        wait_s=5,
+        lifecycle=lifecycle,
+        probe=lambda b: True,
+        api_only=True,
+    )
+    assert lifecycle.calls[0]["expected_dope_memory_eventbus"] is False
+
+
+def test_ensure_backend_does_not_pin_eventbus_for_conport(
+    tmp_path: Path, registry, no_image_build
+):
+    target = _target(tmp_path, "conport")
+    lifecycle = FakeLifecycle(_started("conport", CONPORT_PORTS))
+    launcher.ensure_backend(
+        target, wait_s=5, lifecycle=lifecycle, probe=lambda b: True
+    )
+    assert "expected_dope_memory_eventbus" not in lifecycle.calls[0]
+    _bind_to_real_lifecycle(lifecycle.calls[0])
+
+
+def test_ensure_backend_surfaces_a_pinned_start_refusal_by_its_code(
+    tmp_path: Path, registry, no_image_build
+):
+    target = _memory_target(tmp_path, "false")
+    refused = SimpleNamespace(
+        exit_code=1,
+        blocking_findings=[
+            {
+                "code": "DOPE_MEMORY_EVENTBUS_CHANGED",
+                "message": "changed after preflight",
+            }
+        ],
+        services=[],
+    )
+    with pytest.raises(LaunchError) as exc:
+        launcher.ensure_backend(
+            target,
+            wait_s=5,
+            lifecycle=FakeLifecycle(refused),
+            probe=lambda b: True,
+            api_only=True,
+        )
+    assert exc.value.code == "DOPE_MEMORY_EVENTBUS_CHANGED"
+
+
 # --- ensure_orchestrator ---------------------------------------------------
 
 

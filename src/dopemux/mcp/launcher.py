@@ -626,6 +626,13 @@ def ensure_backend(
                 f"{ENVRC_FILENAME}, or unset the policy",
             )
         _build_image_if_missing(target)
+        # The start re-reads the target envrc; pin it to the value confirmed
+        # above under this lock, so a later edit refuses, not starts (L-1).
+        pin: Dict[str, Any] = (
+            {"expected_dope_memory_eventbus": desired_eventbus}
+            if target.service == "dope-memory"
+            else {}
+        )
         result = lifecycle(
             "start",
             repo=target.root,
@@ -635,6 +642,7 @@ def ensure_backend(
             process_env=_lifecycle_env(env, target.catalog),
             trust_env=False,
             hold_instance_lock=False,  # held above; instance_lock is not re-entrant
+            **pin,
         )
         if result.exit_code != 0:
             raise _lifecycle_error(result, target.service, _known_secrets(target, env))
