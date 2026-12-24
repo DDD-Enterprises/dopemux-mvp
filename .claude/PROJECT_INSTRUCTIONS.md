@@ -233,3 +233,7 @@ Current supervised artifact schemas live only under `schemas/governed_execution/
 WriterCustody record constraints/evidence, never grants. CT state remains
 technical/noncanonical; PR Steward owns readiness classification. M1-M7 and
 automatic next-action dispatch remain absent.
+
+## Cost-aware delegation
+
+Follow the [repository cost-aware delegation policy](../AGENTS.md#cost-aware-delegation), including current model availability, bounded ownership, output verification, escalation, and direct execution when delegation is unsupported. Existing safety, permission, one-writer, and independent-audit gates remain binding.

@@ -18,3 +18,7 @@ Stop: "stop caveman" or "normal mode"
 Auto-Clarity: drop caveman for security warnings, irreversible actions, user confused. Resume after.
 
 Boundaries: code/commits/PRs written normal.
+
+## Cost-aware delegation
+
+Follow the [repository cost-aware delegation policy](../../AGENTS.md#cost-aware-delegation), including current model availability, bounded ownership, output verification, escalation, and direct execution when delegation is unsupported. Existing safety, permission, one-writer, and independent-audit gates remain binding.
