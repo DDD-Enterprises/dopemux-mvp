@@ -38,7 +38,7 @@ from dopemux.dcp.routing_model import (
 # Input dataclass
 # ─────────────────────────────────────────────
 
-_HIGH_RISK_CLASSES = {RiskClass.R3_HIGH}
+_HIGH_RISK_CLASSES = {RiskClass.R3_HIGH, RiskClass.RED_LANE}
 
 # Backends whose execution wrapper is unproven until an explicit proof is
 # supplied. Derived from the authoritative backend_kind signal, not a bool.
