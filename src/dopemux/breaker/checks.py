@@ -97,18 +97,27 @@ def entry_is_real(claim: Mapping[str, Any], head_tree: Path) -> bool:
     configures the changed code, and the words in it that do so. This proves the
     caller exists, not that the fault happens there; a person still reads that.
     """
+    return claim.get("entry") is not None and not entry_problem(claim, head_tree)
+
+
+def entry_problem(claim: Mapping[str, Any], head_tree: Path) -> str:
+    """Why the claim's entry is not accepted; empty if it is, or there is none."""
     entry = claim.get("entry")
+    if entry is None:
+        return ""
     if not isinstance(entry, Mapping):
-        return False
+        return "it needs a path and a text"
     name, text = str(entry.get("path") or ""), _squash(str(entry.get("text") or ""))
     root = head_tree.resolve()
     path = (root / name).resolve()
-    if len(text) < MIN_ENTRY or not name or not path.is_relative_to(root):
-        return False
+    if not name or not path.is_relative_to(root) or not path.is_file():
+        return "no such file at the new version"
     relative = path.relative_to(root).as_posix()
-    if not path.is_file() or _TEST_PATH.search(relative):
-        return False
+    if _TEST_PATH.search(relative):
+        return "the file is a test"
     source = path.read_text(encoding="utf-8", errors="replace")
     if relative == str(claim.get("file") or "") and not _MAIN_GUARD.search(source):
-        return False  # changed code cannot vouch for itself, unless people run it
-    return text in _squash(source)
+        return "it is the changed file itself"  # unless people run it as a script
+    if len(text) < MIN_ENTRY:
+        return f"the text is under {MIN_ENTRY} characters"
+    return "" if text in _squash(source) else "the text isn't in that file"

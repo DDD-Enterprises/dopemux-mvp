@@ -1,6 +1,6 @@
 """``python -m dopemux.breaker``: exit 0 no block, 10 BLOCK, 2 usage/environment.
 
-The bug finder commands exit 10 while a proven fault is open.
+The bug finder's prove, recheck and status exit 10 while a proven fault is open.
 """
 
 from __future__ import annotations
@@ -163,7 +163,8 @@ def _finder(args: argparse.Namespace) -> int:
         lines = finder.recheck(args.dir, args.head, jobs=args.jobs, python=args.python)
     elif args.command == "answer":
         finder.answer(args.dir, args.suspect, args.reason)
-        lines = [f"{args.suspect}: answered"]
+        print(f"{args.suspect}: answered")
+        return EXIT_OK
     else:
         lines = [finder.summary(args.dir)]
     for line in lines:

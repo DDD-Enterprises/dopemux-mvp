@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from .checks import entry_problem
 from .judge import judge, nodes_pass
 from .runner import check_python
 from .trees import (
@@ -36,8 +37,8 @@ _KINDS = {  # worst first; None is unused code
 }
 _STATES = ("open", "answered", "fixed")
 _HINTS = {
-    "missing_quote": "quote 20+ characters from PR.md, "
-    "or docs, config or docstrings at the new version"
+    "missing_quote": "quote 20+ characters from PR.md, docs, config or docstrings; "
+    "comments and plain strings don't count"
 }
 
 
@@ -217,11 +218,24 @@ def _prove_one(
                 (path / stale).unlink(missing_ok=True)
         receipt = verdict.receipt.to_dict()
         _write(out, verdict.receipt.to_json())
-    if _is_proven(receipt):
-        return f"proven ({_KINDS[receipt['kind']]})"
-    reason = receipt["reason"]
-    hint = f": {_HINTS[reason]}" if reason in _HINTS else ""
-    return f"not proven ({reason}{hint})"
+    if not _is_proven(receipt):
+        reason = receipt["reason"]
+        hint = f": {_HINTS[reason]}" if reason in _HINTS else ""
+        error = _import_error(receipt)
+        return f"not proven ({reason}{hint}){error and f': {error}'}"
+    said = _KINDS[receipt["kind"]]
+    if receipt["kind"] is None:
+        refused = entry_problem(claim, folder / "head")
+        said += f": entry not accepted, {refused}" if refused else ""
+    return f"proven ({said})"
+
+
+def _import_error(receipt: dict[str, Any]) -> str:
+    """The error, when an import kept the test from running in both versions."""
+    nodes = [n for side in ("head", "base") for n in receipt["runs"][side][0]["nodes"]]
+    errors = [n.get("import_error") for n in nodes]
+    stopped = all(n["outcome"] in ("failed", "error") for n in nodes)
+    return errors[0] if stopped and all(errors) else ""
 
 
 def prove(
@@ -248,9 +262,15 @@ def prove(
         except Exception as exc:  # one broken suspect must not stop the others
             return f"{name}: invalid: {' '.join(str(exc).split())}"
 
+    suspects = _suspects(folder)
+    if not suspects:
+        raise BreakerError(f"no suspects in {folder / 'suspects'}")
     with ThreadPoolExecutor(jobs) as pool:
-        lines = list(pool.map(one, _suspects(folder)))
+        lines = list(pool.map(one, suspects))
     _write_fix(folder)
+    if unproven := len(suspects) - len(_faults(folder)):
+        done = "" if has_open(folder) else "Nothing left to fix. "
+        lines.append(f"{done}Not proven: {unproven}, see above.")
     return lines
 
 
@@ -303,7 +323,7 @@ def _summary_of(fault: dict[str, Any]) -> str:
     return _line(fault["receipt"]["claim"].get("summary") or fault["name"])
 
 
-def _describe(number: int, fault: dict[str, Any]) -> str:
+def _describe(fault: dict[str, Any]) -> str:
     receipt = fault["receipt"]
     claim = receipt["claim"]
     entry = claim.get("entry")
@@ -312,9 +332,10 @@ def _describe(number: int, fault: dict[str, Any]) -> str:
     else:
         reached = isinstance(entry, dict) and entry.get("path") or "not stated"
     lines = [
-        f"## {number}. {_summary_of(fault)}",
+        f"## {fault['name']}",
         "",
-        f"- Fault name: {fault['name']}",
+        _summary_of(fault),
+        "",
         f"- Changed file: {_line(claim.get('file') or 'not stated')}",
         f"- Reached through (says the reviewer): {_line(reached)}",
     ]
@@ -327,15 +348,16 @@ def _describe(number: int, fault: dict[str, Any]) -> str:
         )
     if receipt["reason"].endswith("base already failed the same way"):
         lines.append("- Note: the old code failed the same way.")
-    failure = next(
-        n["signature"]
+    node = next(
+        n
         for n in receipt["runs"]["head"][0]["nodes"]
         if n["node"] in receipt["blocking_nodes"]
     )
-    source = receipt["test_text"].rstrip("\n")
-    ticks = max(map(len, re.findall("`+", source)), default=0)
+    failure = node.get("detail") or node["signature"]
+    ticks = max(map(len, re.findall("`+", failure)), default=0)
     fence = "`" * max(3, ticks + 1)
-    lines += [f"- Failure: {failure}", "", f"{fence}python", source, fence, ""]
+    lines.append(f"- Test: {fault['path'] / 'test.py'}")
+    lines += ["", "Failure:", "", fence, failure, fence, ""]
     lines += ["Replay:", "", f"    {receipt['replay']}", ""]
     return "\n".join(lines)
 
@@ -372,7 +394,7 @@ def _write_fix(folder: Path) -> None:
 {read}
 For a fault that should not be fixed, say why: `{refuse}`
 """
-    parts = [_describe(number, fault) for number, fault in enumerate(faults, 1)]
+    parts = [_describe(fault) for fault in faults]
     _write(folder / "FIX.md", "\n".join([intro, *parts]))
 
 

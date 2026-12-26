@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shlex
 import sys
+import textwrap
 
 import pytest
 
@@ -81,7 +82,7 @@ def test_from_suspicion_to_fixed(repo, box, capsys):
     assert "subtracts: proven (worked before)" in capsys.readouterr().out
     receipt = read(folder / "receipt.json")
     text = fix_md(box)
-    for part in ("add() subtracts", "calc.py", "app.py", "def test_add", "AssertionE"):
+    for part in ("add() subtracts", "calc.py", "app.py", "test.py", "AssertionE"):
         assert part in text
     assert receipt["replay"] in text and "recheck" in text and "answer" in text
     assert "old code failed" not in text
@@ -193,7 +194,7 @@ def test_unused_code_is_proven_and_can_be_fixed(repo, box, tmp_path):
     assert receipt["blocking_nodes"] == ["test_double"]
     text = fix_md(box)
     assert text.index("add() subtracts") < text.index("double() does not")
-    assert "nothing uses it yet" in text and "`````python" in text
+    assert "nothing uses it yet" in text and "`````" in text
 
     commit(repo, {"extra.py": wrong.replace("return n", "return n * 2")})
     assert run("recheck", box, "--head", "HEAD") == 10
@@ -211,7 +212,7 @@ def test_an_invalid_suspect_does_not_stop_the_others(repo, box, capsys):
     capsys.readouterr()
     assert run("prove", box) == 10
     lines = capsys.readouterr().out.splitlines()
-    assert len(lines) == 5
+    assert len(lines) == 6 and lines[-1] == "Not proven: 4, see above."
     assert sum(": invalid: " in line for line in lines) == 4
     assert run("status", box) == 10
     assert "Not proven: 0. Invalid: 4." in capsys.readouterr().out
@@ -322,3 +323,99 @@ def test_start_names_left_out_folders_that_the_change_touches(repo, box, capsys)
     err = capsys.readouterr().err
     assert "left out" in err and "reports, node_modules" in err
     assert "proof" not in err
+
+
+def test_fix_md_points_to_the_test_and_shows_how_it_failed(repo, box):
+    start(repo, box)
+    fixture = "".join(f"SHARED_{n} = {n}\n" for n in range(40))
+    folder = suspect(box, "subtracts", fixture + textwrap.dedent(ADD_TEST))
+    run("prove", box)
+    text = fix_md(box)
+    assert str(folder / "test.py") in text and "SHARED_1" not in text
+    failure = text.split("Failure:\n\n```\n")[1].split("\n```")[0].splitlines()
+    assert 1 < len(failure) <= 12
+    assert any("assert -1 == 5" in line for line in failure)
+    assert read(folder / "receipt.json")["replay"] in text
+
+
+def test_a_fault_keeps_its_heading_and_answer_exits_0(repo, box):
+    start(repo, box)
+    suspect(box, "first")
+    suspect(box, "second")
+    run("prove", box)
+    assert "\n## second\n" in fix_md(box)
+    assert run("answer", box, "--suspect", "first", "--reason", ANSWER) == 0
+    assert "\n## second\n" in fix_md(box) and "## first" not in fix_md(box)
+    assert run("status", box) == 10
+
+
+def test_prove_with_no_suspects_is_an_error(repo, box, capsys):
+    start(repo, box)
+    assert run("prove", box) == 2
+    assert f"no suspects in {box / 'suspects'}" in capsys.readouterr().err
+
+
+def test_prove_closes_by_counting_what_it_did_not_prove(repo, box, capsys):
+    start(repo, box)
+    suspect(box, "fine", "def test_ok():\n    import app\n")
+    capsys.readouterr()
+    assert run("prove", box) == 0
+    last = capsys.readouterr().out.splitlines()[-1]
+    assert last == "Nothing left to fix. Not proven: 1, see above."
+
+
+@pytest.mark.parametrize(
+    "entry, why",
+    [
+        (None, None),
+        ({"path": "use.py", "text": "double(123456)"}, "isn't in that file"),
+        ({"path": "tests/t.py", "text": "print(double(1))"}, "is a test"),
+        ({"path": "extra.py", "text": "def double(n):"}, "the changed file itself"),
+        ({"path": "gone.py", "text": "print(double(1))"}, "no such file"),
+    ],
+)
+def test_unused_code_says_why_the_entry_was_refused(repo, box, capsys, entry, why):
+    caller = "from extra import double\nprint(double(1))\n"
+    files = {"extra.py": "def double(n):\n    return n\n", "use.py": caller}
+    commit(repo, {**files, "tests/t.py": caller})
+    write(box.parent, {"pr.md": QUOTE})
+    start(repo, box, "--pr-text", box.parent / "pr.md")
+    test = "def test_double():\n    import extra\n\n    assert extra.double(2) == 4\n"
+    claim = {"file": "extra.py", "quote": QUOTE, "entry": entry}
+    suspect(box, "unused", test, claim)
+    capsys.readouterr()
+    run("prove", box)
+    line = capsys.readouterr().out.splitlines()[0]
+    if why:
+        assert "nothing uses it yet: entry not accepted" in line and why in line
+    else:
+        assert line == "unused: proven (nothing uses it yet)"
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        "from calk_wrong import add\n\ndef test_add():\n    add(1, 2)\n",
+        "def test_add():\n    from calk_wrong import add\n",
+        "def test_add():\n    from calc import calk_wrong\n",
+        "from calc import calk_wrong\n\ndef test_add():\n    pass\n",
+    ],
+)
+def test_an_import_that_fails_in_both_versions_is_shown(repo, box, capsys, test):
+    start(repo, box)
+    suspect(box, "typo", test)
+    capsys.readouterr()
+    run("prove", box)
+    line = capsys.readouterr().out.splitlines()[0]
+    assert line.startswith("typo: not proven (") and "calk_wrong" in line
+    assert len(line.split("): ", 1)[1]) < 100
+
+
+def test_a_missing_quote_says_what_does_not_count(repo, box, capsys):
+    start(repo, box)
+    claim = {"file": "calc.py", "quote": "nowhere to be found at all"}
+    suspect(box, "s", "def test_s():\n    import calc\n\n    assert 0, calc\n", claim)
+    capsys.readouterr()
+    run("prove", box)
+    hint = capsys.readouterr().out.split("not proven (")[1].split(")")[0]
+    assert "comments and plain strings don't count" in hint and len(hint.split()) < 20

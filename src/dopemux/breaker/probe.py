@@ -128,7 +128,11 @@ def _import_problem(exc: BaseException | None) -> dict[str, Any]:
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
         if isinstance(exc, ImportError):
-            return {"missing_module": (exc.name or "").split(".")[0]}
+            text = f"{type(exc).__name__}: {exc}".replace(_TREE, "<tree>")
+            return {
+                "missing_module": (exc.name or "").split(".")[0],
+                "import_error": " ".join(text.split())[:99],
+            }
         if "async def functions are not natively supported" in str(exc):
             return {"missing_module": ""}
         exc = exc.__cause__ or exc.__context__
@@ -159,8 +163,13 @@ def _interface_only(exc: BaseException) -> bool:
     return _is_project_code(getattr(home, "__file__", None) or "/")
 
 
-def _failure(node: str, outcome: str, exc: BaseException | None) -> None:
+def _failure(
+    node: str, outcome: str, exc: BaseException | None, report: Any = None
+) -> None:
     record: dict[str, Any] = {"node": node, "outcome": outcome, "signature": ""}
+    if report is not None:  # the end of the traceback, for people to read
+        lines = report.longreprtext.splitlines()[-12:]
+        record["detail"] = "\n".join(line[:300] for line in lines)
     if exc is not None:
         record.update(signature=_signature(exc), **_import_problem(exc))
         record["interface_only"] = _interface_only(exc)
@@ -183,7 +192,7 @@ def pytest_runtest_makereport(item: Any, call: Any) -> Any:
         _failure(_node(item.nodeid), "skipped", None)
     elif report.failed:
         outcome = "failed" if report.when == "call" else "error"
-        _failure(_node(item.nodeid), outcome, exc)
+        _failure(_node(item.nodeid), outcome, exc, report)
     elif report.when == "call":
         _failure(_node(item.nodeid), "passed", None)
 

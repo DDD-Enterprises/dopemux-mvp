@@ -30,6 +30,8 @@ class NodeResult:
     signature: str = ""
     missing_module: str | None = None  # set when an import failure was involved
     interface_only: bool = False  # only the test uses a removed name or signature
+    import_error: str = ""  # the import failure's own words
+    detail: str = ""  # last lines of the traceback
 
 
 @dataclass(frozen=True)
@@ -98,11 +100,9 @@ def _read_results(path: Path, timed_out: bool) -> tuple[list[NodeResult], dict]:
         outcome = record["outcome"]
         if outcome == "started":
             outcome = "timeout" if timed_out else "error"
-        missing = record.get("missing_module")
-        interface = record.get("interface_only", False)
-        results.append(
-            NodeResult(name, outcome, record["signature"], missing, interface)
-        )
+        extra = ("missing_module", "interface_only", "import_error", "detail")
+        found = {key: record[key] for key in extra if key in record}
+        results.append(NodeResult(name, outcome, record["signature"], **found))
     return results, flags
 
 
