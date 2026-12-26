@@ -59,6 +59,11 @@ def _same_import_failure(
     return len(seen) == 1 and first is not None and first[0] is not None
 
 
+def _place(signature: str) -> list[str]:
+    """Exception type and location. A message may change from run to run."""
+    return signature.split("|")[:2]
+
+
 def _fails_alike(
     before: Sequence[NodeResult | None] | None, after: Sequence[NodeResult | None]
 ) -> bool:
@@ -102,12 +107,17 @@ def _decide(
         if _outcomes(results) != {"failed"}:
             continue
         before = base_nodes.get(name, [None] * len(base))
-        if len({r.signature for r in results if r}) != 1:
+        if len({tuple(_place(r.signature)) for r in results if r}) != 1:
             notes.append("different_signatures")
         elif any(_third_party(r, project) for r in results):
             continue  # reported below as "environment"
         elif any(r.interface_only for r in results if r):
-            notes.append("interface_changed")
+            if _outcomes(before) == {"passed"}:
+                notes.append("interface_changed")
+            elif all(r and r.interface_only for r in before):
+                notes.append("not_in_either_version")
+            else:
+                notes.append("base_not_comparable")
         elif _outcomes(before) == {"passed"}:
             found["regression"].append(name)
         elif _same_import_failure(before, results):
@@ -222,6 +232,7 @@ def judge(
             head_tree_digest=digests[1],
             test_sha256=hashlib.sha256(test_text.encode()).hexdigest(),
             test_text=test_text,
+            pr_sha256=hashlib.sha256(pr_text.encode()).hexdigest(),
             claim=dict(claim),
             verdict=decision.verdict,
             kind=decision.kind,

@@ -112,13 +112,14 @@ def test_bad_quote_is_only_a_note(make, tmp_path, claim):
         {"path": "cli.py", "text": "greet"},
         {"path": "greet.py", "text": "def greet():"},
         {"path": "tests/test_cli.py", "text": "print(greet())"},
+        {"path": "greet_test.py", "text": "print(greet())"},
         {"path": "../outside.py", "text": "print(greet())"},
     ],
 )
 def test_promise_without_a_real_caller_is_only_a_note(make, tmp_path, entry):
     write(tmp_path, {"outside.py": "print(greet())"})
     head = {"greet.py": "def greet():\n    return 1\n", **CALLER}
-    head["tests/test_cli.py"] = "print(greet())\n"
+    head["tests/test_cli.py"] = head["greet_test.py"] = "print(greet())\n"
     test = "def test_greet():\n    import greet\n\n    assert greet.greet() == 2\n"
     claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "pr", "entry": entry}
     verdict = run(make({"other.py": ""}, head, test), claim, pr_text=QUOTE)
@@ -478,3 +479,98 @@ def test_cli_usage_and_environment_errors_exit_2(repo, tmp_path, extra):
         "--test", str(tmp_path / "t.py"), "--claim", str(tmp_path / "c.json"), *extra,
     )  # fmt: skip
     assert done.returncode == 2, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("name", ["job.yaml", "job.yml", "job.json", "job.toml"])
+def test_a_promise_may_be_quoted_from_a_config_file(make, name):
+    files = {"greet.py": "def greet():\n    return 1\n", name: QUOTE, **CALLER}
+    test = "def test_greet():\n    import greet\n\n    assert greet.greet() == 2\n"
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_path": name, "entry": ENTRY}
+    assert run(make({"other.py": ""}, files, test), claim).verdict == "BLOCK"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        '[sys.executable, "tool.py"]',
+        '[sys.executable, str(Path.cwd() / "tool.py")]',
+        '[sys.executable, "-m", "tool"]',
+        '[sys.executable, "-m", "pkg.tool"]',
+    ],
+)
+def test_running_project_code_as_a_command_counts(make, command):
+    test = f"""
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        def test_tool():
+            done = subprocess.run({command}, capture_output=True, text=True)
+            assert done.stdout.strip() == "5"
+    """
+    files = ("tool.py", "src/pkg/tool.py")
+    base = {**dict.fromkeys(files, "print(5)\n"), "src/pkg/__init__.py": ""}
+    head = {**base, **dict.fromkeys(files, "print(6)\n")}
+    verdict = run(make(base, head, test))
+    assert (verdict.verdict, verdict.kind) == ("BLOCK", "regression")
+
+
+def test_running_only_outside_commands_is_not_running_project_code(make):
+    test = """
+        import os
+        import subprocess
+        import sys
+
+        def test_outside():
+            subprocess.run([sys.executable, "-m", "platform"], check=True)
+            subprocess.run([sys.executable, "-c", "pass"], check=True)
+            assert not os.path.exists("marker")
+    """
+    base = {"calc.py": CALC}
+    verdict = run(make(base, {**base, "marker": ""}, test))
+    assert (verdict.verdict, verdict.reason) == ("NOTE", "never_ran_project_code")
+
+
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ("raise ValueError('seen ' + 'x' * turn())", ("BLOCK", "regression")),
+        ("(one if turn() % 2 else two)()", ("NOTE", None)),
+    ],
+)
+def test_only_a_differing_message_is_the_same_failure(make, tmp_path, body, expected):
+    head = f"""
+        from pathlib import Path
+
+        def turn():
+            path = Path({str(tmp_path / "counter")!r})
+            with path.open("a") as handle:
+                handle.write("x")
+            return len(path.read_text())
+
+        def one():
+            raise ValueError("a")
+
+        def two():
+            raise ValueError("a")
+
+        def add(a, b):
+            {body}
+    """
+    verdict = run(make({"calc.py": CALC}, {"calc.py": head}, ADD_TEST))
+    assert (verdict.verdict, verdict.kind) == expected
+
+
+@pytest.mark.parametrize(
+    "old, reason",
+    [
+        ("class Sms:\n    pass\n", "not_in_either_version"),
+        ("class Sms:\n    def close(self):\n        return 0\n", "base_not_comparable"),
+    ],
+)
+def test_a_missing_name_is_only_an_interface_change_if_it_worked(make, old, reason):
+    test = "def test_sms():\n    from senders import Sms\n\n    assert Sms().close()\n"
+    claim = {"file": "senders.py", "quote": QUOTE, "quote_source": "pr"}
+    trees = make({"senders.py": old}, {"senders.py": "class Sms:\n    pass\n"}, test)
+    verdict = run(trees, claim, pr_text=QUOTE)
+    assert (verdict.verdict, verdict.reason) == ("NOTE", reason)

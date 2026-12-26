@@ -38,7 +38,7 @@ Write down up to 12, each with the exact input, what happens and what should hap
 
 **Test every one.** Don't pick favourites: in trials, reviewers often listed the real bug and then chose to prove something else. For each, make `$DIR/suspects/<short-name>/` with:
 
-- `test.py`: one claim, small, runs the project's own code with that input and asserts the right behaviour. Never assert on source text. Mock only outside services. Use made-up secrets.
+- `test.py`: one claim, small, runs the project's own code with that input and asserts the right behaviour. Import the project's code inside the test function, so a module that no longer loads shows as a failure. One test per cause: siblings go into one parametrised test. Never assert on source text. Mock only outside services. Use made-up secrets.
 - `claim.json`:
 
 ```json
@@ -51,7 +51,7 @@ Write down up to 12, each with the exact input, what happens and what should hap
 }
 ```
 
-Take the right behaviour from the description, the project's docs, or what the old code did. For a promise in a file, use `"quote_source": "path"` and `"quote_path"`. A script people run may name its own `if __name__ == "__main__":` line as the entry. If nothing uses the code yet, name the closest file that will: the finder reports it as unused code.
+Take the right behaviour from the description, the project's docs, or what the old code did. Pick the quote that says it most directly; if none does, drop the suspicion. If the description and the code comments disagree, that disagreement is the finding. Quotes may come from the description, or from docs, config files and docstrings at the new version; for a file, use `"quote_source": "path"` and `"quote_path"`. A script people run may name its own `if __name__ == "__main__":` line as the entry. If nothing uses the code yet, leave out `entry`.
 
 Skip a suspicion only when the code or docs show it is intended. "It was already like that" is not a reason when the change is about that very thing.
 
@@ -61,6 +61,8 @@ Skip a suspicion only when the code or docs show it is intended. "It was already
 python -m dopemux.breaker prove --dir "$DIR"
 ```
 
+`prove` skips what hasn't changed, and exit code 10 means open faults, not an error.
+
 Fix any test that failed through its own fault: bad setup, an unrealistic mock, a wrong name. Check this most carefully where the result says the old code failed the same way.
 
 ## 3. Fix: the agent that wrote the code
@@ -69,10 +71,10 @@ Read `$DIR/FIX.md`. For each fault:
 
 - Fix the code, not the test. Fix the cause once, so its siblings go too.
 - Keep the useful tests in the project's own suite.
-- If it should not be fixed, say so with a reason the owner can judge:
+- If it should not be fixed, say so with a reason the owner can judge, at least 20 characters:
 
 ```bash
-python -m dopemux.breaker answer --dir "$DIR" --suspect NAME --reason "why it should stay"
+python -m dopemux.breaker answer --dir "$DIR" --suspect NAME --reason "intended: say where that is written down"
 ```
 
 Good reasons: it is intended (say where), it cannot happen (say why), or it belongs in another change (say which). "Minor" alone is not one.

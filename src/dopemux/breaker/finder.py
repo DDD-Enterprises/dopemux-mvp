@@ -17,11 +17,28 @@ from typing import Any
 
 from .judge import judge, nodes_pass
 from .runner import check_python
-from .trees import BreakerError, _git, materialize, resolve_sha, tree_digest
+from .trees import (
+    DEFAULT_EXCLUDES,
+    BreakerError,
+    _excluded,
+    _git,
+    materialize,
+    resolve_sha,
+    tree_digest,
+)
 
 MIN_REASON = 20
 _NAME = re.compile(r"[A-Za-z0-9._-]+")
-_ORDER = ("regression", "broken_promise", None)  # worst first; None is unused code
+_KINDS = {  # worst first; None is unused code
+    "regression": "worked before",
+    "broken_promise": "breaks a promise",
+    None: "nothing uses it yet",
+}
+_STATES = ("open", "answered", "fixed")
+_HINTS = {
+    "missing_quote": "quote 20+ characters from PR.md, "
+    "or docs, config or docstrings at the new version"
+}
 
 
 def _load(path: Path) -> Any:
@@ -51,8 +68,8 @@ def start(
     folder: Path,
     *,
     pr_text: Path | None = None,
-) -> bool:
-    """Set up ``folder``; true when the repository has uncommitted changes."""
+) -> list[str]:
+    """Set up ``folder``; returns warnings about what will not be reviewed."""
     root = Path(_git(repo, "rev-parse", "--show-toplevel")).resolve()
     folder = folder.resolve()
     if folder.is_relative_to(root):
@@ -81,7 +98,24 @@ def start(
     _save(
         folder / "change.json", {**change, "base_sha": base_sha, "head_sha": head_sha}
     )
-    return bool(_git(root, "--no-optional-locks", "status", "--porcelain"))
+    return _unreviewed(root, base_sha, head_sha)
+
+
+def _unreviewed(root: Path, base_sha: str, head_sha: str) -> list[str]:
+    warnings = []
+    if _git(root, "--no-optional-locks", "status", "--porcelain"):
+        warnings.append("uncommitted changes; only committed work is reviewed")
+    names = ("diff", "--name-only", "--no-renames", "-z", base_sha, head_sha)
+    changed = _git(root, *names).split("\0")
+    left_out = [
+        item
+        for item in DEFAULT_EXCLUDES
+        if any(_excluded(path, (item,)) for path in changed if path)
+    ]
+    if left_out:
+        folders = ", ".join(left_out)
+        warnings.append(f"left out of the review though changed: {folders}")
+    return warnings
 
 
 def _suspects(folder: Path) -> list[Path]:
@@ -122,7 +156,8 @@ def _faults(folder: Path) -> list[dict[str, Any]]:
             state = "fixed"
         fault = dict(name=path.name, path=path, receipt=receipt, state=state)
         faults.append({**fault, "answer": answer})
-    return sorted(faults, key=lambda f: _ORDER.index(f["receipt"]["kind"]))
+    order = list(_KINDS)
+    return sorted(faults, key=lambda f: order.index(f["receipt"]["kind"]))
 
 
 def has_open(folder: Path) -> bool:
@@ -143,32 +178,50 @@ def _replay(folder: Path, path: Path, options: dict[str, Any]) -> list[str]:
     return command + [w for k, v in flags.items() for w in (f"--{k}", str(v))]
 
 
-def _prove_one(folder: Path, path: Path, head_digest: str, options: dict) -> str:
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _prove_one(
+    folder: Path, path: Path, head_digest: str, version: str, options: dict
+) -> str:
     test, claim = _read_suspect(path)
     out = path / "receipt.json"
     try:
         receipt = _load(out)
     except ValueError:
         receipt = None  # unreadable, so judge again
-    now = (hashlib.sha256(test.encode()).hexdigest(), claim, head_digest)
-    keys = ("test_sha256", "claim", "head_tree_digest")
-    if not receipt or tuple(receipt.get(key) for key in keys) != now:
+    replay = _replay(folder, path, options)
+    pr_text = (folder / "PR.md").read_text(encoding="utf-8")
+    subject = {"test_sha256": _sha256(test), "claim": claim}
+    now = {
+        **subject,
+        "head_tree_digest": head_digest,
+        "pr_sha256": _sha256(pr_text),
+        "python_version": version,
+        "replay": shlex.join(replay),  # python path, repeats and timeout
+    }
+    if not receipt or any(receipt.get(key) != value for key, value in now.items()):
         verdict = judge(
             folder / "base",
             folder / "head",
             path / "test.py",
             claim,
-            pr_text=(folder / "PR.md").read_text(encoding="utf-8"),
-            replay=_replay(folder, path, options),
+            pr_text=pr_text,
+            replay=replay,
             **options,
         )
+        # An answer and a recheck speak of one test and claim, not of the settings.
+        if receipt and any(receipt.get(key) != now[key] for key in subject):
+            for stale in ("recheck.json", "answer.json"):
+                (path / stale).unlink(missing_ok=True)
         receipt = verdict.receipt.to_dict()
-        for stale in ("recheck.json", "answer.json"):  # they spoke of the old test
-            (path / stale).unlink(missing_ok=True)
         _write(out, verdict.receipt.to_json())
     if _is_proven(receipt):
-        return f"proven ({receipt['kind'] or 'unused code'})"
-    return f"not proven ({receipt['reason']})"
+        return f"proven ({_KINDS[receipt['kind']]})"
+    reason = receipt["reason"]
+    hint = f": {_HINTS[reason]}" if reason in _HINTS else ""
+    return f"not proven ({reason}{hint})"
 
 
 def prove(
@@ -184,14 +237,14 @@ def prove(
     _change(folder)
     if repeats < 2 or jobs < 1:
         raise BreakerError("--repeats must be at least 2 and --jobs at least 1")
-    check_python(python)
+    version = check_python(python)
     digest = tree_digest(folder / "head")
-    options = dict(repeats=repeats, timeout=timeout, python=python)
+    options = dict(repeats=repeats, timeout=float(timeout), python=python)
 
     def one(path: Path) -> str:
         name = path.name if _NAME.fullmatch(path.name) else repr(path.name)
         try:
-            return f"{name}: {_prove_one(folder, path, digest, options)}"
+            return f"{name}: {_prove_one(folder, path, digest, version, options)}"
         except Exception as exc:  # one broken suspect must not stop the others
             return f"{name}: invalid: {' '.join(str(exc).split())}"
 
@@ -218,7 +271,8 @@ def recheck(
             passed = nodes_pass(fault["receipt"], tree, python=python)
             result = "fixed" if passed else "still_broken"
             _save(fault["path"] / "recheck.json", {"head_sha": sha, "result": result})
-            return f"{fault['name']}: {result}"
+            said = ", answered" if fault["answer"] and not passed else ""
+            return f"{fault['name']}: {result}{said}"
 
         with ThreadPoolExecutor(jobs) as pool:
             lines = list(pool.map(one, _faults(folder)))
@@ -254,7 +308,7 @@ def _describe(number: int, fault: dict[str, Any]) -> str:
     claim = receipt["claim"]
     entry = claim.get("entry")
     if receipt["kind"] is None:
-        reached = "nothing uses it yet"
+        reached = _KINDS[None]
     else:
         reached = isinstance(entry, dict) and entry.get("path") or "not stated"
     lines = [
@@ -262,8 +316,15 @@ def _describe(number: int, fault: dict[str, Any]) -> str:
         "",
         f"- Fault name: {fault['name']}",
         f"- Changed file: {_line(claim.get('file') or 'not stated')}",
-        f"- How it is reached: {_line(reached)}",
+        f"- Reached through (says the reviewer): {_line(reached)}",
     ]
+    if receipt["kind"] == "regression":
+        lines.append("- Evidence: worked before this change, fails now")
+    else:
+        lines.append(
+            "- Evidence: fails, and the reviewer says it breaks this promise: "
+            f'"{_line(claim.get("quote"))}"'
+        )
     if receipt["reason"].endswith("base already failed the same way"):
         lines.append("- Note: the old code failed the same way.")
     failure = next(
@@ -295,6 +356,12 @@ def _write_fix(folder: Path) -> None:
     extra = [] if python == sys.executable else ["--python", python]
     again = _command(folder, "recheck", "--head", "HEAD", *extra)
     refuse = _command(folder, "answer", "--suspect", "NAME", "--reason", "WHY")
+    read = ""
+    if any(f["receipt"]["kind"] != "regression" for f in faults):
+        read = (
+            "\nWhere the evidence is a promise, read the quote first; "
+            "if it doesn't say that,\nanswer the fault instead of changing the code.\n"
+        )
     intro = f"""# Faults to fix
 
 1. Fix the code, not the test.
@@ -302,7 +369,7 @@ def _write_fix(folder: Path) -> None:
 3. Run the project's tests.
 4. Commit.
 5. Recheck: `{again}`
-
+{read}
 For a fault that should not be fixed, say why: `{refuse}`
 """
     parts = [_describe(number, fault) for number, fault in enumerate(faults, 1)]
@@ -328,11 +395,16 @@ def summary(folder: Path) -> str:
     proven = {fault["name"] for fault in faults}
     rest = [_not_proven(p) for p in _suspects(folder) if p.name not in proven]
     states = [fault["state"] for fault in faults]
-    counts = ", ".join(f"{s} {states.count(s)}" for s in ("fixed", "answered", "open"))
+    counts = ", ".join(f"{s} {states.count(s)}" for s in reversed(_STATES))
     tested = len(faults) + rest.count("unproven")
     total = f"Suspicions tested {tested}, proven {len(faults)}, {counts}."
-    lines = ["# Bug finder", "", total, ""]
-    for fault in faults:
+    worked = sum(fault["receipt"]["kind"] == "regression" for fault in faults)
+    strength = (
+        f"Worked before and broke: {worked}. "
+        f"Rest on a promise as the reviewer reads it: {len(faults) - worked}."
+    )
+    lines = ["# Bug finder", "", total, "", strength, ""]
+    for fault in sorted(faults, key=lambda f: _STATES.index(f["state"])):
         line = f"- {fault['state']}: {_summary_of(fault)}"
         if fault["state"] == "answered":
             line += f" ({_line(fault['answer']['reason'])})"

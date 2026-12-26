@@ -143,11 +143,10 @@ def _score(args: argparse.Namespace) -> int:
 
 def _finder(args: argparse.Namespace) -> int:
     if args.command == "start":
-        dirty = finder.start(
+        warnings = finder.start(
             args.repo, args.base, args.head, args.dir, pr_text=args.pr_text
         )
-        if dirty:
-            warning = "uncommitted changes; only committed work is reviewed"
+        for warning in warnings:
             print(f"breaker: warning: {warning}", file=sys.stderr)
         return EXIT_OK
     if args.command in ("prove", "recheck") and "/" in args.python:

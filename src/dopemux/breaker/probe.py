@@ -47,12 +47,31 @@ def _is_project_code(filename: str) -> bool:
     return relative is not None and os.path.basename(relative) != "conftest.py"
 
 
+def _runs_project(command: Any, cwd: Any) -> bool:
+    """A command line that names a file in the tree, or ``-m`` a module in it."""
+    if isinstance(command, (str, bytes, os.PathLike)):
+        command = [command]
+    words = [os.fsdecode(word) for word in command]
+    here = os.fsdecode(cwd or os.getcwd())
+    paths = [os.path.join(here, word) for word in words]
+    for flag, module in zip(words, words[1:]):
+        if flag == "-m":
+            parts = module.split(".")
+            for root in (here, *sys.path):
+                stem = os.path.join(root, *parts)
+                paths += [f"{stem}.py", os.path.join(stem, "__main__.py")]
+    return any(os.path.isfile(p) and _is_project_code(p) for p in paths)
+
+
 def _audit(event: str, args: tuple) -> None:
     """Flag a ``.py`` read whose nearest non-stdlib caller is the candidate test.
 
-    Also notes project code run by path, which never appears in ``sys.modules``.
+    Also notes project code run by path or as a command, which never appears in
+    ``sys.modules``.
     """
     if event == "exec" and _is_project_code(getattr(args[0], "co_filename", "/")):
+        _state["ran_project"] = True
+    if event == "subprocess.Popen" and _runs_project(args[1], args[2]):
         _state["ran_project"] = True
     if event != "open" or not isinstance(args[0], str) or not args[0].endswith(".py"):
         return

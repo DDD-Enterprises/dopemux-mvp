@@ -18,6 +18,7 @@ class Receipt:
     head_tree_digest: str
     test_sha256: str
     test_text: str
+    pr_sha256: str
     claim: dict[str, Any]
     verdict: str  # BLOCK | NOTE | FLAKY | NO_BREAK
     kind: str | None  # regression | broken_promise

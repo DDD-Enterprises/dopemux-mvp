@@ -9,7 +9,7 @@ from typing import Any, Mapping
 
 MIN_QUOTE = 20
 MIN_ENTRY = 8
-_DOC_SUFFIXES = (".md", ".rst", ".txt", ".adoc")
+_DOC_SUFFIXES = (".md", ".rst", ".txt", ".adoc", ".yaml", ".yml", ".json", ".toml")
 _READERS = ("open", "read_text", "read_bytes", "getline", "getlines")
 _GETSOURCE = ("getsource", "getsourcelines")
 
@@ -85,7 +85,9 @@ def quote_is_real(claim: Mapping[str, Any], head_tree: Path, pr_text: str) -> bo
 
 
 _MAIN_GUARD = re.compile(r"^if __name__ == [\"']__main__[\"']:", re.MULTILINE)
-_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)(test_[^/]*|conftest)\.py$")
+_TEST_PATH = re.compile(
+    r"(^|/)(tests?|__tests__)/|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$"
+)
 
 
 def entry_is_real(claim: Mapping[str, Any], head_tree: Path) -> bool:

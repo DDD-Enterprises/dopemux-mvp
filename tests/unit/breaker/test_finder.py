@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shlex
+import sys
 
 import pytest
 
@@ -77,7 +78,7 @@ def test_from_suspicion_to_fixed(repo, box, capsys):
 
     folder = suspect(box, "subtracts")
     assert run("prove", box) == 10
-    assert "subtracts: proven (regression)" in capsys.readouterr().out
+    assert "subtracts: proven (worked before)" in capsys.readouterr().out
     receipt = read(folder / "receipt.json")
     text = fix_md(box)
     for part in ("add() subtracts", "calc.py", "app.py", "def test_add", "AssertionE"):
@@ -164,7 +165,7 @@ def test_an_answer_closes_a_fault(repo, box, capsys):
     commit(repo, {"other.py": ""})
     assert run("recheck", box, "--head", "HEAD") == 0  # the answer still stands
     assert read(folder / "recheck.json")["result"] == "still_broken"
-    capsys.readouterr()
+    assert "subtracts: still_broken, answered" in capsys.readouterr().out
     assert run("status", box) == 0
     out = capsys.readouterr().out
     assert f"- answered: add() subtracts ({ANSWER})" in out
@@ -239,3 +240,85 @@ def test_prove_judges_again_only_when_something_changed(repo, box):
     assert run("prove", box) == 10  # a new claim drops the old answer
     assert not (folder / "answer.json").exists()
     assert "another fault" in fix_md(box)
+
+
+def test_each_fault_says_how_strong_it_is(repo, box, tmp_path, capsys):
+    commit(repo, {"extra.py": "def double(n):\n    return n\n"})
+    write(tmp_path, {"pr.md": QUOTE})
+    start(repo, box, "--pr-text", tmp_path / "pr.md")
+    test = "def test_double():\n    import extra\n\n    assert extra.double(2) == 4\n"
+    claim = {"summary": "double() does not", "file": "extra.py", "quote": QUOTE}
+    suspect(box, "unused", test, claim)
+    write(repo, {"use.py": "print(1)\n"})
+    suspect(box, "no-quote", test, {**claim, "quote": "nowhere to be found at all"})
+    capsys.readouterr()
+    assert run("prove", box) == 10
+    out = capsys.readouterr().out
+    assert "unused: proven (nothing uses it yet)" in out
+    hint = out.split("no-quote: not proven (")[1].split(")")[0]
+    assert hint.startswith("missing_quote: ") and "docstrings" in hint
+    assert len(hint.split()) < 20
+
+    promise = "read the quote first"
+    text = fix_md(box)
+    assert f'breaks this promise: "{QUOTE}"' in text and promise in text
+    assert "- Reached through (says the reviewer): nothing uses it yet" in text
+
+    suspect(box, "subtracts")
+    assert run("prove", box) == 10
+    text = fix_md(box)
+    assert "- Evidence: worked before this change, fails now" in text
+    assert "- Reached through (says the reviewer): app.py" in text
+    capsys.readouterr()
+    run("status", box)
+    out = capsys.readouterr().out
+    line = "Worked before and broke: 1. Rest on a promise as the reviewer reads it: 1."
+    assert out.index("open 2.") < out.index(line) < out.index("- open")
+
+    run("answer", box, "--suspect", "unused", "--reason", ANSWER)
+    assert promise not in fix_md(box)
+
+
+def test_status_lists_open_then_answered_then_fixed(repo, box, capsys):
+    start(repo, box)
+    for name in "abc":
+        suspect(box, name, claim={**CLAIM, "summary": f"fault {name}"})
+    run("prove", box)
+    write(box / "suspects/a", {"recheck.json": '{"head_sha": "0", "result": "fixed"}'})
+    run("answer", box, "--suspect", "b", "--reason", ANSWER)
+    capsys.readouterr()
+    run("status", box)
+    lines = capsys.readouterr().out.splitlines()
+    states = [line.split(":")[0] for line in lines if line.startswith("- ")]
+    assert states == ["- open", "- answered", "- fixed"]
+
+
+def test_prove_judges_again_when_the_settings_change(repo, box, tmp_path):
+    start(repo, box)
+    folder = suspect(box, "subtracts")
+    other = write(tmp_path, {"py": f'#!/bin/sh\nexec {sys.executable} "$@"\n'}) / "py"
+    other.chmod(0o755)
+    run("prove", box)
+    run("answer", box, "--suspect", "subtracts", "--reason", ANSWER)
+
+    def judged_again(*args) -> bool:
+        before = (folder / "receipt.json").stat().st_mtime_ns
+        assert run("prove", box, *args) == 0  # the answer stands: same test
+        return (folder / "receipt.json").stat().st_mtime_ns != before
+
+    assert not judged_again()
+    assert not judged_again("--timeout", "120")  # the default, spelled out
+    assert judged_again("--timeout", "60")
+    assert judged_again("--repeats", "3")
+    assert judged_again("--python", other)
+    assert judged_again()
+    write(box, {"PR.md": "a new description"})
+    assert judged_again()
+
+
+def test_start_names_left_out_folders_that_the_change_touches(repo, box, capsys):
+    commit(repo, {"reports/calc.py": CALC, "web/node_modules/x.js": "1"})
+    assert start(repo, box) == 0
+    err = capsys.readouterr().err
+    assert "left out" in err and "reports, node_modules" in err
+    assert "proof" not in err
