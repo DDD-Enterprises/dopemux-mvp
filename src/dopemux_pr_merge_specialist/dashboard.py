@@ -4,6 +4,7 @@ import argparse
 import difflib
 import json
 import os
+import re
 import select
 import sys
 import termios
@@ -83,6 +84,11 @@ class QueueState:
         if 0 <= self.active_index < len(self.prs):
             return self.prs[self.active_index]
         return None
+
+
+# Arrow and other special-key sequences, ending in a letter or "~".
+_KEY_SEQUENCE = re.compile(rb"\x1b(?:\[\[?[0-9;:<=>?]*|O[0-9;]*)[A-Za-z~]")
+_PARTIAL_KEY_SEQUENCE = re.compile(rb"\x1b(?:\[\[?[0-9;:<=>?]*|O[0-9;]*)?$")
 
 
 class DopemuxDashboard:
@@ -555,6 +561,21 @@ class DopemuxDashboard:
             f"Autopilot: reassessed queue using {strategy.upper()} strategy."
         )
 
+    def _drop_waiting_input(self) -> bytes:
+        """Discard typed-ahead input; returns its ordinary keys."""
+        dropped = b""
+        while True:
+            # Terminals send a long paste in pieces about 10 ms apart, and a
+            # sequence cut off mid-way gets longer to finish arriving.
+            wait = 0.05 if _PARTIAL_KEY_SEQUENCE.search(dropped) else 0.025
+            if not select.select([self._input_fd], [], [], wait)[0]:
+                break
+            data = os.read(self._input_fd, 1024)
+            if not data:
+                break
+            dropped += data
+        return _KEY_SEQUENCE.sub(b"", dropped)
+
     def _decode_input_choice(self, char: str) -> Optional[str]:
         if char in {"\x03", "\x04"}:
             return "Q"
@@ -562,8 +583,10 @@ class DopemuxDashboard:
             if self._input_fd is None:
                 return "Q"
             suffix = ""
+            complete = False
             deadline = time.monotonic() + 0.2
-            while len(suffix) < 8 and time.monotonic() < deadline:
+            # No length cap: an unread tail would be taken as commands.
+            while time.monotonic() < deadline:
                 timeout = max(0.0, min(0.05, deadline - time.monotonic()))
                 rlist, _, _ = select.select([self._input_fd], [], [], timeout)
                 if not rlist:
@@ -572,18 +595,21 @@ class DopemuxDashboard:
                     "utf-8", errors="ignore"
                 )
                 if suffix.startswith("O") and len(suffix) >= 2 and suffix[-1:].isalpha():
+                    complete = True
                     break
                 if suffix.startswith("[") and len(suffix) >= 2 and (
                     suffix[-1:].isalpha() or suffix.endswith("~")
                 ):
+                    complete = True
                     break
-            if not suffix:
+            # Escape itself (nothing, or an ordinary key, after ESC), or a cut-off
+            # sequence whose late bytes must not be read as commands.
+            if not complete:
                 return "Q"
-            if suffix[0] in {"[", "O"}:
-                if suffix.endswith("A"):
-                    return "UP"
-                if suffix.endswith("B"):
-                    return "DOWN"
+            if suffix.endswith("A"):
+                return "UP"
+            if suffix.endswith("B"):
+                return "DOWN"
             return None
         return char.upper()
 
@@ -938,10 +964,26 @@ class DopemuxDashboard:
                             break
                         time.sleep(timeout)
                     else:
-                        rlist, _, _ = select.select([sys.stdin], [], [], timeout)
+                        rlist, _, _ = select.select([self._input_fd], [], [], timeout)
                         if rlist:
-                            char = sys.stdin.read(1)
-                            choice = self._decode_input_choice(char)
+                            # Not sys.stdin.read: it buffers the rest of a key
+                            # sequence where select() on the fd cannot see it.
+                            char = os.read(self._input_fd, 1).decode(
+                                "utf-8", errors="ignore"
+                            )
+                            # "" keeps an ignored key from starting an autopilot step.
+                            choice = self._decode_input_choice(char) or ""
+                            # One key per read: keys queued behind it never run,
+                            # except those that stop the dashboard or autopilot.
+                            dropped = self._drop_waiting_input()
+                            if any(key in dropped for key in b"qQ\x03\x04\x1b"):
+                                choice = "Q"
+                            elif (
+                                self.state.auto_pilot
+                                and choice != "Q"
+                                and b"X" in dropped.upper()
+                            ):
+                                choice = "X"
                     if choice is None and self.state.auto_pilot:
                         ready_pr_ids = [
                             int(pr["pr_id"])
@@ -1018,6 +1060,8 @@ class DopemuxDashboard:
                             live.update(self.render())
                             time.sleep(0.5)
                         self.state.status_message = "BULK APPROVAL COMPLETE."
+                    elif not self.state.active_pr:
+                        continue  # the remaining keys all act on a PR
                     elif choice in ("UP", "DOWN") or (
                         choice == "S" and not self.state.auto_pilot
                     ):
