@@ -3,17 +3,40 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 _SECRET_QUERY_RE = re.compile(
     r"([?&](?:key|api[_-]?key|token|access[_-]?token|secret)=)[^&\s]+", re.IGNORECASE
 )
-_SECRET_ASSIGN_RE = re.compile(
-    r"(?i)((?:[\"']?([A-Za-z_][A-Za-z0-9_-]*)[\"']?\s*[:=]\s*)[\"']?)([^\"',\s\]\}]+)([\"']?)"
+# A quote as it appears in source, or with the backslashes JSON nesting adds.
+_QUOTE = r"\\{0,64}(?:\"\"\"|\'\'\'|[\"'])"
+_ASSIGN_KEY_RE = re.compile(
+    # Whole names only: starting mid-name is quadratic on long identifiers.
+    rf"(?<![A-Za-z0-9_-])([A-Za-z0-9_-]+)(?:{_QUOTE})?"
+    r"\s*(?:=>|:=|={1,3}|:)\s*"
 )
+# In `password: str = "x"` the value comes after the annotation. Tried only once the
+# name is known to be sensitive, or `try:` would swallow the name on the next line.
+_ANNOTATION_RE = re.compile(
+    rf"[A-Za-z_][\w.\[\]|, ]{{0,60}}?\s*=\s*(?=[A-Za-z]{{0,2}}{_QUOTE})"
+)
+_QUOTED_VALUE_RE = re.compile(
+    rf"(?:[bfruBFRU]{{1,2}})?(?P<quote>{_QUOTE})"
+    r"(?P<value>(?:(?!(?P=quote))(?:\\.|[^\\\n\r])){1,4000}?)(?P=quote)"
+)
+_BARE_VALUE_RE = re.compile(
+    rf"(?:{_QUOTE})?(?P<value>(?:(?!\\{{1,64}}[\"'])[^\"',\s\]\}}])+)"
+)
+# The two marks this module writes; URLs get the bare word.
+_ALREADY_MASKED_RE = re.compile(r"\[REDACTED[^\]\n]*\]|REDACTED(?![A-Za-z0-9_-])")
 _BEARER_INLINE_RE = re.compile(r"(?i)(\bBearer\s+)([^\s,;]+)")
-_AUTH_HEADER_RE = re.compile(
-    r"(?i)((?:[\"']?\b(?:Authorization|x-goog-api-key)\b[\"']?\s*[:=]\s*)[\"']?)([^\n\r\"']+)([\"']?)"
+_AUTH_KEY_RE = re.compile(
+    rf"(?i)\b(?:Authorization|x-goog-api-key)\b(?:{_QUOTE})?\s*[:=]\s*"
+)
+# To the end of the header, through quoted parameters such as `token="..."`.
+_AUTH_VALUE_RE = re.compile(
+    rf"(?:{_QUOTE})?(?P<value>(?:(?!\\{{1,64}}[\"'])[^\n\r\"'])+"
+    r"(?:(?<==)\\*[\"'][^\"'\n\r]*[\"'](?:(?!\\{1,64}[\"'])[^\n\r\"'])*)*)"
 )
 _PRIVATE_KEY_BLOCK_RE = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
@@ -68,6 +91,8 @@ _SAFE_SENSITIVE_KEYS = {
     "output_token_limit",
     "nextpagetoken",
     "page_token",
+    # An artifact name used as an item id prefix: `SECRETS_RISK_LOCATIONS:7b19ad3c`.
+    "secrets_risk_locations",
 }
 
 # Fragments that mark a JSON/assign key as secret-bearing (R3-010 expanded).
@@ -152,19 +177,44 @@ def sanitize_text_for_output(text: str) -> str:
     value = str(text)
     value = _PRIVATE_KEY_BLOCK_RE.sub(REDACTION_TOKEN_PRIVATE_KEY, value)
     value = _SECRET_QUERY_RE.sub(r"\1REDACTED", value)
-    value = _AUTH_HEADER_RE.sub(rf"\1{REDACTION_TOKEN}\3", value)
-    value = _SECRET_ASSIGN_RE.sub(_redact_secret_assignment, value)
+    value = _redact_values(value, _AUTH_KEY_RE, _AUTH_VALUE_RE)
+    value = _redact_values(value, _ASSIGN_KEY_RE, _BARE_VALUE_RE, _is_sensitive_key)
     value = _BEARER_INLINE_RE.sub(rf"\1{REDACTION_TOKEN}", value)
     value = _PROVIDER_TOKEN_RE.sub(REDACTION_TOKEN, value)
     return value
 
 
-def _redact_secret_assignment(match: re.Match[str]) -> str:
-    if not _is_sensitive_key(match.group(2)):
-        return match.group(0)
-    if match.group(3).startswith("[REDACTED"):
-        return match.group(0)
-    return f"{match.group(1)}{REDACTION_TOKEN}{match.group(4)}"
+def _redact_values(
+    text: str,
+    key_re: re.Pattern[str],
+    bare_value_re: re.Pattern[str],
+    is_sensitive: Callable[[str], bool] | None = None,
+) -> str:
+    """Redact the value after each sensitive key.
+
+    A harmless key consumes only itself, so a secret inside its value
+    (`"excerpt": "password=..."`) is still seen.
+    """
+    parts: list[str] = []
+    done = position = 0
+    while key := key_re.search(text, position):
+        position = key.end()
+        if is_sensitive is not None and not is_sensitive(key.group(1).lstrip("-")):
+            continue
+        if annotation := _ANNOTATION_RE.match(text, position):
+            position = annotation.end()
+        found = _QUOTED_VALUE_RE.match(text, position) or bare_value_re.match(
+            text, position
+        )
+        if found is None:
+            continue
+        if masked := _ALREADY_MASKED_RE.match(text, found.start("value")):
+            position = masked.end()
+            continue
+        position = found.end("value")
+        parts += [text[done : found.start("value")], REDACTION_TOKEN]
+        done = position
+    return "".join([*parts, text[done:]])
 
 
 def sanitize_failed_sidecar_text(text: str) -> str:
