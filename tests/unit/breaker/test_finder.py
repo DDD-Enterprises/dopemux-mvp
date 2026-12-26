@@ -9,7 +9,7 @@ import textwrap
 
 import pytest
 
-from dopemux.breaker import score_against_fix
+from dopemux.breaker import finder, score_against_fix
 from dopemux.breaker.cli import main
 
 from .helpers import ADD_TEST, CALC, commit, git, write
@@ -63,7 +63,9 @@ def contents(root) -> dict:
     return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
-def test_from_suspicion_to_fixed(repo, box, capsys):
+def test_from_suspicion_to_fixed(repo, box, capsys, monkeypatch):
+    # Some machines, GitHub's among them, can't block the network and get a warning.
+    monkeypatch.setattr(finder, "network_block", lambda: ("unshare",))
     assert start(repo, box) == 0
     head = git(repo, "rev-parse", "HEAD")
     assert read(box / "change.json") == {
