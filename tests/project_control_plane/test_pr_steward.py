@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 # ---------------------------------------------------------------------------
 # Schema loading
@@ -403,6 +403,114 @@ class TestMissingRequiredIntake:
             created_at=_NOW,
         )
         assert _schema_errors(result) == []
+
+
+class TestAbsentIntakeFields:
+    @pytest.mark.parametrize("field", _SCHEMA["properties"]["intake"]["required"])
+    @pytest.mark.parametrize("absent", [True, False], ids=["absent", "null"])
+    def test_absent_or_null_field_withholds_ready(
+        self, field: str, absent: bool
+    ) -> None:
+        intake = _clean_intake(**{field: None})
+        if absent:
+            del intake[field]
+        result = _assess(intake)
+        assert result["status"] == "BLOCKED"
+        assert "MISSING_REQUIRED_INTAKE" in result["blocked_reasons"]
+        assert _schema_errors(result) == []
+
+    @pytest.mark.parametrize(
+        "field",
+        [
+            "changed_files",
+            "commits",
+            "checks",
+            "reviews",
+            "review_threads",
+            "reviewer_classifications",
+            "unclassified_review_items",
+            "proof_refs",
+            "proof_freshness",
+        ],
+    )
+    @pytest.mark.parametrize("value", [{}, "", False, 0], ids=repr)
+    def test_falsy_wrong_type_is_rejected(self, field: str, value: Any) -> None:
+        with pytest.raises((ValidationError, TypeError)):
+            _assess(_clean_intake(**{field: value}))
+
+    def test_present_but_empty_checks_is_not_missing(self) -> None:
+        result = _assess(_clean_intake(checks=[]))
+        assert result["status"] == "READY"
+
+
+class TestHarvestedCheckConclusions:
+    @pytest.mark.parametrize(
+        "raw_check",
+        [
+            {"context": "ci/build", "state": "ERROR"},
+            {"context": "ci/build", "state": "FAILURE"},
+            {"name": "ci", "conclusion": "STARTUP_FAILURE"},
+            {"name": "ci", "conclusion": "TIMED_OUT"},
+        ],
+    )
+    def test_failed_outcomes_are_failed_checks(self, raw_check: dict) -> None:
+        def runner(args: list[str]) -> str:
+            return json.dumps(
+                {"headRefOid": _HEAD_SHA, "statusCheckRollup": [raw_check]}
+            )
+
+        harvest = harvest_pr_intake(1, repo="owner/repo", runner=runner)
+        assert harvest["intake"]["checks"][0]["conclusion"] == "FAILURE"
+
+
+class TestHarvestedReviewThreads:
+    @staticmethod
+    def _harvest(threads_reply: Any) -> dict:
+        def runner(args: list[str]) -> str:
+            if args[:3] == ["gh", "pr", "view"]:
+                assert "reviewThreads" not in args[args.index("--json") + 1]
+                return json.dumps({"headRefOid": _HEAD_SHA})
+            assert args[:3] == ["gh", "api", "graphql"]
+            assert {"owner=owner", "name=repo", "number=1"} <= set(args)
+            if isinstance(threads_reply, Exception):
+                raise threads_reply
+            return threads_reply
+
+        return harvest_pr_intake(1, repo="owner/repo", runner=runner)["intake"]
+
+    @staticmethod
+    def _reply(nodes: list, has_next: bool = False) -> str:
+        threads = {"nodes": nodes, "pageInfo": {"hasNextPage": has_next}}
+        return json.dumps(
+            {"data": {"repository": {"pullRequest": {"reviewThreads": threads}}}}
+        )
+
+    def test_threads_are_read_through_graphql(self) -> None:
+        intake = self._harvest(
+            self._reply([{"isResolved": False}, {"isResolved": True}])
+        )
+        assert intake["review_threads"] == [
+            {"resolved": False, "blocking": True},
+            {"resolved": True, "blocking": False},
+        ]
+        assert intake["intake_completeness"]["review_threads"] == "COMPLETE"
+
+    @pytest.mark.parametrize(
+        "threads_reply",
+        [
+            ValueError("gh command failed"),
+            "not json",
+            json.dumps({"data": {"repository": None}}),
+            json.dumps({"errors": [{"message": "denied"}]}),
+        ],
+    )
+    def test_unreadable_threads_are_unknown(self, threads_reply: Any) -> None:
+        intake = self._harvest(threads_reply)
+        assert intake["intake_completeness"]["review_threads"] == "UNKNOWN"
+
+    def test_truncated_threads_are_unknown(self) -> None:
+        intake = self._harvest(self._reply([{"isResolved": True}], has_next=True))
+        assert intake["intake_completeness"]["review_threads"] == "UNKNOWN"
 
 
 # ---------------------------------------------------------------------------

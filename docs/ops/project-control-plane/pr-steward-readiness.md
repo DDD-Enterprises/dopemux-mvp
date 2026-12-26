@@ -70,14 +70,14 @@ READY is withheld when **any** of the following conditions holds.
 | `blocked_reason` | Trigger condition |
 |---|---|
 | `STALE_PROOF` | `proof_freshness` is `STALE`, `MISSING`, or `UNKNOWN` |
-| `FAILED_CHECK` | Any check has `conclusion == "FAILURE"` |
+| `FAILED_CHECK` | Any check has `conclusion == "FAILURE"` (the harvester maps errored, timed-out and startup-failed checks to it) |
 | `STALE_CHECK` | Any check has `stale_to_head == true` or `conclusion` in `{STALE, PENDING, UNKNOWN}` |
 | `UNKNOWN_REVIEWER_OR_BOT` | Any `reviewer_classifications` entry has `kind == "UNKNOWN"` |
 | `UNCLASSIFIED_REVIEW_ITEM` | `unclassified_review_items` is non-empty |
 | `UNRESOLVED_BLOCKING_THREAD` | Any review thread has `blocking == true` and `resolved == false` |
 | `DIFF_OUTSIDE_ALLOWLIST` | `diff_escapes_allowlist == true` |
 | `MISSING_SECURITY_RELEASE_APPROVAL` | `security_release_required == true` and `security_release_approved == false` |
-| `MISSING_REQUIRED_INTAKE` | `intake` is `null`, missing, or `head_sha` is falsy |
+| `MISSING_REQUIRED_INTAKE` | `intake` is `null`, any intake field is absent or `null`, or `head_sha` is falsy |
 | `INCOMPLETE_INTAKE` | Any `intake_completeness` category is not `COMPLETE` |
 | `UNKNOWN` | Reserved for unclassifiable blocking conditions |
 
@@ -131,7 +131,7 @@ result = harvest_pr_intake(
 )
 ```
 
-Read-only harvester using `gh pr view`. Returns `{pr_ref, head_sha, intake}`. The `runner` parameter accepts a callable for injecting a fake in tests — no real subprocess runs in unit tests.
+Read-only harvester using `gh pr view` and, for review threads, a `gh api graphql` query. If the threads cannot be read, or there are more than 100, `review_threads` completeness is `UNKNOWN`. Returns `{pr_ref, head_sha, intake}`. The `runner` parameter accepts a callable for injecting a fake in tests — no real subprocess runs in unit tests.
 
 > **Note**: The raw harvest marks proof refs, proof freshness, review comments, issue comments, allowlist, and security/release approval as incomplete because `gh pr view` alone does not prove those categories. A harvested-only signal therefore can never be `READY` — callers must supply complete category evidence externally (for example, by reading proof artifacts, review/comment surfaces, allowlist results, and security/release approvals before calling `assess_merge_readiness`).
 
