@@ -1,0 +1,297 @@
+PASS price card: two models parsed
+PASS s2 example: computed 0.06 vs stated 0.0600
+PASS MTO-01 estimate: computed 0.06 vs stated 0.0600
+PASS MTO-01 charge: computed 0.06 vs stated 0.0600
+PASS MTO-01 wrong sum: computed 0.12 vs stated 0.1200
+PASS MTO-02 E-0201: computed 0.06 vs stated 0.0600
+PASS MTO-02 project total: computed 0.085 vs stated 0.0850
+PASS MTO-02 unattributed: computed 0.025 vs stated 0.0250
+PASS MTO-03 E-0301: computed 0.03 vs stated 0.0300
+PASS MTO-03 E-0302: computed 0.015 vs stated 0.0150
+PASS MTO-03 wrong join: computed 0.045 vs stated 0.0450
+PASS MTO-04 child charges
+PASS MTO-04 total: computed 0.09 vs stated 0.0900
+PASS MTO-04 rollup = children
+PASS MTO-04 wrong sum: computed 0.18 vs stated 0.1800
+PASS MTO-04 wrong tokens 30,000
+PASS MTO-05 known tokens
+PASS MTO-05 known estimate: computed 0.045 vs stated 0.0450
+PASS MTO-05 parent price: computed 0.06 vs stated 0.0600
+PASS MTO-05 token gap
+PASS MTO-05 money gap: computed 0.015 vs stated 0.0150
+PASS MTO-05 wrong sum: computed 0.105 vs stated 0.1050
+PASS MTO-06 charges
+PASS MTO-06 total: computed 0.06 vs stated 0.0600
+PASS MTO-06 by deliveries: computed 0.09 vs stated 0.0900
+PASS MTO-06 by equal values: computed 0.03 vs stated 0.0300
+PASS MTO-07 inclusive report
+PASS MTO-07 charges
+PASS MTO-07 total: computed 0.083 vs stated 0.0830
+PASS MTO-07 wrong tokens
+PASS MTO-07 report at larch: computed 0.15 vs stated 0.1500
+PASS MTO-08 limit: computed 0.08 vs stated 0.0800
+PASS MTO-08 E-0802: computed 0.06 vs stated 0.0600
+PASS MTO-08 K-0801: computed 0.05 vs stated 0.0500
+PASS MTO-08 high bound: computed 0.14 vs stated 0.1400
+PASS MTO-08 final: computed 0.11 vs stated 0.1100
+PASS MTO-09 rowan: computed 0.016 vs stated 0.0160
+PASS MTO-09 wrong larch: computed 0.06 vs stated 0.0600
+PASS MTO-10 charges
+PASS MTO-10 total: computed 0.06 vs stated 0.0600
+PASS MTO-11 limit: computed 0.08 vs stated 0.0800
+PASS MTO-11 client estimate: computed 0.0424 vs stated 0.0424
+PASS MTO-11 invoice: computed 0.058 vs stated 0.0580
+PASS MTO-11 undelivered tokens
+PASS MTO-11 undelivered value: computed 0.0156 vs stated 0.0156
+PASS MTO-11 first event = 0.400 s
+PASS MTO-11 first token = 1.900 s
+PASS MTO-11 disconnect = 6.000 s
+PASS MTO-12 first event = 0.300 s
+PASS MTO-12 limit: computed 0.04 vs stated 0.0400
+PASS MTO-13 unit prices
+PASS MTO-13 total: computed 0.0412 vs stated 0.0412
+PASS MTO-13 charge: computed 0.0412 vs stated 0.0412
+PASS MTO-13 prompt 14,000 / 26,000
+PASS MTO-13 wrong price: computed 0.0892 vs stated 0.0892
+PASS MTO-14 gross: computed 0.06 vs stated 0.0600
+PASS MTO-14 net: computed 0 vs stated 0.0000
+PASS MTO-15 estimate: computed 0.06 vs stated 0.0600
+PASS MTO-15 debit: computed 0.06 vs stated 0.0600
+PASS MTO-16 charges
+PASS MTO-16 total: computed 0.1 vs stated 0.1000
+PASS MTO-17 charges
+PASS MTO-17 net: computed 0.03 vs stated 0.0300
+PASS MTO-18 charges
+PASS MTO-18 total: computed 0.056 vs stated 0.0560
+PASS MTO-18 A join before: computed 0.031 vs stated 0.0310
+PASS MTO-18 B join after: computed 0.036 vs stated 0.0360
+PASS F1 E-F1 value: computed 0.058 vs stated 0.0580
+PASS F1 E-F2 value: computed 0.0172 vs stated 0.0172
+PASS F1 E-F3 value: computed 0.016 vs stated 0.0160
+PASS F1 E-F4 value: computed 0.008 vs stated 0.0080
+PASS F1 E-F5 value: computed 0.026 vs stated 0.0260
+PASS F1 token totals
+PASS F1 value total: computed 0.1252 vs stated 0.1252
+PASS F1 charges equal price-card values
+PASS F1 reversal: computed 0.026 vs stated 0.026
+PASS F1 T1 high bound: computed 0.1312 vs stated 0.1312
+PASS F1 T1 arm A high: computed 0.1152 vs stated 0.1152
+PASS F1 T1 arm B high: computed 0.016 vs stated 0.0160
+PASS F1 gross: computed 0.1172 vs stated 0.1172
+PASS F1 net: computed 0.0912 vs stated 0.0912
+PASS F1 arm A gross: computed 0.1012 vs stated 0.1012
+PASS F1 arm A net: computed 0.0752 vs stated 0.0752
+PASS F1 identity 1: 4 = 3 + 1
+PASS F1 identity 2: 4 = 2 + 1 + 1
+PASS F1 identity 3: hops = sends = 4
+PASS F1 identity 4: 5 = 4 + 1
+PASS F1 identity 5: 5 = 4 cash + 1 allowance + 0
+PASS F1 identity 6: deliveries 5 = 4 distinct + 1 replay
+PASS F1 identity 7: rollup unit by unit
+PASS F1 identity 8: U-F3
+PASS F1 identity 9: computed 0.1172 vs stated 0.1172
+PASS F1 identity 10
+PASS F1 identity 11
+PASS F1 identity 12
+PASS F1 identity 13: computed 0.1172 vs stated 0.1172
+PASS F1 catch: three seen: computed 0.0912 vs stated 0.0912
+PASS F1 has 13 identities
+PASS F1 E-F1 timing order
+PASS F1 E-F2 timing order
+PASS F1 E-F3 timing order
+PASS section 4 totals
+PASS MTO-01 has one Hold line
+PASS MTO-02 has one Hold line
+PASS MTO-03 has one Hold line
+PASS MTO-04 has one Hold line
+PASS MTO-05 has one Hold line
+PASS MTO-06 has one Hold line
+PASS MTO-07 has one Hold line
+PASS MTO-08 has one Hold line
+PASS MTO-09 has one Hold line
+PASS MTO-10 has one Hold line
+PASS MTO-11 has one Hold line
+PASS MTO-12 has one Hold line
+PASS MTO-13 has one Hold line
+PASS MTO-14 has one Hold line
+PASS MTO-15 has one Hold line
+PASS MTO-16 has one Hold line
+PASS MTO-17 has one Hold line
+PASS MTO-18 has one Hold line
+PASS 7 NO NEW HOLD / 11 HOLD (NO NEW HOLD: [1, 3, 4, 6, 7, 13, 14])
+PASS cache allowed only on S-1301 and S-F1: ['S-1301', 'S-F1']
+PASS no START has both token limits and cache use
+PASS F1 cache units only under S-F1
+PASS MTO-08 E-0802 within START limits
+PASS MTO-08 E-0801 within START limits
+PASS MTO-11 E-1101 within START limits
+PASS F1 E-F5 within START limits
+PASS larch is the highest rate for uncached input and output
+PASS one trigger time per HOLD ledger
+PASS MTO-02 HOLD starts at 2031-05-13T00:10:00Z
+PASS MTO-02 has a record at 2031-05-13T00:10:00Z
+PASS MTO-02 HOLD line gives a reason
+PASS MTO-05 HOLD starts at 2031-05-13T00:10:00Z
+PASS MTO-05 has a record at 2031-05-13T00:10:00Z
+PASS MTO-05 HOLD line gives a reason
+PASS MTO-08 HOLD starts at 2031-05-12T10:10:31Z
+PASS MTO-08 has a record at 2031-05-12T10:10:31Z
+PASS MTO-08 HOLD line gives a reason
+PASS MTO-09 HOLD starts at 2031-05-12T10:20:08Z
+PASS MTO-09 has a record at 2031-05-12T10:20:08Z
+PASS MTO-09 HOLD line gives a reason
+PASS MTO-10 HOLD starts at 2031-05-12T10:30:07Z
+PASS MTO-10 has a record at 2031-05-12T10:30:07Z
+PASS MTO-10 HOLD line gives a reason
+PASS MTO-11 HOLD starts at 2031-05-12T10:40:07.000Z
+PASS MTO-11 has a record at 2031-05-12T10:40:07.000Z
+PASS MTO-11 HOLD line gives a reason
+PASS MTO-12 HOLD starts at 2031-05-12T10:50:04.200Z
+PASS MTO-12 has a record at 2031-05-12T10:50:04.200Z
+PASS MTO-12 HOLD line gives a reason
+PASS MTO-15 HOLD starts at 2031-05-13T00:10:00Z
+PASS MTO-15 has a record at 2031-05-13T00:10:00Z
+PASS MTO-15 HOLD line gives a reason
+PASS MTO-16 HOLD starts at 2031-05-12T11:30:01.300Z
+PASS MTO-16 has a record at 2031-05-12T11:30:01.300Z
+PASS MTO-16 HOLD line gives a reason
+PASS MTO-17 HOLD starts at 2031-06-09T08:00:00Z
+PASS MTO-17 has a record at 2031-06-09T08:00:00Z
+PASS MTO-17 HOLD line gives a reason
+PASS MTO-18 HOLD starts at 2031-05-13T00:10:00Z
+PASS MTO-18 has a record at 2031-05-13T00:10:00Z
+PASS MTO-18 HOLD line gives a reason
+PASS F1 identities carry an as-of time
+PASS CSV header has 18 fields
+PASS CSV has 26 data rows
+PASS CSV every data row has 18 fields
+PASS one expected tuple per CSV row
+PASS CSV row 1 MTO-01 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 1 UNVERIFIED/NOT_RUN
+PASS CSV row 1 bounds only when no total
+PASS CSV row 1 excluded column filled (free text read by hand)
+PASS CSV row 1 hold equals ledger Hold line
+PASS CSV row 2 MTO-02 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 2 UNVERIFIED/NOT_RUN
+PASS CSV row 2 bounds only when no total
+PASS CSV row 2 excluded column filled (free text read by hand)
+PASS CSV row 2 hold equals ledger Hold line
+PASS CSV row 3 MTO-03 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 3 UNVERIFIED/NOT_RUN
+PASS CSV row 3 bounds only when no total
+PASS CSV row 3 excluded column filled (free text read by hand)
+PASS CSV row 3 hold equals ledger Hold line
+PASS CSV row 4 MTO-04 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 4 UNVERIFIED/NOT_RUN
+PASS CSV row 4 bounds only when no total
+PASS CSV row 4 excluded column filled (free text read by hand)
+PASS CSV row 4 hold equals ledger Hold line
+PASS CSV row 5 MTO-05 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 5 UNVERIFIED/NOT_RUN
+PASS CSV row 5 bounds only when no total
+PASS CSV row 5 excluded column filled (free text read by hand)
+PASS CSV row 5 hold equals ledger Hold line
+PASS CSV row 6 MTO-06 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 6 UNVERIFIED/NOT_RUN
+PASS CSV row 6 bounds only when no total
+PASS CSV row 6 excluded column filled (free text read by hand)
+PASS CSV row 6 hold equals ledger Hold line
+PASS CSV row 7 MTO-07 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 7 UNVERIFIED/NOT_RUN
+PASS CSV row 7 bounds only when no total
+PASS CSV row 7 excluded column filled (free text read by hand)
+PASS CSV row 7 hold equals ledger Hold line
+PASS CSV row 8 MTO-08 2031-05-12T10:10:31Z matches ledger reading 
+PASS CSV row 8 UNVERIFIED/NOT_RUN
+PASS CSV row 8 bounds only when no total
+PASS CSV row 8 excluded column filled (free text read by hand)
+PASS CSV row 8 hold equals ledger Hold line
+PASS CSV row 9 MTO-08 2031-05-12T10:10:41Z matches ledger reading 
+PASS CSV row 9 UNVERIFIED/NOT_RUN
+PASS CSV row 9 bounds only when no total
+PASS CSV row 9 excluded column filled (free text read by hand)
+PASS CSV row 9 hold equals ledger Hold line
+PASS CSV row 10 MTO-08 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 10 UNVERIFIED/NOT_RUN
+PASS CSV row 10 bounds only when no total
+PASS CSV row 10 excluded column filled (free text read by hand)
+PASS CSV row 10 hold equals ledger Hold line
+PASS CSV row 11 MTO-08 2031-05-14T00:10:00Z matches ledger reading 
+PASS CSV row 11 UNVERIFIED/NOT_RUN
+PASS CSV row 11 bounds only when no total
+PASS CSV row 11 excluded column filled (free text read by hand)
+PASS CSV row 11 hold equals ledger Hold line
+PASS CSV row 12 MTO-09 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 12 UNVERIFIED/NOT_RUN
+PASS CSV row 12 bounds only when no total
+PASS CSV row 12 excluded column filled (free text read by hand)
+PASS CSV row 12 hold equals ledger Hold line
+PASS CSV row 13 MTO-10 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 13 UNVERIFIED/NOT_RUN
+PASS CSV row 13 bounds only when no total
+PASS CSV row 13 excluded column filled (free text read by hand)
+PASS CSV row 13 hold equals ledger Hold line
+PASS CSV row 14 MTO-11 2031-05-12T10:40:07.000Z matches ledger reading 
+PASS CSV row 14 UNVERIFIED/NOT_RUN
+PASS CSV row 14 bounds only when no total
+PASS CSV row 14 excluded column filled (free text read by hand)
+PASS CSV row 14 hold equals ledger Hold line
+PASS CSV row 15 MTO-11 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 15 UNVERIFIED/NOT_RUN
+PASS CSV row 15 bounds only when no total
+PASS CSV row 15 excluded column filled (free text read by hand)
+PASS CSV row 15 hold equals ledger Hold line
+PASS CSV row 16 MTO-12 2031-05-12T10:50:04.200Z matches ledger reading 
+PASS CSV row 16 UNVERIFIED/NOT_RUN
+PASS CSV row 16 bounds only when no total
+PASS CSV row 16 excluded column filled (free text read by hand)
+PASS CSV row 16 hold equals ledger Hold line
+PASS CSV row 17 MTO-13 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 17 UNVERIFIED/NOT_RUN
+PASS CSV row 17 bounds only when no total
+PASS CSV row 17 excluded column filled (free text read by hand)
+PASS CSV row 17 hold equals ledger Hold line
+PASS CSV row 18 MTO-14 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 18 UNVERIFIED/NOT_RUN
+PASS CSV row 18 bounds only when no total
+PASS CSV row 18 excluded column filled (free text read by hand)
+PASS CSV row 18 hold equals ledger Hold line
+PASS CSV row 19 MTO-14 2031-06-09T08:00:00Z matches ledger reading 
+PASS CSV row 19 UNVERIFIED/NOT_RUN
+PASS CSV row 19 bounds only when no total
+PASS CSV row 19 excluded column filled (free text read by hand)
+PASS CSV row 19 hold equals ledger Hold line
+PASS CSV row 20 MTO-15 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 20 UNVERIFIED/NOT_RUN
+PASS CSV row 20 bounds only when no total
+PASS CSV row 20 excluded column filled (free text read by hand)
+PASS CSV row 20 hold equals ledger Hold line
+PASS CSV row 21 MTO-16 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 21 UNVERIFIED/NOT_RUN
+PASS CSV row 21 bounds only when no total
+PASS CSV row 21 excluded column filled (free text read by hand)
+PASS CSV row 21 hold equals ledger Hold line
+PASS CSV row 22 MTO-17 2031-06-09T08:00:00Z matches ledger reading 
+PASS CSV row 22 UNVERIFIED/NOT_RUN
+PASS CSV row 22 bounds only when no total
+PASS CSV row 22 excluded column filled (free text read by hand)
+PASS CSV row 22 hold equals ledger Hold line
+PASS CSV row 23 MTO-18 2031-05-13T00:10:00Z matches ledger reading 
+PASS CSV row 23 UNVERIFIED/NOT_RUN
+PASS CSV row 23 bounds only when no total
+PASS CSV row 23 excluded column filled (free text read by hand)
+PASS CSV row 23 hold equals ledger Hold line
+PASS CSV row 24 MTO-F1 2031-05-20T14:02:31Z matches ledger reading 
+PASS CSV row 24 UNVERIFIED/NOT_RUN
+PASS CSV row 24 bounds only when no total
+PASS CSV row 24 excluded column filled (free text read by hand)
+PASS CSV row 25 MTO-F1 2031-05-21T00:10:00Z matches ledger reading 
+PASS CSV row 25 UNVERIFIED/NOT_RUN
+PASS CSV row 25 bounds only when no total
+PASS CSV row 25 excluded column filled (free text read by hand)
+PASS CSV row 26 MTO-F1 2031-06-02T08:00:00Z matches ledger reading 
+PASS CSV row 26 UNVERIFIED/NOT_RUN
+PASS CSV row 26 bounds only when no total
+PASS CSV row 26 excluded column filled (free text read by hand)
+
+295/295 checks passed

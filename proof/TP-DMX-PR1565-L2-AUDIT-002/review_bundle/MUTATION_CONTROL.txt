@@ -1,0 +1,6 @@
+$ python3 AUDIT_CHECKER.py <document with one charge changed: 0.0412 -> 0.0413>
+FAIL MTO-13 charge: computed 0.0413 vs stated 0.0412
+294/295 checks passed
+$ python3 AUDIT_CHECKER.py <document with the MTO-02 CSV row back at 1..2>
+FAIL CSV row 2 MTO-02 2031-05-13T00:10:00Z matches ledger reading {'sends': ('1..UNKNOWN', '1..2'), 'executions': ('1..UNKNOWN', '1..2')}
+294/295 checks passed
