@@ -48,7 +48,12 @@ def _is_project_code(filename: str) -> bool:
 
 
 def _audit(event: str, args: tuple) -> None:
-    """Flag a ``.py`` read whose nearest non-stdlib caller is the candidate test."""
+    """Flag a ``.py`` read whose nearest non-stdlib caller is the candidate test.
+
+    Also notes project code run by path, which never appears in ``sys.modules``.
+    """
+    if event == "exec" and _is_project_code(getattr(args[0], "co_filename", "/")):
+        _state["ran_project"] = True
     if event != "open" or not isinstance(args[0], str) or not args[0].endswith(".py"):
         return
     if _relative(args[0]) is None:
@@ -56,7 +61,7 @@ def _audit(event: str, args: tuple) -> None:
     frame: Any = sys._getframe(1)
     while frame is not None:
         name = frame.f_code.co_filename
-        if name.startswith("<frozen importlib"):
+        if name.startswith(("<frozen importlib", "<frozen runpy")):
             return
         if not name.startswith(("<", _STDLIB + os.sep)) or "site-packages" in name:
             if os.path.realpath(name).startswith(_SCRATCH + os.sep):

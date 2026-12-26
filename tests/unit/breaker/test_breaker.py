@@ -17,6 +17,8 @@ from dopemux.breaker import judge, materialize, run_test, score_against_fix
 
 SRC = Path(__file__).resolve().parents[3] / "src"
 QUOTE = "greet() always returns a friendly greeting"
+CALLER = {"cli.py": "from greet import greet\n\nprint(greet())\n"}
+ENTRY = {"path": "cli.py", "text": "print(greet())"}
 CALC = """
     def add(a, b):
         return a + b
@@ -97,8 +99,9 @@ def test_broken_promise_needs_a_real_quote(make, source):
 
             assert greet() == "hello"
     """
-    trees = make({"other.py": ""}, head, test)
+    trees = make({"other.py": ""}, {**head, **CALLER}, test)
     claim = {"summary": "s", "file": "greet.py", "quote": QUOTE, "quote_source": source}
+    claim["entry"] = ENTRY
     verdict = run(trees, claim, pr_text=f"Adds it:\n{QUOTE}" if source == "pr" else "")
     assert (verdict.verdict, verdict.kind) == ("BLOCK", "broken_promise")
     assert verdict.needs_reading
@@ -126,6 +129,102 @@ def test_bad_quote_is_only_a_note(make, tmp_path, claim):
     trees = make({"other.py": ""}, head, test)
     verdict = run(trees, {"summary": "s", **claim}, pr_text=f"{QUOTE} too short")
     assert (verdict.verdict, verdict.reason) == ("NOTE", "missing_quote")
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        None,
+        {"path": "cli.py", "text": "print(farewell())"},
+        {"path": "cli.py", "text": "greet"},
+        {"path": "greet.py", "text": "def greet():"},
+        {"path": "tests/test_cli.py", "text": "print(greet())"},
+        {"path": "../outside.py", "text": "print(greet())"},
+    ],
+)
+def test_promise_without_a_real_caller_is_only_a_note(make, tmp_path, entry):
+    write(tmp_path, {"outside.py": "print(greet())"})
+    head = {"greet.py": "def greet():\n    return 1\n", **CALLER}
+    head["tests/test_cli.py"] = "print(greet())\n"
+    test = "def test_greet():\n    import greet\n\n    assert greet.greet() == 2\n"
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "pr", "entry": entry}
+    verdict = run(make({"other.py": ""}, head, test), claim, pr_text=QUOTE)
+    assert (verdict.verdict, verdict.reason) == ("NOTE", "no_entry_point")
+
+
+def test_a_script_people_run_can_be_its_own_way_in(make):
+    script = "def greet():\n    return 1\n\n\nif __name__ == '__main__':\n    greet()\n"
+    test = "def test_greet():\n    import greet\n\n    assert greet.greet() == 2\n"
+    entry = {"path": "greet.py", "text": "if __name__ == '__main__':"}
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "pr", "entry": entry}
+    verdict = run(
+        make({"other.py": ""}, {"greet.py": script}, test), claim, pr_text=QUOTE
+    )
+    assert (verdict.verdict, verdict.kind) == ("BLOCK", "broken_promise")
+    assert "base already" not in verdict.reason
+
+
+def test_block_says_when_base_failed_the_same_way(make):
+    code = {"greet.py": "def greet():\n    return 1\n", **CALLER}
+    test = "import greet\n\ndef test_greet():\n    assert greet.greet() == 2\n"
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "pr", "entry": ENTRY}
+    verdict = run(make(code, code, test), claim, pr_text=QUOTE)
+    assert verdict.verdict == "BLOCK"
+    assert verdict.reason.endswith("base already failed the same way")
+
+
+def test_quote_may_come_from_another_named_file(make):
+    files = {"greet.py": "def greet():\n    return 1\n", "GUIDE.md": QUOTE, **CALLER}
+    test = "def test_greet():\n    import greet\n\n    assert greet.greet() == 2\n"
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "path", "entry": ENTRY}
+    trees = make({"other.py": ""}, files, test)
+    assert run(trees, claim).reason == "missing_quote"
+    assert run(trees, {**claim, "quote_path": "GUIDE.md"}).verdict == "BLOCK"
+
+
+@pytest.mark.parametrize(
+    "load",
+    [
+        "runpy.run_path(str(TOOL))['add']",
+        "_load().add",
+    ],
+)
+def test_code_loaded_by_path_counts_as_project_code(make, load):
+    test = f"""
+        import importlib.util
+        import runpy
+        from pathlib import Path
+
+        TOOL = Path.cwd() / "tool.py"
+
+        def _load():
+            spec = importlib.util.spec_from_file_location("tool_x", TOOL)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+
+        def test_add():
+            assert {load}(1, 2) == 3
+    """
+    good, bad = "def add(a, b):\n    return a + b\n", "def add(a, b):\n    return 0\n"
+    verdict = run(make({"tool.py": good}, {"tool.py": bad}, test))
+    assert (verdict.verdict, verdict.kind) == ("BLOCK", "regression")
+
+
+def test_one_quote_cannot_carry_several_claims(make):
+    head = {"greet.py": "def greet():\n    return 1\n", **CALLER}
+    test = """
+        import greet
+
+        def test_one():
+            assert greet.greet() == 2
+
+        def test_two():
+            assert greet.greet() > 5
+    """
+    claim = {"file": "greet.py", "quote": QUOTE, "quote_source": "pr", "entry": ENTRY}
+    verdict = run(make({"other.py": ""}, head, test), claim, pr_text=QUOTE)
+    assert (verdict.verdict, verdict.reason) == ("NOTE", "several_claims")
 
 
 def test_flaky(make, tmp_path):

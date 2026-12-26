@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 from typing import Any, Mapping
 
 MIN_QUOTE = 20
+MIN_ENTRY = 8
 _DOC_SUFFIXES = (".md", ".rst", ".txt", ".adoc")
 _READERS = ("open", "read_text", "read_bytes", "getline", "getlines")
 _GETSOURCE = ("getsource", "getsourcelines")
@@ -72,9 +74,39 @@ def quote_is_real(claim: Mapping[str, Any], head_tree: Path, pr_text: str) -> bo
         return False
     source = claim.get("quote_source")
     texts = [pr_text] if source in (None, "pr") else []
-    if source in (None, "path") and claim.get("file"):
+    # ``quote_path`` names another file at head when the promise is not in ``file``.
+    named = claim.get("quote_path") or claim.get("file")
+    if source in (None, "path") and named:
         root = head_tree.resolve()
-        path = (root / str(claim["file"])).resolve()
+        path = (root / str(named)).resolve()
         if path.is_relative_to(root) and path.is_file():
             texts += _documentation(path)
     return any(quote in _squash(text) for text in texts)
+
+
+_MAIN_GUARD = re.compile(r"^if __name__ == [\"']__main__[\"']:", re.MULTILINE)
+_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)(test_[^/]*|conftest)\.py$")
+
+
+def entry_is_real(claim: Mapping[str, Any], head_tree: Path) -> bool:
+    """The claim names non-test code at head that reaches the fault.
+
+    ``entry`` is ``{"path": ..., "text": ...}``: a file that calls, runs or
+    configures the changed code, and the words in it that do so. This proves the
+    caller exists, not that the fault happens there; a person still reads that.
+    """
+    entry = claim.get("entry")
+    if not isinstance(entry, Mapping):
+        return False
+    name, text = str(entry.get("path") or ""), _squash(str(entry.get("text") or ""))
+    root = head_tree.resolve()
+    path = (root / name).resolve()
+    if len(text) < MIN_ENTRY or not name or not path.is_relative_to(root):
+        return False
+    relative = path.relative_to(root).as_posix()
+    if not path.is_file() or _TEST_PATH.search(relative):
+        return False
+    source = path.read_text(encoding="utf-8", errors="replace")
+    if relative == str(claim.get("file") or "") and not _MAIN_GUARD.search(source):
+        return False  # changed code cannot vouch for itself, unless people run it
+    return text in _squash(source)

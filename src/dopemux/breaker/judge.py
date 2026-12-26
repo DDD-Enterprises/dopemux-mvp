@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .checks import quote_is_real, reads_source_text
+from .checks import entry_is_real, quote_is_real, reads_source_text
 from .receipt import SCHEMA_VERSION, Receipt, Verdict
 from .runner import (
     NodeResult,
@@ -59,6 +59,18 @@ def _same_import_failure(
     return len(seen) == 1 and first is not None and first[0] is not None
 
 
+def _fails_alike(
+    before: Sequence[NodeResult | None] | None, after: Sequence[NodeResult | None]
+) -> bool:
+    """True for a fix that did not fix, a fault that was there before, or a bad test.
+
+    The judge cannot tell these apart, so it says so and leaves the reading to people.
+    """
+    if not before:
+        return False
+    return len({r.signature if r else None for r in [*before, *after]}) == 1
+
+
 def _top_level_names(tree: Path) -> set[str]:
     return {
         child.name.removesuffix(".py")
@@ -74,6 +86,7 @@ def _decide(
     source_text: bool,
     project: set[str],
     quoted: bool,
+    entered: bool,
 ) -> _Decision:
     base_nodes, head_nodes = _by_node(base), _by_node(head)
     source_text = source_text or any(r.read_source for r in [*base, *head])
@@ -116,10 +129,22 @@ def _decide(
     elif not ran_project and "failed" in outcomes:
         rule = "never_ran_project_code"
 
+    # A quote is weaker evidence than a before/after contrast, so it has to carry
+    # one claim, and the fault has to be reachable from real code.
+    promises = found["broken_promise"]
+    if len({name.split("[")[0] for name in promises}) > 1:
+        notes.append("several_claims")
+        promises.clear()
+    elif promises and not entered:
+        notes.append("no_entry_point")
+        promises.clear()
+
     if rule in ("", "environment"):
         for kind, names in found.items():
             if names:
                 reason = f"{len(names)} node(s) fail on head in every repeat"
+                if any(_fails_alike(base_nodes.get(n), head_nodes[n]) for n in names):
+                    reason += "; base already failed the same way"
                 return _Decision("BLOCK", reason, kind, tuple(names))
     elif any(found.values()):
         return _Decision("NOTE", rule)
@@ -173,12 +198,13 @@ def judge(
         digests = tree_digest(base), tree_digest(head)
         project = _top_level_names(base) | _top_level_names(head)
         quoted = quote_is_real(claim, head, pr_text)
+        entered = entry_is_real(claim, head)
         options: dict[str, Any] = dict(python=python, timeout=timeout, repeats=repeats)
         base_runs = run_test(base, test_file, **options)
         head_runs = run_test(head, test_file, **options)
 
     decision = _decide(
-        base_runs, head_runs, reads_source_text(test_text), project, quoted
+        base_runs, head_runs, reads_source_text(test_text), project, quoted, entered
     )
     if replay is None:  # CLAIM.json: the API takes the claim as a value
         replay = [python, "-m", "dopemux.breaker", "judge"]
