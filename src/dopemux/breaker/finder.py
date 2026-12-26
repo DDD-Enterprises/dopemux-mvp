@@ -17,7 +17,7 @@ from typing import Any
 
 from .checks import entry_problem
 from .judge import judge, nodes_pass
-from .runner import check_python
+from .runner import check_python, network_block
 from .trees import (
     DEFAULT_EXCLUDES,
     BreakerError,
@@ -104,6 +104,8 @@ def start(
 
 def _unreviewed(root: Path, base_sha: str, head_sha: str) -> list[str]:
     warnings = []
+    if not network_block():
+        warnings.append("tests can reach the network: no way to block it was found")
     if _git(root, "--no-optional-locks", "status", "--porcelain"):
         warnings.append("uncommitted changes; only committed work is reviewed")
     names = ("diff", "--name-only", "--no-renames", "-z", base_sha, head_sha)

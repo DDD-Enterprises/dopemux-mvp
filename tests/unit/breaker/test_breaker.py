@@ -12,7 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from dopemux.breaker import judge, materialize, run_test, score_against_fix
+from dopemux.breaker import (
+    finder,
+    judge,
+    materialize,
+    run_test,
+    runner,
+    score_against_fix,
+)
 
 from .helpers import ADD_TEST, CALC, commit, git, snapshot, write
 
@@ -574,3 +581,42 @@ def test_a_missing_name_is_only_an_interface_change_if_it_worked(make, old, reas
     trees = make({"senders.py": old}, {"senders.py": "class Sms:\n    pass\n"}, test)
     verdict = run(trees, claim, pr_text=QUOTE)
     assert (verdict.verdict, verdict.reason) == ("NOTE", reason)
+
+
+@pytest.fixture
+def commands(tmp_path, monkeypatch):
+    """An empty PATH to fill with fake commands."""
+    (tmp_path / "bin").mkdir()
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    runner.network_block.cache_clear()
+
+    def add(name, code):
+        script = tmp_path / "bin" / name
+        script.write_text(f"#!/bin/sh\nexit {code}\n")
+        script.chmod(0o755)
+
+    yield add
+    runner.network_block.cache_clear()
+
+
+def test_macos_sandbox_blocks_the_network_where_unshare_is_missing(commands):
+    commands("sandbox-exec", 0)
+    command = runner.network_block()
+    assert command[0] == "sandbox-exec"
+    assert "(deny network*)" in command[-1]
+
+
+def test_a_network_block_that_does_not_work_is_not_used(commands):
+    commands("unshare", 1)
+    assert runner.network_block() == ()
+
+
+def test_start_warns_when_tests_can_reach_the_network(tmp_path, monkeypatch):
+    monkeypatch.setattr(finder, "network_block", lambda: ())
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    base = commit(repo, {"a.py": "x = 1\n"})
+    head = commit(repo, {"a.py": "x = 2\n"})
+    warnings = finder.start(repo, base, head, tmp_path / "work")
+    assert any("network" in warning for warning in warnings)

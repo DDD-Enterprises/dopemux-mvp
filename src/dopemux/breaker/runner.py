@@ -45,14 +45,23 @@ class RunResult:
     duration: float
 
 
+_NO_NETWORK: tuple[tuple[str, ...], ...] = (
+    ("unshare", "-rn"),  # Linux
+    ("sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"),  # macOS
+)
+
+
 @functools.cache
-def _unshare() -> tuple[str, ...]:
-    command = ("unshare", "-rn")
-    try:
-        done = subprocess.run([*command, "true"], capture_output=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return ()
-    return command if done.returncode == 0 else ()
+def network_block() -> tuple[str, ...]:
+    """The command prefix that cuts a test off the network, or () if none works."""
+    for command in _NO_NETWORK:
+        try:
+            done = subprocess.run([*command, "true"], capture_output=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if done.returncode == 0:
+            return command
+    return ()
 
 
 def check_python(python: str) -> str:
@@ -132,7 +141,7 @@ def _run_once(
                 BREAKER_TREE=str(tree),
                 BREAKER_SCRATCH=str(scratch),
             )
-            isolation = () if network else _unshare()
+            isolation = () if network else network_block()
             command = [*isolation, python, "-m", "pytest", str(target), "-q"]
             command += ["-o", "addopts=", "-p", "no:cacheprovider", "-p", "_probe"]
             command += ["--import-mode=importlib", f"--rootdir={tree}"]
