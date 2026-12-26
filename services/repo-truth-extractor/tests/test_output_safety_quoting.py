@@ -13,6 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from output_safety import (  # noqa: E402
     sanitize_failed_sidecar_text,
+    sanitize_payload_for_failed_sidecar,
+    sanitize_payload_for_output,
+    sanitize_payload_for_provider,
     sanitize_text_for_output,
     sanitize_text_for_provider_payload,
 )
@@ -114,3 +117,128 @@ def test_hostile_input_stays_fast(text):
 def test_masked_url_parameter_keeps_its_form():
     url = "https://x.test/chat?key=abc123"
     assert sanitize_text_for_output(url) == "https://x.test/chat?key=REDACTED"
+
+
+@pytest.mark.parametrize("sanitize", SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    "code",
+    [
+        "def login(token: str, password: str) -> bool:\n",
+        "def login(token: bytes, password: Optional[str] = None):\n",
+        "def f(secret: SecretStr, token: str | None = None) -> None: ...\n",
+        "class Login:\n    password: str\n    token: Any  # session\n",
+        'def f(token: str, name: str = "ann"):\n',
+    ],
+)
+def test_type_annotations_are_unchanged(sanitize, code):
+    assert sanitize(code) == code
+
+
+@pytest.mark.parametrize("sanitize", SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    "text",
+    [
+        f'password: str = "{SECRET}"',
+        f"password: str = {SECRET}",
+        f"def f(password: Optional[str] = {SECRET}):",
+        f"password: str={SECRET}",
+        f"password: {SECRET}",
+        f"password: str{SECRET}",
+        f"password: str){SECRET}",
+        f"password: str#{SECRET}",
+        f"password: Optional[{SECRET}]",
+        f"password: str|{SECRET}",
+    ],
+)
+def test_values_that_only_resemble_annotations_are_redacted(sanitize, text):
+    assert SECRET not in sanitize(text)
+
+
+@pytest.mark.parametrize("value", ["strong", "Nonesuch", "string"])
+def test_value_starting_like_a_type_name_is_redacted(value):
+    assert sanitize_text_for_output(f"password: {value}") == "password: [REDACTED]"
+
+
+PAYLOAD_SANITIZERS = [
+    sanitize_payload_for_output,
+    sanitize_payload_for_provider,
+    sanitize_payload_for_failed_sidecar,
+]
+
+
+@pytest.mark.parametrize("sanitize", PAYLOAD_SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    "path", ["lib/token_counter.py", "secret_store.ts", "docs/password-reset.md"]
+)
+def test_facts_keyed_by_a_source_path_are_kept(sanitize, path):
+    facts = {path: {"symbols": ["estimate_tokens"], "complexity": 3}}
+    assert sanitize(facts) == facts
+    hidden = sanitize({path: {"password": SECRET, "lines": [f"token={SECRET}"]}})
+    assert SECRET not in json.dumps(hidden)
+
+
+@pytest.mark.parametrize("sanitize", PAYLOAD_SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    "document",
+    [
+        {"password": {"value": SECRET}},
+        {"secret/data/prod": {"value": SECRET}},
+        {"/run/secrets/db_password": [SECRET]},
+        {"config/passwords.txt": [SECRET]},
+        {"lib/token.py": SECRET},
+    ],
+)
+def test_other_sensitive_keys_still_hide_their_value(sanitize, document):
+    assert SECRET not in json.dumps(sanitize(document))
+
+
+def _encoded(text, depth):
+    for _ in range(depth):
+        text = json.dumps({"content": text})
+    return text
+
+
+@pytest.mark.parametrize("sanitize", SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize("depth", [0, 1, 2, 3])
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\n\t", "\n    "])
+@pytest.mark.parametrize("default", ["None", "4096", "DEFAULT_TOKEN"])
+def test_unquoted_default_does_not_hide_the_next_field(
+    sanitize, depth, newline, default
+):
+    source = newline.join(
+        [
+            f"API_TOKEN: str = {default}",
+            f'DB_PASSWORD: str = "{SECRET}"',
+            f"AUTH_SECRET: str = {default}",
+            f'ADMIN_PASSWORD: str = "{SECRET}"',
+            "",
+        ]
+    )
+    assert SECRET not in sanitize(_encoded(source, depth))
+
+
+@pytest.mark.parametrize("sanitize", SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize("quote", ['"', "'", '\\"', '\\\\\\"', '"""'])
+@pytest.mark.parametrize(
+    "head",
+    ["password: str =\n    ", "password: str\n    = ", "password: str =\r\n\r\n\t"],
+)
+def test_default_on_another_line_is_redacted(sanitize, head, quote):
+    fields = [f"{head}{quote}{SECRET}{quote}", f"token: Any =\n{quote}{SECRET}{quote}"]
+    assert SECRET not in sanitize("\n".join(fields))
+
+
+@pytest.mark.parametrize("sanitize", SANITIZERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    "text",
+    [
+        f'password: str = "a\\n{SECRET}',
+        f"password: str)->{SECRET}",
+        f"password: str=a\\n{SECRET}",
+        f'password: Optional[str]=|x\\nAPI_KEY = \\"{SECRET}\\"',
+        f'password: str =\nAPI_KEY = "{SECRET}"',
+        f'password: str =\\nAPI_KEY = \\"{SECRET}\\"',
+    ],
+)
+def test_value_glued_to_a_declaration_is_redacted(sanitize, text):
+    assert SECRET not in sanitize(text)
