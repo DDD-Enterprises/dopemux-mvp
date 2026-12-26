@@ -23,7 +23,7 @@ class Receipt:
     kind: str | None  # regression | broken_promise
     reason: str
     needs_reading: bool
-    blocking_nodes: list[str]
+    blocking_nodes: list[str]  # nodes that fail in every head run
     runs: dict[str, list[dict[str, Any]]]
     isolated: bool
     python_version: str

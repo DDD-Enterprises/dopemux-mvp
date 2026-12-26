@@ -1,4 +1,7 @@
-"""``python -m dopemux.breaker``: exit 0 no block, 10 BLOCK, 2 usage/environment."""
+"""``python -m dopemux.breaker``: exit 0 no block, 10 BLOCK, 2 usage/environment.
+
+The bug finder commands exit 10 while a proven fault is open.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Sequence
 
+from . import finder
 from .judge import judge, score_against_fix
 from .trees import BreakerError, materialize, resolve_sha
 
@@ -38,7 +42,27 @@ def _parser() -> argparse.ArgumentParser:
     fix.add_argument("--fix")
     score.add_argument("--repo", type=Path, help="repository holding --fix")
     score.add_argument("--python", default=sys.executable)
+    _finder_parsers(commands)
     return parser
+
+
+def _finder_parsers(commands: Any) -> None:
+    named = ("start", "prove", "recheck", "answer", "status")
+    start, prove, recheck, answer, status = map(commands.add_parser, named)
+    for command in (start, prove, recheck, answer, status):
+        command.add_argument("--dir", type=Path, required=True)
+    start.add_argument("--repo", type=Path, required=True)
+    start.add_argument("--base", default="origin/main")
+    start.add_argument("--head", default="HEAD")
+    start.add_argument("--pr-text", type=Path)
+    prove.add_argument("--repeats", type=int, default=2)
+    prove.add_argument("--timeout", type=float, default=120)
+    recheck.add_argument("--head", required=True)
+    for command in (prove, recheck):
+        command.add_argument("--jobs", type=int, default=2)
+        command.add_argument("--python", default=sys.executable)
+    answer.add_argument("--suspect", required=True)
+    answer.add_argument("--reason", required=True)
 
 
 def _replay(args: argparse.Namespace, shas: dict[str, str]) -> list[str]:
@@ -117,10 +141,42 @@ def _score(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _finder(args: argparse.Namespace) -> int:
+    if args.command == "start":
+        dirty = finder.start(
+            args.repo, args.base, args.head, args.dir, pr_text=args.pr_text
+        )
+        if dirty:
+            warning = "uncommitted changes; only committed work is reviewed"
+            print(f"breaker: warning: {warning}", file=sys.stderr)
+        return EXIT_OK
+    if args.command in ("prove", "recheck") and "/" in args.python:
+        args.python = str(Path(args.python).absolute())  # tests run from elsewhere
+    if args.command == "prove":
+        lines = finder.prove(
+            args.dir,
+            repeats=args.repeats,
+            jobs=args.jobs,
+            timeout=args.timeout,
+            python=args.python,
+        )
+    elif args.command == "recheck":
+        lines = finder.recheck(args.dir, args.head, jobs=args.jobs, python=args.python)
+    elif args.command == "answer":
+        finder.answer(args.dir, args.suspect, args.reason)
+        lines = [f"{args.suspect}: answered"]
+    else:
+        lines = [finder.summary(args.dir)]
+    for line in lines:
+        print(line)
+    return EXIT_BLOCK if finder.has_open(args.dir) else EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    handler = {"judge": _judge, "score": _score}.get(args.command, _finder)
     try:
-        return _judge(args) if args.command == "judge" else _score(args)
+        return handler(args)
     except (BreakerError, OSError, ValueError, KeyError) as exc:
         print(f"breaker: {exc}", file=sys.stderr)
         return EXIT_ERROR

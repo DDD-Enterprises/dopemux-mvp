@@ -132,11 +132,13 @@ def _decide(
     # A quote is weaker evidence than a before/after contrast, so it has to carry
     # one claim, and the fault has to be reachable from real code.
     promises = found["broken_promise"]
+    unused: tuple[str, ...] = ()
     if len({name.split("[")[0] for name in promises}) > 1:
         notes.append("several_claims")
         promises.clear()
     elif promises and not entered:
         notes.append("no_entry_point")
+        unused = tuple(promises)
         promises.clear()
 
     if rule in ("", "environment"):
@@ -157,7 +159,8 @@ def _decide(
     if rule:
         return _Decision("NOTE", rule)
     if notes:
-        return _Decision("NOTE", notes[0])
+        nodes = unused if notes[0] == "no_entry_point" else ()
+        return _Decision("NOTE", notes[0], nodes=nodes)
     if "timeout" in outcomes:
         return _Decision("NOTE", "timeout")
     if "error" in outcomes:
@@ -250,20 +253,26 @@ def score_against_fix(
     if data["verdict"] != "BLOCK" or not data["blocking_nodes"]:
         return "unconfirmed"
     check_python(python)
+    return "confirmed" if nodes_pass(data, fix_tree, python=python) else "unconfirmed"
+
+
+def nodes_pass(
+    data: Mapping[str, Any], tree: Path, *, python: str = sys.executable
+) -> bool:
+    """Run a receipt's stored test on ``tree``: do its nodes pass in every repeat?"""
     with tempfile.TemporaryDirectory() as tmp:
         test_file = Path(tmp) / "candidate.py"
         test_file.write_text(data["test_text"], encoding="utf-8")
-        tree = working_copy(Path(fix_tree), Path(tmp) / "fix")
+        copy = working_copy(Path(tree), Path(tmp) / "tree")
         runs = run_test(
-            tree,
+            copy,
             test_file,
             python=python,
             timeout=data["timeout"],
             repeats=data["repeats"],
         )
     nodes = _by_node(runs)
-    passed = all(
+    return all(
         _outcomes(nodes.get(name, [None])) == {"passed"}
         for name in data["blocking_nodes"]
     )
-    return "confirmed" if passed else "unconfirmed"

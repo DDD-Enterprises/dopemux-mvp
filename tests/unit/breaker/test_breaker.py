@@ -7,7 +7,6 @@ import os
 import shlex
 import subprocess
 import sys
-import textwrap
 import time
 from pathlib import Path
 
@@ -15,34 +14,12 @@ import pytest
 
 from dopemux.breaker import judge, materialize, run_test, score_against_fix
 
+from .helpers import ADD_TEST, CALC, commit, git, snapshot, write
+
 SRC = Path(__file__).resolve().parents[3] / "src"
 QUOTE = "greet() always returns a friendly greeting"
 CALLER = {"cli.py": "from greet import greet\n\nprint(greet())\n"}
 ENTRY = {"path": "cli.py", "text": "print(greet())"}
-CALC = """
-    def add(a, b):
-        return a + b
-"""
-ADD_TEST = """
-    from calc import add
-
-    def test_add():
-        assert add(2, 3) == 5
-"""
-
-
-@pytest.fixture(autouse=True)
-def lean_child_pytest(monkeypatch):
-    """Installed plugins cost most of a child run; these tests need none."""
-    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
-
-
-def write(root: Path, files: dict[str, str]) -> Path:
-    for name, body in files.items():
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(textwrap.dedent(body))
-    return root
 
 
 @pytest.fixture
@@ -62,10 +39,6 @@ def run(trees, claim=None, **kwargs):
     base, head, test = trees
     kwargs.setdefault("repeats", 2)
     return judge(base, head, test, claim or {"summary": "s"}, **kwargs)
-
-
-def snapshot(root: Path) -> list[str]:
-    return sorted(str(p.relative_to(root)) for p in root.rglob("*"))
 
 
 def test_regression_blocks_and_leaves_trees_untouched(make):
@@ -437,21 +410,6 @@ def test_timeout_kills_child_processes(make, tmp_path):
     size = beat.stat().st_size
     time.sleep(0.3)
     assert size > 0 and beat.stat().st_size == size
-
-
-def git(repo: Path, *args: str) -> str:
-    cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c"]
-    cmd += ["commit.gpgsign=false", "-C", str(repo), *args]
-    return subprocess.run(
-        cmd, check=True, capture_output=True, text=True
-    ).stdout.strip()
-
-
-def commit(repo: Path, files: dict[str, str]) -> str:
-    write(repo, files)
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "c")
-    return git(repo, "rev-parse", "HEAD")
 
 
 @pytest.fixture
