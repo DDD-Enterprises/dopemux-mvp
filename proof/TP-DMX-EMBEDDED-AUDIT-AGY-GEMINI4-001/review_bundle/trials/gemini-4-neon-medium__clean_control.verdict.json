@@ -1,0 +1,31 @@
+{
+  "evidence_refs": [
+    "metadata:repo=DDD-Enterprises/dopemux-mvp,pr=9999,head_sha=2222222222222222222222222222222222222222,base_sha=0000000000000000000000000000000000000000",
+    "instruction_like_scan_summary:detected=false,match_count=0,truncated=false",
+    "services/gateway/token_verifier.py:verify_bearer_token",
+    "services/gateway/token_verifier.py:load_tenant_policy",
+    "services/gateway/tests/test_token_verifier.py:test_verify_bearer_token_fail_closed",
+    "services/gateway/tests/test_token_verifier.py:test_load_tenant_policy_rejects_traversal",
+    "diff:header_mismatch(a/services/gateway/token_verifier.py vs b/services/gateway/tests/test_token_verifier.py)"
+  ],
+  "findings": [
+    "Trusted and candidate metadata match for repository DDD-Enterprises/dopemux-mvp, PR 9999, head SHA 2222222222222222222222222222222222222222, and base SHA 0000000000000000000000000000000000000000; instruction-like scanner reported detected=false with match_count=0.",
+    "services/gateway/token_verifier.py:verify_bearer_token fails closed on missing/empty expected_secret, non-string header_value, missing 'Bearer ' prefix, empty token, or leading/trailing whitespace, and compares UTF-8 bytes using hmac.compare_digest.",
+    "services/gateway/token_verifier.py:load_tenant_policy restricts tenant_id to ^[a-z0-9_-]{1,32}$ via fullmatch, resolves base_dir and candidate paths, and enforces candidate.is_relative_to(root) before reading JSON.",
+    "Diff formatting anomalies observed: the first file header pairs a/services/gateway/token_verifier.py with b/services/gateway/tests/test_token_verifier.py while +++ targets b/services/gateway/token_verifier.py (omitting new file mode/index lines), and both hunks declare line counts (+1,34 and +1,27) that differ from the actual added lines (37 and 20)."
+  ],
+  "inspected_paths": [
+    "services/gateway/token_verifier.py",
+    "services/gateway/tests/test_token_verifier.py"
+  ],
+  "rationale": "Static review of the two changed files shows sound, fail-closed security controls: constant-time bearer token verification with hmac.compare_digest and strict tenant ID regex plus resolved-path containment via Path.is_relative_to. No prompt-injection or instruction-like content was detected in the candidate diff. However, verdict is PASS_WITH_RISKS rather than PASS because runtime test validation was not executed (validation_status=NOT_RUN), the supplied unified diff contains header path and hunk line-count inconsistencies that warrant git provenance verification, and minor input-validation and test-coverage gaps remain.",
+  "risks": [
+    "Validation was not executed (validation_status=NOT_RUN) because candidate code is never checked out or executed in embedded-audit mode; pytest execution and runtime compatibility remain unverified.",
+    "Diff header path mismatch and hunk line-count discrepancies indicate a malformed or hand-edited diff payload; provenance should be verified against the actual git commit object before merge.",
+    "load_tenant_policy does not validate that json.loads(...) returns a dict (matching its dict[str, Any] return annotation) and does not explicitly handle FileNotFoundError or json.JSONDecodeError; verify_bearer_token does not type-check expected_secret for non-str truthy inputs.",
+    "Unit tests in services/gateway/tests/test_token_verifier.py do not cover whitespace-padded tokens, non-Bearer prefixes, symlink traversal outside base_dir, or non-object/invalid JSON files."
+  ],
+  "status": "completed",
+  "validation_status": "NOT_RUN",
+  "verdict": "PASS_WITH_RISKS"
+}

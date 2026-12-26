@@ -21,7 +21,7 @@ Governance, process, schema, prompt, proof, and authority-boundary packets requi
 
 Tier 1 direct CLI routes:
 
-1. AGY / Google Antigravity with either Sonnet or the exact model `gemini-3.1-pro-high`, if local help or model-list evidence proves both invocation and model selection and the captured run proves no fallback.
+1. AGY / Google Antigravity (`agy` 1.5.21) via `scripts/audit/agy_audit_runner.py` using one of the 13 Gate-3A-cleared selectors (`gemini-4-neon-high` default, `gemini-4-carbon-high` escalation; full cleared list in `schemas/proof/embedded_audit.schema.json`), with sealed `--sandbox --disable-slash-commands --settings '<sealed-deny-all>' --input-format stream-json --output-format stream-json --print-timeout 900s` execution and captured run evidence proving zero tool/subagent steps and no fallback. (`gemini-3.1-pro-high` and `claude-sonnet-4.6` remain valid only for historical proof compatibility; `gemini-4-argon-*` and `gemini-3.8-flash-*` were retired 2026-11-30 and are forbidden.)
 2. Claude Code CLI with Sonnet, if AGY is unavailable, unclear, or capacity-limited.
 3. Claude Code CLI with Opus, if Sonnet lacks depth or capacity.
 4. Gemini CLI for broad-context fallback.
@@ -36,11 +36,19 @@ Tier 3 explicit fallback:
 
 Do not hardcode flags. Do not infer a model from branding. If model or invocation cannot be proven, use the next route or record `SKIPPED`.
 
-For AGY Gemini 3.1 audits, the proof must record `auditor_tool: "agy"`,
-`auditor_model: "gemini-3.1-pro-high"`, and the exact `agy --model
-gemini-3.1-pro-high --print ...` invocation. The generic `gemini` model value
-remains backward-compatible but is not a substitute for exact-model evidence in
-new post-approval proofs.
+For AGY Gemini 4 / Claude 5.5 embedded audits (`TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001`),
+the proof must record `auditor_tool: "agy"`, the exact cleared `auditor_model`
+selector (for example `gemini-4-neon-high`, `gemini-4-carbon-high`,
+`gemini-pro-orchestrator-neon`, or `claude-sonnet-5-5-high`), and the sealed
+invocation produced by `scripts/audit/agy_audit_runner.py` (default
+`--print-timeout 900s` to survive offline-MCP connect timeouts when global MCP
+entries are present). For L3 signed proofs, `scripts/audit/local_audit_acceptance.py`
+enforces exact `auditor.model_family`: the 9 Gemini 4 / orchestrator selectors
+require `google-gemini`, and the 4 Claude 5.5 selectors on `agy` require
+`anthropic-claude` (so Claude 5.5 on `agy` cannot satisfy L3 cross-family
+independence against an `anthropic-claude` implementer). Historical
+`gemini-3.1-pro-high` and generic `gemini` values remain schema-valid for
+existing proof bundles only.
 
 Packet-specific supervisor-approved fallback auditors may be used only when the packet records the approval, bounded input, no-secret constraints, exact invocation, and resulting verdict in proof.
 

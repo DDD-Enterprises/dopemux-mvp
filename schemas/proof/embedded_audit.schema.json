@@ -55,7 +55,20 @@
         "grok-4.5",
         "grok-4.7",
         "kimi-k3",
-        "unknown"
+        "unknown",
+        "gemini-4-neon-medium",
+        "gemini-4-neon-high",
+        "gemini-4-neon-xhigh",
+        "gemini-4-carbon-medium",
+        "gemini-4-carbon-high",
+        "gemini-4-hydrogen-high",
+        "gemini-4-hydrogen-xhigh",
+        "gemini-pro-orchestrator",
+        "gemini-pro-orchestrator-neon",
+        "claude-sonnet-5-5-medium",
+        "claude-sonnet-5-5-high",
+        "claude-opus-5-5-medium",
+        "claude-opus-5-5-high"
       ]
     },
     "invocation": {
@@ -383,6 +396,42 @@
         },
         "required": [
           "auditor_model"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "auditor_model": {
+            "enum": [
+              "gemini-4-neon-medium",
+              "gemini-4-neon-high",
+              "gemini-4-neon-xhigh",
+              "gemini-4-carbon-medium",
+              "gemini-4-carbon-high",
+              "gemini-4-hydrogen-high",
+              "gemini-4-hydrogen-xhigh",
+              "gemini-pro-orchestrator",
+              "gemini-pro-orchestrator-neon",
+              "claude-sonnet-5-5-medium",
+              "claude-sonnet-5-5-high",
+              "claude-opus-5-5-medium",
+              "claude-opus-5-5-high"
+            ]
+          }
+        },
+        "required": [
+          "auditor_model"
+        ]
+      },
+      "then": {
+        "properties": {
+          "auditor_tool": {
+            "const": "agy"
+          }
+        },
+        "required": [
+          "auditor_tool"
         ]
       }
     }

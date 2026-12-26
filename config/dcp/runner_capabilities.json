@@ -49,11 +49,11 @@
       "runner_id": "agy",
       "installed": true,
       "resolved_path": "~/.local/bin/agy",
-      "version_text": "1.1.8",
+      "version_text": "1.5.21",
       "invocation_authorized": false,
       "mutation_authorized": false,
       "paid_inference_authorized": false,
-      "notes": "Static inventory only. All invocation permissions disabled (0009)."
+      "notes": "Static inventory only (updated from agy --version probe 2026-12-01). All invocation permissions disabled (0009)."
     },
     {
       "runner_id": "grok",

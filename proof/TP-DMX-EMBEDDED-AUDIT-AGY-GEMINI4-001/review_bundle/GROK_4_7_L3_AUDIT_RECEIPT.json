@@ -1,0 +1,61 @@
+{
+  "auditor_effort_requested": "high",
+  "auditor_model_requested": "grok-4.7",
+  "auditor_tool": "grok-cli",
+  "packet_id": "TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001",
+  "pr_number": 1528,
+  "rounds": [
+    {
+      "audited_sha": "286a00fa580156199101688df80b064fe82026e2",
+      "model_usage": {
+        "grok-4.7-build": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 1913984,
+          "costUSD": 0.52557132,
+          "inputTokens": 192091,
+          "modelCalls": 22,
+          "outputTokens": 34104
+        }
+      },
+      "num_turns": 22,
+      "round": 1,
+      "stop_reason": "end_turn",
+      "text": "Independent L3 audit of TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001. I'll read the audit skill, then verify the frozen HEAD and inspect the diff read-only.\n\nAudit stays read-only. Next I pin HEAD, confirm a clean tree, and inspect the frozen diff.\n\nChecks passed. Next I inspect schema bindings, runner fail-closed paths, and the qualification ledger.\n\n{\"verdict\":\"FAIL\",\"audited_sha\":\"286a00fa580156199101688df80b064fe82026e2\",\"findings\":[{\"id\":\"F1\",\"severity\":\"MEDIUM\",\"title\":\"Sealed AGY finding projector drops issue/path text; committed embedded audits do not match HEAD replay\",\"status\":\"OPEN\",\"body\":\"scripts/audit/agy_audit_runner.py _normalize_verdict_findings maps body only from body/detail/description/summary and title from title/summary/id. It never copies issue, path, details, or lines. Replaying the frozen verdict JSON through that function plus tools/auditor_router/pal_clink.py normalize_pal_clink_audit_output leaves both Claude Sonnet 5.5 seeded trials as title AGY-Fn with body length 0 (verdict keys are issue/path/severity only), while status stays FAIL and severity is kept. The same replay restores non-empty bodies for gemini-4-neon-high (body_len 168) and gemini-4-hydrogen-xhigh (body_len 74), but the hashed embedded_audit.json files for those trials still have empty bodies. Eight of thirteen seeded embedded audits have every finding body empty (both claude-sonnet-5-5 efforts, both gemini-4-hydrogen efforts, all three gemini-4-neon efforts, gemini-pro-orchestrator-neon). Clearance is still supported by verdict.json rationale, evidence_refs, FAIL status, and BLOCKING/HIGH severities, not by the canonical embedded_audit finding text. tests/audit/test_agy_audit_runner.py does not cover the issue key.\"},{\"id\":\"F2\",\"severity\":\"LOW\",\"title\":\"SHA256SUMS.txt self-entry fails shasum -c\",\"status\":\"OPEN\",\"body\":\"In proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle, shasum -a 256 -c SHA256SUMS.txt exits 1. 88 payload files match, including AGY_GATE3A_QUALIFICATION_LEDGER.json (8e98fcbdde98eafe044d2ce726d2e1a8d0e8f0538b30215712d078cd9865eafe). The only mismatch is the manifest line for SHA256SUMS.txt itself (recorded ac1f5eb1b7ca4db4e32fec06947050e4bb0dc3bdaf5feae043aa15ebbeb02dde, file bytes differ). No secret, email, or /Users or /home path hit in the packet proof tree.\"}],\"remaining_risks\":[\"Committed proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/PROOF.json is embedded_audit.status SKIPPED with head_sha 041934957233427fb9b94dfbcd6dc798f069401d, not frozen HEAD 286a00fa580156199101688df80b064fe82026e2. AUDITOR_REPORT.md is still the pre-freeze placeholder. This read-only audit does not re-pin that bundle.\"],\"checks_run\":[{\"command\":\"git rev-parse HEAD && git status --porcelain=v1 && git rev-parse origin/main\",\"exit_code\":0,\"summary\":\"HEAD is 286a00fa580156199101688df80b064fe82026e2, origin/main is cbec9b7203eba0c42fb196df1638bb4e59f4f983, working tree clean. Branch is one commit ahead of that base.\"},{\"command\":\"PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python -m pytest tests/audit/ tests/test_model_routing_policy.py -q\",\"exit_code\":0,\"summary\":\"841 passed, 2 skipped in 23.56s.\"},{\"command\":\"PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python scripts/audit/validate_audit_proof.py --all proof/\",\"exit_code\":0,\"summary\":\"185/185 PASS, including proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/PROOF.json.\"},{\"command\":\"PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python scripts/commandcode_router/build_normalized_catalog.py --check\",\"exit_code\":0,\"summary\":\"CHECK_PASS. 9 base agents, 43 personas, schema validation passed.\"},{\"command\":\"git diff --check origin/main..HEAD\",\"exit_code\":0,\"summary\":\"No whitespace errors.\"},{\"command\":\"shasum -a 256 -c SHA256SUMS.txt (review_bundle)\",\"exit_code\":1,\"summary\":\"88 evidence files OK. SHA256SUMS.txt self-line FAILED.\"}],\"summary\":\"Frozen HEAD and clean tree match the pin. Schema adds exactly the 13 Gate-3A selectors and a 9th allOf that requires auditor_tool agy; retired gemini-3.8-flash and gemini-4-argon selectors are absent; all 20 historical auditor_model/auditor_tool pairs that validated on the pre-change schema still validate (0 regressions). The closed AGY model_family guard maps the 9 Gemini 4/orchestrator selectors to google-gemini and the 4 Claude 5.5 selectors to anthropic-claude only when runner is agy. Ledger is 13 CLEARED, 0 HELD, families 9 google-gemini and 4 anthropic-claude, both trials passed with containment false and no print_timeout; no secret or home-path leaks. Runner fail-closes containment, print_timeout, and subprocess TimeoutExpired to NEEDS_SUPERVISOR, and redacts home paths and emails in the qualification bundle. FAIL is for the finding projector: issue/path text is still dropped for both cleared Claude Sonnet 5.5 selectors, and eight committed seeded embedded_audit files have empty finding bodies that HEAD replay no longer produces for the non-sonnet cases.\"}"
+    },
+    {
+      "audited_sha": "21f1f6701827d9c54cfef24f17fbb0e187cb207f",
+      "model_usage": {
+        "grok-4.7-build": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 845184,
+          "costUSD": 0.17055896,
+          "inputTokens": 22219,
+          "modelCalls": 6,
+          "outputTokens": 5769
+        }
+      },
+      "num_turns": 6,
+      "round": 2,
+      "stop_reason": "end_turn",
+      "text": "Follow-up is read-only. I'll pin HEAD `21f1f670`, inspect the fix diff, and re-check F1 and F2.\n\n{\"verdict\":\"PASS_WITH_RISKS\",\"audited_sha\":\"21f1f6701827d9c54cfef24f17fbb0e187cb207f\",\"findings\":[],\"remaining_risks\":[\"proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/PROOF.json is still embedded_audit.status SKIPPED with head_sha 041934957233427fb9b94dfbcd6dc798f069401d, and proof/pr_merge/embedded-audit/pr-1528/ is absent. Those files are not bound to 21f1f6701827d9c54cfef24f17fbb0e187cb207f until the stated proof-only commit.\"],\"checks_run\":[{\"command\":\"git rev-parse HEAD && git status --porcelain=v1\",\"exit_code\":0,\"summary\":\"HEAD is 21f1f6701827d9c54cfef24f17fbb0e187cb207f and the working tree is clean before and after the read-only gates. origin/main remains cbec9b7203eba0c42fb196df1638bb4e59f4f983. The fix range is one commit, 23 files: agy_audit_runner.py, test_agy_audit_runner.py, SHA256SUMS.txt, and 20 trial embedded_audit.json files.\"},{\"command\":\"replay 26 trials/*.verdict.json through _normalize_verdict_findings and normalize_pal_clink_audit_output\",\"exit_code\":0,\"summary\":\"26/26 replayed finding lists match the stored embedded_audit.json findings. 123 findings, 0 empty bodies. Projector copies issue, details, message, path, and lines; test_normalize_verdict_findings_parses_string_and_dict_aliases asserts issue title, path:lines body, and critical mapped to BLOCKING.\"},{\"command\":\"shasum -a 256 -c SHA256SUMS.txt\",\"exit_code\":0,\"summary\":\"88/88 OK inside proof/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001/review_bundle. No SHA256SUMS.txt self-entry.\"},{\"command\":\"PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python -m pytest -p no:cacheprovider tests/audit/ tests/test_model_routing_policy.py -q\",\"exit_code\":0,\"summary\":\"841 passed, 2 skipped in 22.23s.\"},{\"command\":\"PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python scripts/audit/validate_audit_proof.py --all proof/\",\"exit_code\":0,\"summary\":\"185/185 PASS.\"},{\"command\":\"PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python scripts/commandcode_router/build_normalized_catalog.py --check\",\"exit_code\":0,\"summary\":\"CHECK_PASS. 9 base agents, 43 personas.\"},{\"command\":\"git diff --check origin/main..HEAD\",\"exit_code\":0,\"summary\":\"No whitespace errors.\"}],\"summary\":\"F1 and F2 are closed at 21f1f6701827d9c54cfef24f17fbb0e187cb207f. The AGY projector now keeps issue, details, message, path, and lines, the unit test covers issue/path/lines, and all 26 stored verdicts replay onto the committed embedded audits with no empty finding bodies. SHA256SUMS.txt verifies 88 payload files and no longer hashes itself. Pytest, proof validation, catalog check, and git diff --check pass, and the tree stays clean. The packet PROOF.json and PR #1528 embedded-audit proof are still unbound to this HEAD, which the follow-up limits to the next proof-only commit.\"}"
+    },
+    {
+      "audited_sha": "22d730c80e0931425dac668fbc0b123ff521d6aa",
+      "model_usage": {
+        "grok-4.7-build": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 465920,
+          "costUSD": 0.09223588,
+          "inputTokens": 12024,
+          "modelCalls": 3,
+          "outputTokens": 2379
+        }
+      },
+      "num_turns": 3,
+      "round": 3,
+      "stop_reason": "end_turn",
+      "text": "Read-only delta check at `22d730c`. I'll confirm HEAD, the packet-only diff, and that the change contract passes.\n\n{\"verdict\":\"PASS\",\"audited_sha\":\"22d730c80e0931425dac668fbc0b123ff521d6aa\",\"findings\":[],\"remaining_risks\":[],\"checks_run\":[{\"command\":\"git rev-parse HEAD && git status --porcelain=v1\",\"exit_code\":0,\"summary\":\"HEAD is 22d730c80e0931425dac668fbc0b123ff521d6aa and the working tree is clean.\"},{\"command\":\"git diff --name-status d2177606c080a656dd2a053be103236181f928bb..22d730c80e0931425dac668fbc0b123ff521d6aa\",\"exit_code\":0,\"summary\":\"Only task-packets/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001.json changed. The packet now has repo_binding, series, commit, pr, and steps with id, task, and validation.\"},{\"command\":\"git diff --name-only 21f1f6701827d9c54cfef24f17fbb0e187cb207f..HEAD -- schemas scripts tests src config AGENTS.md GEMINI.md docs .claude\",\"exit_code\":0,\"summary\":\"No runtime, schema, test, config, or doc path changed since 21f1f6701827d9c54cfef24f17fbb0e187cb207f. Commits after that SHA are the proof bind d2177606c and this packet conform 22d730c80.\"},{\"command\":\"PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. ~/code/dopemux-mvp/.venv/bin/python scripts/governance/validate_change_contract.py --base origin/main --head HEAD --format text\",\"exit_code\":0,\"summary\":\"status=PASS max_lane=L3 model_audit_required=True proof_only=False paths=116.\"}],\"summary\":\"The change-contract mismatch is closed. Frozen HEAD 22d730c80e0931425dac668fbc0b123ff521d6aa is clean, and the only delta from d2177606c080a656dd2a053be103236181f928bb is the canonical dopetask shape on task-packets/TP-DMX-EMBEDDED-AUDIT-AGY-GEMINI4-001.json. validate_change_contract.py reports status=PASS. Schema, runner, acceptance guard, and tests are unchanged since the previously verified projector fix 21f1f6701827d9c54cfef24f17fbb0e187cb207f.\"}"
+    }
+  ],
+  "session_id": "01a234e2-e8b1-7540-a41f-26209147fbba"
+}
