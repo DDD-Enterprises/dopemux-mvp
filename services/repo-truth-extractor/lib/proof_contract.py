@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
@@ -25,6 +26,7 @@ ARTIFACT_CLASSIFICATIONS: Tuple[str, ...] = (
 PROOF_CONTRACT_REQUIRED_FIELDS: Tuple[str, ...] = (
     "bundle_id",
     "run_id",
+    "skill",
     "source_version",
     "repo_root",
     "git_sha",
@@ -78,6 +80,7 @@ _NON_EMPTY_REQUIRED_FIELDS = frozenset(
     {
         "bundle_id",
         "run_id",
+        "skill",
         "source_version",
         "repo_root",
         "git_sha",
@@ -132,6 +135,15 @@ _REPO_TOP_LEVEL_DIRS = frozenset(
 )
 
 
+# proof/<packet>/ directories and flat proof/<name> files for RTE packets
+# (TP-RTE-*, TP-DMX-RTE-*, rte-*, rte_*), also under proof/benchmarking/, and
+# everything under proof/repo-truth-extractor/.
+_RTE_PROOF_PATH = re.compile(
+    r"^proof/(?:repo-truth-extractor/|(?:benchmarking/)?(?:[^/]*-)?rte[^/]*(?:/|$))",
+    re.IGNORECASE,
+)
+
+
 def _normalize_rel_path(path: str | Path, repo_root: Optional[Path] = None) -> str:
     p = Path(str(path).replace("\\", "/"))
     if repo_root is not None:
@@ -167,6 +179,20 @@ def _has_value(value: Any, *, require_non_empty: bool) -> bool:
     if isinstance(value, (list, tuple, set, dict)):
         return bool(value)
     return True
+
+
+def _is_unknown(value: Any) -> bool:
+    return isinstance(value, str) and value.strip().upper() == "UNKNOWN"
+
+
+def _declares(value: Any) -> bool:
+    return _has_value(value, require_non_empty=True) and not _is_unknown(value)
+
+
+def _has_exact_hashes(hashes: Any) -> bool:
+    """False when there are no hashes, or any is null, blank or UNKNOWN."""
+    items = list(_walk_values(hashes))
+    return bool(items) and all(_declares(item) for item in items)
 
 
 def _walk_values(value: Any) -> Iterable[Any]:
@@ -297,6 +323,10 @@ def classify_artifact(
         classification = "sample_artifact_uncertain_lineage"
     elif rel_path == "services/repo-truth-extractor/run_extraction_v5.py":
         classification = "runtime_authority"
+    elif rel_path.startswith(
+        "services/repo-truth-extractor/promptsets/v4/"
+    ) and rel_path.endswith(".yaml"):
+        classification = "runtime_authority"
     elif (
         rel_path.startswith("services/repo-truth-extractor/")
         and rel_path.endswith(".py")
@@ -311,11 +341,7 @@ def classify_artifact(
         or name in _RUNTIME_GENERATED_NAMES
     ):
         classification = "runtime_generated_evidence"
-    elif (
-        rel_path.startswith("out/rte-pkt-")
-        or rel_path.startswith("proof/TP-RTE-")
-        or rel_path.startswith("proof/rte-")
-    ):
+    elif rel_path.startswith("out/rte-pkt-") or _RTE_PROOF_PATH.match(rel_path):
         classification = "proof_governance_artifact"
     elif (
         rel_path.startswith("out/rte-55pro-audit-pack/")
@@ -368,6 +394,15 @@ def classify_artifact_authority_order(
     )
 
 
+def _unknown_status(observed_field: str, value: Any) -> Dict[str, Any]:
+    return {
+        "status": "UNKNOWN",
+        "observed_field": observed_field,
+        "observed_value": value,
+        "reason": "declared as UNKNOWN or with a missing value",
+    }
+
+
 def _field_status(
     field: str,
     payload: Mapping[str, Any],
@@ -381,6 +416,10 @@ def _field_status(
             continue
         seen.append(alias)
         if _has_value(value, require_non_empty=require_non_empty):
+            if _is_unknown(value) or (
+                field == "artifact_hashes" and not _has_exact_hashes(value)
+            ):
+                return _unknown_status(alias, value)
             status = "SATISFIED" if alias == field else "PARTIAL"
             reason = (
                 "field present"
@@ -396,6 +435,8 @@ def _field_status(
 
     derived = _derived_status(field, payload)
     if derived is not None:
+        if _is_unknown(derived):
+            return _unknown_status(f"derived.{field}", derived)
         return {
             "status": "SATISFIED",
             "observed_field": f"derived.{field}",
@@ -438,37 +479,24 @@ def _field_status(
 
 
 def assess_exact_pass1_identity(payload: Mapping[str, Any]) -> Dict[str, Any]:
-    run_present, run_id = _get_path(payload, "run_id")
-    hashes_present, hashes = _get_path(payload, "artifact_hashes")
-    pass1_present, pass1 = _get_path(payload, "pass1_artifact_identity")
-    if (
-        run_present
-        and _has_value(run_id, require_non_empty=True)
-        and hashes_present
-        and _has_value(hashes, require_non_empty=True)
-        and pass1_present
-        and _has_value(pass1, require_non_empty=True)
-    ):
+    _, run_id = _get_path(payload, "run_id")
+    _, hashes = _get_path(payload, "artifact_hashes")
+    _, pass1 = _get_path(payload, "pass1_artifact_identity")
+    if not (_declares(run_id) and _has_exact_hashes(hashes)):
+        return {
+            "status": "UNKNOWN",
+            "reason": "exact Pass 1 identity lacks run_id or exact artifact_hashes",
+        }
+    if _declares(pass1):
         return {
             "status": "SATISFIED",
             "reason": (
                 "run_id, artifact_hashes, and pass1_artifact_identity are present"
             ),
         }
-    if run_present or hashes_present or pass1_present:
-        return {
-            "status": "PARTIAL",
-            "reason": (
-                "only part of run_id, artifact_hashes, and pass1_artifact_identity "
-                "is present"
-            ),
-        }
     return {
-        "status": "UNKNOWN",
-        "reason": (
-            "exact Pass 1 identity lacks run_id, artifact_hashes, and "
-            "pass1_artifact_identity evidence"
-        ),
+        "status": "PARTIAL",
+        "reason": "run_id and artifact_hashes lack pass1_artifact_identity",
     }
 
 
