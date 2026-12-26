@@ -35,7 +35,6 @@
     "auditor": {
       "runner": "claude-code-cli",
       "model": "sonnet",
-      "model_observed": "claude-sonnet-5-6",
       "effort": "high",
       "model_family": "anthropic-claude",
       "runtime_family": "anthropic-claude-code"
