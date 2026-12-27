@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from lib import proof_contract
 from lib.proof_contract import (
     build_conformance_report,
@@ -25,6 +26,7 @@ def _full_bundle() -> dict:
     return {
         "bundle_id": "RTE-PKT-10-BUNDLE",
         "run_id": "rte-pkt-10-local",
+        "skill": "repo-truth-extractor",
         "source_version": "proof-contract-helper-v1",
         "repo_root": "/repo",
         "git_sha": "abc123",
@@ -210,3 +212,101 @@ def test_not_applicable_fields_require_explicit_caller_declaration() -> None:
 
     assert report["overall_status"] == "SATISFIED"
     assert report["fields"]["handoff_refs"]["status"] == "NOT_APPLICABLE"
+
+
+@pytest.mark.parametrize("name", ["promptset", "model_map", "artifacts"])
+def test_runtime_promptset_config_is_runtime_authority(name: str) -> None:
+    path = f"services/repo-truth-extractor/promptsets/v4/{name}.yaml"
+
+    assert classify_artifact(path)["classification"] == "runtime_authority"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "proof/TP-RTE-BATCH-E2E-006/PROOF.json",
+        "proof/TP-DMX-RTE-55PRO-AUDIT-ASSEMBLY-001/PROOF.json",
+        "proof/TP-CODEX-RTE-V5-BOUNDED-APPLY-20260402/PROOF.json",
+        "proof/rte-seam-extraction-foundation.proof.json",
+        "proof/RTE_PRESCAN_FIRST_LIVE_HARDENING.proof.json",
+        "proof/repo-truth-extractor/TP-CODEX-RTE-MAIN-PR-001/PROOF.json",
+        "proof/benchmarking/TP-RTE-BENCH-R1/PROOF.json",
+    ],
+)
+def test_rte_packet_proof_is_governance_artifact(path: str) -> None:
+    assert classify_artifact(path)["classification"] == "proof_governance_artifact"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"run_id": "run-1"},
+        {"artifact_hashes": {"a.json": "sha256:abc"}},
+        {"run_id": "UNKNOWN", "artifact_hashes": {"a.json": "sha256:abc"}},
+        {"run_id": "run-1", "artifact_hashes": {"a.json": "UNKNOWN"}},
+        {"run_id": "run-1", "artifact_hashes": {"a.json": None}},
+        {"run_id": "run-1", "artifact_hashes": [{"path": "a", "sha256": None}]},
+        {"pass1_artifact_identity": "pass1"},
+    ],
+)
+def test_pass1_identity_needs_run_id_and_exact_hashes(payload: dict) -> None:
+    report = build_conformance_report(payload)
+
+    assert report["exact_pass1_identity"]["status"] == "UNKNOWN"
+
+
+def test_pass1_identity_without_pass1_declaration_is_partial() -> None:
+    report = build_conformance_report(_full_bundle())
+
+    assert report["exact_pass1_identity"]["status"] == "PARTIAL"
+
+
+def test_bundle_without_skill_is_not_compliant() -> None:
+    payload = _full_bundle()
+    payload.pop("skill")
+
+    report = build_conformance_report(payload)
+
+    assert report["fields"]["skill"]["status"] == "MISSING"
+    assert report["is_full_proof_contract_bundle"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("git_sha", "UNKNOWN"),
+        ("validation_state", "unknown"),
+        ("redaction_status", "UNKNOWN"),
+        ("artifact_hashes", {"a.json": "sha256:abc", "b.json": "UNKNOWN"}),
+        ("artifact_hashes", {"a.json": "sha256:abc", "b.json": None}),
+        ("artifact_hashes", [{"path": "a", "sha256": None}]),
+        ("artifact_hashes", [{"path": "a", "sha256": ""}]),
+        ("artifact_hashes", [{"path": "a", "sha256": "UNKNOWN"}]),
+    ],
+)
+def test_unknown_value_is_not_a_declaration(field: str, value: object) -> None:
+    payload = _full_bundle()
+    payload[field] = value
+
+    report = build_conformance_report(payload)
+
+    assert report["fields"][field]["status"] == "UNKNOWN"
+    assert report["is_full_proof_contract_bundle"] is False
+
+
+@pytest.mark.parametrize(
+    "hashes",
+    [
+        {"a.json": "sha256:abc"},
+        {"a.json": {"sha256": "abc", "size": 0}},
+        ["sha256:abc"],
+        [{"path": "a", "sha256": "abc"}],
+    ],
+)
+def test_exact_artifact_hashes_are_satisfied(hashes: object) -> None:
+    payload = _full_bundle()
+    payload["artifact_hashes"] = hashes
+
+    report = build_conformance_report(payload)
+
+    assert report["fields"]["artifact_hashes"]["status"] == "SATISFIED"
