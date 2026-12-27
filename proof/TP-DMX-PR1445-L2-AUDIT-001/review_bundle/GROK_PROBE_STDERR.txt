@@ -1,0 +1,3 @@
+warning: --disallowed-tools "browser", "computer", "create_file", "delete_file", "edit_file", "find", "load_skill", "ls", "multi_edit", "notebook_edit" name no tool, so they remove nothing
+warning: --disallowed-tools "enter_plan_mode", "get_command_or_subagent_output", "glob", "monitor", "scheduler_create", "scheduler_delete", "scheduler_list", "skill", "view_image", "workflow" have no equivalent on this route, so they remove nothing
+warning: This session's replaced system prompt does not apply to grok-4.7 on Cursor-managed inference, which puts its own system instructions first; to use it, pick another model, configure a custom model endpoint, or unset CURSOR_API_KEY, run `grok logout`, set XAI_API_KEY and relaunch

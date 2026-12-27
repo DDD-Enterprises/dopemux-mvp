@@ -1,0 +1,31 @@
+PR 1445 local validation at 85f846f26c75cf8dde87857b32d0e2385af4701a (2026-12-27T14:34:24Z)
+$ <repo .venv python> scripts/governance/validate_change_contract.py --base 1deb93fdd3d701700c3452de3170409955c336b4 --head 85f846f26c75cf8dde87857b32d0e2385af4701a --format text
+status=PASS
+max_lane=L2
+model_audit_required=True
+proof_only=False
+paths=80
+  (80 path lines omitted; all [L2] or lower)
+exit=0
+
+$ git diff --check 1deb93fdd3d701700c3452de3170409955c336b4 85f846f26c75cf8dde87857b32d0e2385af4701a -- . ':(exclude)proof'
+
+exit=0
+
+$ <repo .venv python> -m pytest tests/arch tests/unit/test_mcp_fleet_catalog.py tests/unit/test_mcp_fleet_catalog_merge_safety.py tests/unit/test_mcp_fleet_catalog_profile_quarantine.py tests/unit/test_litellm_unlisted_model_fallbacks.py   (in a detached worktree at the head)
+........................................................................ [ 72%]
+........................................................................ [ 96%]
+............                                                             [100%]
+300 passed in 4.12s
+exit=0
+
+$ flake8 (repo defaults) tests/arch/test_claude_command_references.py
+(no output)
+exit=0
+
+$ black --check on the changed Python files (informational: black runs only under `make format`, not in CI or pre-commit)
+Oh no! 💥 💔 💥
+2 files would be reformatted.
+(src/dopemux/mcp/fleet_catalog.py also fails this check at main; the other file is the new test)
+
+NOT_RUN: full `make test`, repo-wide `make lint` and `make type-check`, live ConPort qualification of the repaired commands.

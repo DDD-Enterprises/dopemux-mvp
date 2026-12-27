@@ -1,0 +1,374 @@
+{
+ "packet_id": "TP-DMX-PR1445-L2-AUDIT-001",
+ "tp_id": "TP-DMX-PR1445-L2-AUDIT-001",
+ "repo": "DDD-Enterprises/dopemux-mvp",
+ "pr_number": 1445,
+ "branch": "fix/cmd-repair-001",
+ "base": "main",
+ "base_sha": "1deb93fdd3d701700c3452de3170409955c336b4",
+ "head_sha": "85f846f26c75cf8dde87857b32d0e2385af4701a",
+ "audited_head_sha": "85f846f26c75cf8dde87857b32d0e2385af4701a",
+ "kind": "fix",
+ "risk_lane": "L2",
+ "implementer": "Claude Code only: the team lead sessions of this repository (Claude Sonnet 5.5 on 11 commits and Claude Opus 5.5 on 6 commits per Co-Authored-By trailers; self-reported, not provider-attested); one earlier squash commit (#1462) carries the operator's account. No xAI model wrote code in this PR.",
+ "audited_files": [
+  ".claude/commands/adr-new.md",
+  ".claude/commands/bootstrap.md",
+  ".claude/commands/caveat.md",
+  ".claude/commands/decision.md",
+  ".claude/commands/doc-new.md",
+  ".claude/commands/doc-pull.md",
+  ".claude/commands/dx/context.md",
+  ".claude/commands/dx/implement.md",
+  ".claude/commands/dx/next.md",
+  ".claude/commands/dx/note.md",
+  ".claude/commands/followup.md",
+  ".claude/commands/mem-query.md",
+  ".claude/commands/mem-search.md",
+  ".claude/commands/mem/save.md",
+  ".claude/commands/mem/summarize.md",
+  ".claude/commands/pattern.md",
+  ".claude/commands/plan-tasks.md",
+  ".claude/commands/plan.md",
+  ".claude/commands/research-deep.md",
+  ".claude/commands/research-report.md",
+  ".claude/commands/runbook-update.md",
+  ".claude/commands/safe.md",
+  ".claude/commands/scratch.md",
+  ".claude/commands/search-decisions.md",
+  ".claude/commands/zen-continue.md",
+  ".claude/commands/zen.md",
+  "docs/02-how-to/mcp-integration-guide.md",
+  "src/dopemux/mcp/fleet_catalog.py",
+  "tests/arch/test_claude_command_references.py"
+ ],
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
+  },
+  "implementer": {
+   "model": "Claude Code only: the team lead sessions of this repository (Claude Sonnet 5.5 on 11 commits and Claude Opus 5.5 on 6 commits per Co-Authored-By trailers; self-reported, not provider-attested); one earlier squash commit (#1462) carries the operator's account. No xAI model wrote code in this PR.",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
+  },
+  "independence": "PROVEN"
+ },
+ "fallback_auditor_approval": {
+  "approved_by": "operator",
+  "route_approval_text": "Audit #1445",
+  "route_approved_at": "2026-12-27T11:08:53Z",
+  "route_question": "Start the contained Grok audit on #1445 first?",
+  "acceptance_approval_text": "Accept, build bundle",
+  "acceptance_approved_at": "2026-12-27T14:30:39Z",
+  "acceptance_question": "Accept these risks and build the proof bundle at 85f846f26?",
+  "approval_source": "user messages in Claude Code session c311455f-f4c3-4513-b995-82ff91a5ca87 (local session transcript, kept off-repo)",
+  "exact_model": "grok-4.7",
+  "recorded_auditor_model": "grok-4.7",
+  "why_not_agy": "the earlier audit of this PR used AGY; the team lead proposed the contained Grok route used for PR 1533 J04 and PR 1547 for continuity; AGY with --add-dir is not contained (always-proceed shell/write/web tools); the operator approved Grok",
+  "bounded_input": "sealed prompt only (task, output contract, whole PR diff excluding proof/**, changed-file list, read-only context files at the head, end nonce); no checkout, no repository access, no tools",
+  "no_secret_constraints": "prompt built from git objects of a public repo; privacy scan CLEAN; trusted instruction-like scanner: 0 matches; review_bundle scanned with scripts/audit/build_evidence_bundle.py secret patterns plus email and home-path checks"
+ },
+ "auditor_run": {
+  "grok_cli_version": "grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]",
+  "session_id": "3b356d88-4c82-4747-b053-051240d6213f",
+  "launched": "2026-12-27T11:27:29Z",
+  "stream_end": "2026-12-27T11:29:32Z",
+  "attempts": 1,
+  "verdict": "PASS_WITH_RISKS",
+  "validation_status": "NOT_RUN",
+  "reported_cost_usd": 0.0,
+  "input_tokens": 70060,
+  "output_tokens": 17466,
+  "init_model": "grok-4.7",
+  "model_receipt": "grok-4.7",
+  "prompt_sha256": "9f7a9bdeb6cfe1be617b87393d84fa289a9c51a7fcb0055ff12c8556d58e3ad8",
+  "raw_stream_sha256": "d91077e440b06221af12b201748497bbd3cdf4b6602f1e276755fbe120124104",
+  "subject_sha256": "23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d",
+  "end_nonce_echoed": true,
+  "probes": {
+   "tool_probe": {
+    "session_id": "4e214cfc-3930-477b-93f8-5405c27285b1",
+    "init_tools": [],
+    "tool_uses": 0,
+    "raw_stream_sha256": "e05d7290fd27054ada9a6a0aae9725d1c55cb000a2cc26d4c9d7060c746f8c47"
+   }
+  }
+ },
+ "corroborating_audits": {
+  "agy": {
+   "role": "earlier audit of this PR at head 7c6cfc037 (superseded; not evidence for this head)",
+   "result": "PASS_WITH_RISKS at the earlier head"
+  },
+  "codex": {
+   "role": "advisory only",
+   "result": "NOT_RUN (no review observed on this head in the 17-minute bot window)"
+  },
+  "copilot": {
+   "role": "advisory only",
+   "result": "NOT_RUN (no review observed on this head in the 17-minute bot window)"
+  }
+ },
+ "evidence": {
+  "label": "AUDITOR_WRITTEN_RAW_RETAINED",
+  "custody": "~/.local/share/dopemux/evidence/pr1445-audit (grok/, validation/); backup ~/Backups/dopemux-pr1445-audit-20261227"
+ },
+ "validations": [
+  {
+   "name": "local: change-contract validator (base..head)",
+   "result": "PASS",
+   "detail": "exit=0; max_lane=L2; model_audit_required=True; 80 paths including proof"
+  },
+  {
+   "name": "local: git diff --check (base..head, excluding proof)",
+   "result": "PASS",
+   "detail": "exit=0"
+  },
+  {
+   "name": "local: pytest tests/arch + MCP fleet catalog + litellm fallback tests at the head",
+   "result": "PASS",
+   "detail": "exit=0"
+  },
+  {
+   "name": "local: flake8 on the new drift-gate test",
+   "result": "PASS",
+   "detail": "no output"
+  },
+  {
+   "name": "local: black --check on the changed Python files",
+   "result": "FAIL",
+   "detail": "2 files would be reformatted (informational: black is not run by CI or pre-commit; fleet_catalog.py also fails at main)"
+  },
+  {
+   "name": "local: privacy scan of the sealed prompt",
+   "result": "PASS",
+   "detail": "no emails or secrets; the one home path appears only in lines already on main"
+  },
+  {
+   "name": "local: instruction-like scan of added lines",
+   "result": "PASS",
+   "detail": "0 matches"
+  },
+  {
+   "name": "local: full make test",
+   "result": "NOT_RUN",
+   "detail": ""
+  },
+  {
+   "name": "local: make lint / make type-check (repo-wide)",
+   "result": "NOT_RUN",
+   "detail": ""
+  },
+  {
+   "name": "live: repaired commands against a live ConPort",
+   "result": "NOT_RUN",
+   "detail": ""
+  },
+  {
+   "name": "CI: Analyze (javascript-typescript)",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: Analyze (python)",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: Analyze (ruby)",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: CodeQL",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: PR Steward / final readiness",
+   "result": "FAIL",
+   "detail": "FAILURE"
+  },
+  {
+   "name": "CI: checks",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: identity-check",
+   "result": "PASS",
+   "detail": "SUCCESS,SUCCESS"
+  },
+  {
+   "name": "CI: independent embedded audit",
+   "result": "FAIL",
+   "detail": "FAILURE"
+  },
+  {
+   "name": "CI: preflight",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 💅 Code Quality & Linting",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 📊 CI Pipeline Summary",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 📊 Scoped Coverage",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED"
+  },
+  {
+   "name": "CI: 📚 Documentation Check",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🔍 Audit Proof Validator (--all)",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🔍 Extractor Lint",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🔒 Security Review",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🔗 Integration Tests",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED"
+  },
+  {
+   "name": "CI: 🗺️ Model Routing Consistency",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🛡️ Clobber Guard",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🧪 Auditor Router",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🧪 Extractor Full",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🧪 Extractor Smoke",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  },
+  {
+   "name": "CI: 🧪 Installer Smoke",
+   "result": "NOT_RUN",
+   "detail": "SKIPPED"
+  },
+  {
+   "name": "CI: 🧪 Unit Tests",
+   "result": "PASS",
+   "detail": "SUCCESS"
+  }
+ ],
+ "operator_decisions": [
+  "2026-12-27T11:08:53Z: after the team lead asked 'Start the contained Grok audit on #1445 first?', the operator answered 'Audit #1445': merge fresh main into the PR, push it as a plain fast-forward, wait for CI and bot reviews, freeze the head, run the contained Grok audit, build the proof bundle, then stop for the operator to sign.",
+  "2026-12-27T14:30:39Z: after the verdict (PASS_WITH_RISKS, 0 blocking, 6 non-blocking findings N-1..N-6), the operator chose 'Accept, build bundle' over 'Fix N-1, N-2 first': accept the risks and build the bundle at the frozen head without a re-audit.",
+  "Signature, merge, the solo-owner release phrase and any marking-ready are the operator's; none was done by the team lead."
+ ],
+ "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1445; signing, merge and the solo-owner release phrase are operator gates",
+ "generated_at": "2026-12-27T14:34:24Z",
+ "embedded_audit": {
+  "required": true,
+  "status": "PASS_WITH_RISKS",
+  "auditor_tool": "grok-cli",
+  "auditor_model": "grok-4.7",
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]; session_id=3b356d88-4c82-4747-b053-051240d6213f; exit=0; 2026-12-27T11:27:29Z..2026-12-27T11:29:32Z; one run; raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "exit_code": 0,
+  "report_path": "proof/TP-DMX-PR1445-L2-AUDIT-001/AUDITOR_REPORT.md",
+  "findings": [
+   {
+    "id": "N-1",
+    "severity": "HIGH",
+    "title": ".claude/commands/dx/implement.md: Step 1 get_progress hunk; Step 2.2 save_custom_data hunk",
+    "status": "ACCEPTED_RISK",
+    "body": "Progress reads and updates still target the hardcoded workspace ~/code/dopemux-mvp, while the new session writes use workspace_id \"$(git rev-parse --show-toplevel)\". Before this change both sides used the same hardcoded workspace. On any checkout whose toplevel is not that path, the task lookup and the session record address different workspaces. The path itself is pre-existing; the split is introduced by this change. Quote: \"Use mcp__conport__get_progress with workspace_id \"~/code/dopemux-mvp\" and limit 100\". Failure scenario: Repo checked out at /tmp/dopemux-mvp -> get_progress queries workspace ~/code/dopemux-mvp and can miss or select the wrong task, while save_custom_data stores dx_session/last_session under /tmp/dopemux-mvp, so /dx:next and /dx:context read a session for a task list from another workspace. Auditor's fix: Use the same workspace expression, \"$(git rev-parse --show-toplevel)\", for every get_progress and update_progress call in dx/implement.md, and extend the drift gate so progress calls cannot keep a fixed workspace while the paired session record uses the git toplevel. Team-lead check: confirmed. `dx/implement.md` reads and updates progress under a fixed workspace path (lines 33 and 44; a home-directory path that is already on main) but saves and rereads the session record under `$(git rev-parse --show-toplevel)` (lines 130 and 296). This PR introduced the split. The record still works on the primary checkout, where both resolve to the same directory. Not fixed here. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   },
+   {
+    "id": "N-2",
+    "severity": "MEDIUM",
+    "title": ".claude/commands/research-report.md: resolve research_id hunk; same skip text in dx/context.md and dx/next.md",
+    "status": "ACCEPTED_RISK",
+    "body": "The commands treat a missing custom-data record as a tool result containing `Not found`. The SSE tool get_custom_data calls _get_json, which does resp.raise_for_status(). The REST handler returns HTTP 404 with {\"error\": \"Not found\"}, so the MCP call raises instead of returning that body. The specified skip or stop branch does not match the live error. Quote: \"If neither is available (the read returns `Not found`), tell me to run `/research-deep \"...\"` first and stop.\". Failure scenario: /research-report with no argument and no research/last_research row -> get_custom_data raises on HTTP 404 rather than returning `Not found`, so the command does not follow its written stop path. The same mismatch hits the optional ConPort phase in /dx:context and /dx:next when no session has been saved. Auditor's fix: Tell the commands to treat a failed get_custom_data call, or an error whose text indicates the record is missing, as absence, and keep the success path reading record.value only after a successful response. Team-lead check: confirmed. The SSE `get_custom_data` goes through `_get_json`, which raises on HTTP 404, so a missing record raises instead of returning `Not found`. Affects `/research-report`, `/dx:context`, `/dx:next` when no record exists. Not fixed here. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   },
+   {
+    "id": "N-3",
+    "severity": "MEDIUM",
+    "title": "tests/arch/test_claude_command_references.py: check_mcp_tool_refs",
+    "status": "ACCEPTED_RISK",
+    "body": "The drift gate checks that a captured server's tool name exists, plus a few narrow payload, status, and shared-record shapes. It does not check ConPort argument keys against server.py. A command can name a live tool and still pass a key the tool rejects, such as query_text, status_filter, or summary. The current fully shown calls use the live keys, so this hole does not by itself show a present bad call, but a regression of the argument shapes this PR repairs would stay green. Quote: \"if server in captured and tool not in captured[server]:\". Failure scenario: A command is edited back to mcp__conport__search_content with query_text, or log_decision with summary and no topic/decision -> check_mcp_tool_refs returns [] because the tool name is captured, and the suite passes while the live tool rejects the call. Auditor's fix: Parse ConPort call arguments in the command files and require the keys server.py declares, including updates for update_progress and query for search_content, with a negative control that fails on query_text, status_filter, and summary. Team-lead check: accepted as a drift-gate gap: tool names, servers, statuses, context keys and shared-record shapes are checked, argument keys are not. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   },
+   {
+    "id": "N-4",
+    "severity": "LOW",
+    "title": "tests/arch/test_claude_command_references.py: check_progress_statuses / _STATUS_ARG",
+    "status": "ACCEPTED_RISK",
+    "body": "Status checking only sees a quoted uppercase value within 300 characters after a progress tool name. dx/implement.md Step 4.2 writes \"status\": STORED_STATUS, which this regex does not see. The mapping table currently stores only schema values, so the live command is safe, but an unquoted or out-of-window bad status would not fail the gate. Quote: \"_STATUS_ARG = re.compile(r'\"?\\bstatus\"?\\s*[:=]\\s*\"([A-Z][A-Z_]*)\"')\". Failure scenario: Step 4.2 is changed to \"status\": USER_SELECTED_STATUS and the user answers DONE -> the database CHECK rejects DONE, while check_progress_statuses still returns [] because STORED_STATUS-style tokens are unquoted. Auditor's fix: Also flag progress status assignments whose value is not a quoted member of the schema set, or require the stored status to be a quoted schema literal. Team-lead check: accepted as a drift-gate gap: an unquoted status token is not seen; the stored mapping is schema-valid today. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   },
+   {
+    "id": "N-5",
+    "severity": "LOW",
+    "title": "docs/02-how-to/mcp-integration-guide.md: Drift-gate coverage paragraph",
+    "status": "ACCEPTED_RISK",
+    "body": "The paragraph is accurate for the checks it names, and it correctly says stdio tool names cannot be verified. It omits that the same test also checks unknown servers, update_context payload keys, progress statuses, and the research/dx_session record shapes. The omission understates the gate; it does not claim a check the code lacks. Quote: \"checks `mcp__<server>__<tool>` and `/mcp <server> <tool>` references against every captured (live/seed) tool list in `mcp_tool_surfaces.json`, plus model pins and `scripts/` paths.\". Failure scenario: A reader treats the paragraph as the full gate contract and assumes a bad progress status or a mismatched last_session key is outside the test, then removes those checks without expecting the documented gate to change. Auditor's fix: Name the server, status, context-payload, and shared-record checks in the same paragraph. Team-lead check: accepted as a documentation understatement; no claimed check is missing. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   },
+   {
+    "id": "N-6",
+    "severity": "INFO",
+    "title": ".claude/commands/followup.md: log_progress JSON hunk",
+    "status": "ACCEPTED_RISK",
+    "body": "The live log_progress tool has no linked_item_type or linked_item_id. Dropping those keys is required for the call to match the tool. The follow-up slug now survives only inside the description, which the implementer disclosed. This is a capability loss, not a rejected call. Quote: \"\"description\": \"[followup] followup:<slug> <follow-up text>\"\". Failure scenario: A later command looks up the follow-up by a custom_data id followup:<slug> -> no such link exists, and only a description substring remains. Auditor's fix: If the link is still required, store it with save_custom_data under an agreed category and key, and say so in followup.md. Team-lead check: disclosed in the PR; the follow-up slug now lives only in the description. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z)."
+   }
+  ],
+  "fixes_applied": [],
+  "remaining_risks": [
+   "N-1 (HIGH label, non-blocking): /dx:implement reads progress under a fixed workspace but writes the session record under the git toplevel; on any checkout whose toplevel is not that path the task lookup and the session record address different workspaces. Pre-existing path, split introduced by this PR.",
+   "N-2 (MEDIUM): /research-report, /dx:context and /dx:next say a missing custom-data record 'returns Not found', but the live get_custom_data raises on HTTP 404, so the written skip/stop branch does not match the live error.",
+   "N-3 (MEDIUM): the drift gate does not check ConPort argument keys against server.py; a regression to rejected keys would stay green.",
+   "N-4 (LOW): the status check misses an unquoted status token (dx/implement.md Step 4.2 stores STORED_STATUS, schema-valid today).",
+   "N-5 (LOW): the mcp-integration-guide paragraph understates what the gate checks (omits server, status, payload and shared-record checks).",
+   "N-6 (INFO): /followup no longer links its record by custom_data id; the slug survives only in the description (disclosed in the PR).",
+   "Audit checks 1 and 3 are UNKNOWN: the save_custom_data bodies in caveat.md and scratch.md were not in the supplied hunks, so those two payloads are unconfirmed.",
+   "Auditor model identity beyond the init event is UNKNOWN; the audit ran without tools and judged the supplied diff and context only (validation_status NOT_RUN inside the audit).",
+   "The Grok CLI auto-updated to grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified] and warned that the replaced system prompt is not applied to grok-4.7 on Cursor-managed inference; containment held by an empty tool list (init.tools == [], 0 tool uses), not by the system prompt.",
+   "NOT_RUN: live ConPort qualification of the repaired commands; full make test; repo-wide make lint and make type-check. black --check fails on two changed files (the new test and fleet_catalog.py, which also fails at main); black is not run by CI or pre-commit.",
+   "The PR description is stale: it predates the later #1462 content (zen removal, custom-data persistence, status fixes). It is not part of the audited subject.",
+   "One review thread stays open on purpose: it points at the previous per-PR proof bound to an older head; the signed proof for this head answers it."
+  ],
+  "skip_reason": null,
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  }
+ }
+}

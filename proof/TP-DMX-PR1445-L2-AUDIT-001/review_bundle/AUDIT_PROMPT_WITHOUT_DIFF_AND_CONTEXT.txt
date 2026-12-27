@@ -1,0 +1,237 @@
+INDEPENDENT EMBEDDED AUDIT - PR 1445, dopemux-mvp: repair the slash-command surface (.claude/commands) and add a drift gate
+
+You are the one independent auditor for this pull request. You have no tools. Everything you may rely on is in this message. Do not ask questions; answer once, in the format given here and repeated at the end. Read all of the message. Its last line carries a nonce you must echo back, which proves you received the whole message.
+
+SUBJECT
+Pull request 1445, frozen head commit 85f846f26c75cf8dde87857b32d0e2385af4701a. Base: 1deb93fdd3d701700c3452de3170409955c336b4 (origin/main when this prompt was built); the head contains the base as an ancestor, so the audit subject is the net change of the branch against main. The subject is PR.diff below (sha256 23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d), 29 changed files, covering every path EXCEPT `proof/**`. The 51 `proof/**` paths of the branch (older proof bundles and signed attestations of earlier audits at earlier heads, for packets MACRO-DMX-CMD-REPAIR-001 and -002, and per-PR attestations for PRs 1445 and 1462) are listed in EXCLUDED_PROOF_PATHS below and are not part of the subject: they are records, not code, and they are not evidence for you. Do not rely on any earlier verdict; judge this subject on its own. Lane: L2 (the change-contract validator reports max_lane=L2 for the changed paths). After the diff come read-only CONTEXT blocks: unchanged code and data at the same head that the change interacts with. They are context for judging the diff, not part of the subject, but report a problem in them if the change depends on it.
+
+PROVENANCE
+- Implementer: Claude Code (Anthropic Claude: a coordinator plus Haiku and Sonnet worker agents wrote the command and test changes; a Claude Sonnet 5.5 team-lead session merged main into the branch, resolved the 25 `model:` line conflicts in favour of main's `claude-sonnet-5-6`, and added `claude-sonnet-5-6` to ALLOWED_COMMAND_MODELS in the new test). No xAI model wrote any of this.
+- You are xAI Grok, a different model family. GitHub review bots (Copilot, the Codex connector) reviewed earlier heads of this branch; their code findings were fixed and those threads resolved. One Copilot thread, on the stale audit-proof binding in `proof/pr_merge/embedded-audit/pr-1445/PROOF.json`, stays open on purpose: this audit and a new signed proof replace that proof. Bot reviews are advisory and not an audit.
+- Model IDs: the implementer's environment lists `claude-sonnet-5-6` (Sonnet 5.6), `claude-haiku-5-5` (Haiku 5.5), `claude-opus-5-6` and `claude-sonnet-5-5` as Anthropic model IDs. You may not know them; if you cannot verify an ID, report UNKNOWN, not a defect, unless something in this message contradicts it.
+
+WHAT THE PULL REQUEST DOES (as the implementer describes it; verify, do not trust)
+Slash commands under .claude/commands call ConPort (the MCP server `conport`, SSE, port 3005, source docker/mcp-servers-source/conport/server.py, shown below) and other MCP servers by names and argument shapes. The change:
+1. Replaces dead ConPort tool names (`mcp__conport__conport_log_decision` etc., the old JSON-RPC names) with the live SSE tool names, and fixes argument shapes: `log_decision(topic, decision, rationale, workspace_id?, tags?)`, `update_progress(progress_id, updates{...}, workspace_id?)`, `get_progress(workspace_id, status?, limit?)`, `search_content(workspace_id, query)` (no limit, decisions and progress only), `save_custom_data(workspace_id?, category, key, value)`, `get_custom_data(workspace_id, category?, key?)`. Caveats are read via `get_custom_data(category: "caveats")` because `search_content` does not cover custom data.
+2. Stores the /research-deep research id and the /dx:implement session record via `save_custom_data` (categories `research`/key `last_research`, and `dx_session`/key `last_session`) instead of `update_context`, because `_update_context` (shown below) persists only a fixed set of keys; /research-report, /dx:context and /dx:next read the same records with `get_custom_data`.
+3. Uses the statuses the database allows (`PLANNED`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED`, see schema.sql below): /dx:implement queries `PLANNED` and maps DONE->COMPLETED and CONTEXT_SWITCH->PLANNED; /followup logs `PLANNED`.
+4. Removes or repoints dead targets: scripts that do not exist (`adr_new.py`, `docs_manifest.py`, `set-profile.sh`), the unconfigured `sequential_thinking` tool and `task-master-ai` server (now PAL `planner` on `pal-stdio`, and task-orchestrator `create_work_tree`), `mcp__pal__*` to `mcp__pal-stdio__*`; the two commands /zen and /zen-continue, which called a `zen` server that does not exist, are deleted.
+5. Pins every command's `model:` to a current Claude ID, tier preserved (25 files at `claude-sonnet-5-6`, 1 at `claude-haiku-5-5`).
+6. `src/dopemux/mcp/fleet_catalog.py`: `_CONPORT_TOOL_SNAPSHOT` becomes the 17 live SSE tool names (it held the old `conport_*` names).
+7. New `tests/arch/test_claude_command_references.py` (the drift gate, 609 lines, with negative controls): checks `mcp__<server>__<tool>` and `/mcp <server> <tool>` references against the captured tool lists in mcp_tool_surfaces.json, ConPort argument keys and statuses against the server source and schema.sql, model pins, and `scripts/` paths, across all of `.claude/commands/**/*.md`.
+8. `docs/02-how-to/mcp-integration-guide.md`: the drift-gate coverage paragraph is rewritten.
+Known limits the implementer discloses and did not fix: `pal` vs `pal-stdio` naming is inconsistent elsewhere (pre-existing); the stdio servers (pal-stdio, gpt-researcher, MCP_DOCKER) are captured with zero tools, so their tool names cannot be verified by the gate; `update_context` merge-vs-replace semantics are UNKNOWN; `save_custom_data` replaces the whole value; `/followup` can no longer link a custom_data item; `dx/implement.md` still contains a pre-existing absolute workspace path (it appears in main already; the change reduces the count).
+
+VALIDATION ALREADY RUN (by the team lead on the merged tree at head; you cannot re-run it)
+- `pytest tests/arch tests/unit/test_mcp_fleet_catalog.py tests/unit/test_mcp_fleet_catalog_merge_safety.py tests/unit/test_mcp_fleet_catalog_profile_quarantine.py tests/unit/test_litellm_unlisted_model_fallbacks.py`: 300 passed, exit 0. flake8 (repo defaults) on the new test file: clean. `black --check` would reformat the new test file (about 32 changed lines at line length 88); black is run only by `make format`, not by CI or pre-commit, and fleet_catalog.py fails it on main too.
+- Change-contract validator: PASS, max lane L2. `git diff --check` of the non-proof paths against main: PASS.
+- GitHub CI at head: all checks pass or are skipped except the two that wait for this audit (independent embedded audit, PR Steward final readiness).
+- NOT run: full `make test`; a live ConPort :3005 qualification of the tool calls (the tool list comes from mcp_tool_surfaces.json, captured 2026-07-16, and from the server source shown below).
+
+WHAT TO CHECK
+1. ConPort tool names and arguments: for every changed command, is every ConPort tool it names in the live SSE surface (server.py, and the 17 names in mcp_tool_surfaces.json), with required arguments present and no argument the tool would reject or silently drop? Look hardest at update_progress (`updates`), log_decision, get_progress (`status`), search_content, save_custom_data/get_custom_data and `workspace_id` usage.
+2. Statuses and enumerations: do all status values in the commands match schema.sql, including the mappings in /dx:implement and /followup?
+3. Writer/reader pairs: for each record a command writes (`research/last_research`, `dx_session/last_session`, caveats, mem/scratch categories), is there a reader that looks under the same category and key and reads the same fields? Does `get_custom_data` return something the commands' `record.value.<field>` reads can use (check the handler in enhanced_server.py)? Does Step 4.5 of /dx:implement keep the fields Step 2.2 wrote when `save_custom_data` replaces the value?
+4. Deleted and renamed targets: anything still pointing at the deleted /zen and /zen-continue, at the removed scripts, at `sequential_thinking`/`task-master-ai`, or at `mcp__pal__*`? (The DERIVED context lists every `mcp__` token left in the commands.)
+5. The drift gate (tests/arch/test_claude_command_references.py): are the regexes and checks sound (false negatives that let a real dead name through, false positives that fail valid text), are the negative controls real (would they fail if the check were removed), is the test deterministic, offline and independent of cwd and test order, and does it read the server source and schema safely? Is the allowed-model set sound?
+6. fleet_catalog.py: does `_CONPORT_TOOL_SNAPSHOT` equal the 17 tools `server.py` registers with `@mcp.tool()` and the 17 in mcp_tool_surfaces.json, exactly? Does any consumer of the snapshot (find_unknown_command_tool_surfaces, tests/arch/test_mcp_fleet_catalog_contract.py) still depend on the old names?
+7. Privacy and hygiene: does the diff add any absolute home path, user name, email, token or secret? Anything misleading in the documentation text (docs/02-how-to/mcp-integration-guide.md) against the code?
+8. Anything else wrong, misleading or risky in the diff, including in the CONTEXT blocks where the change depends on them.
+
+OUTPUT FORMAT
+Return exactly one JSON object and nothing else:
+{
+  "verdict": "PASS" | "PASS_WITH_RISKS" | "FAIL",
+  "subject_sha256": "23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d",
+  "head": "85f846f26c75cf8dde87857b32d0e2385af4701a",
+  "end_nonce": "<the value printed on the last line of this message, after END_NONCE>",
+  "findings": [
+    {"id": "N-1", "severity": "HIGH|MEDIUM|LOW|INFO", "file": "path", "line_or_hunk": "...", "quote": "exact short quote from PR.diff or a CONTEXT block", "problem": "...", "failure_scenario": "concrete inputs/state -> wrong result", "fix": "...", "blocking": true|false}
+  ],
+  "checks": {"1": "PASS|FAIL|UNKNOWN + one sentence", "2": "...", "3": "...", "4": "...", "5": "...", "6": "...", "7": "...", "8": "..."},
+  "coverage": {
+    "code_files_reviewed": ["every path from CHANGED FILES whose hunks you actually read"],
+    "code_files_not_reviewed": ["every changed path you did not read, or []"],
+    "context_reviewed": "ALL | PARTIAL (say which) | NONE"
+  },
+  "auditor_model": "your model id"
+}
+FAIL only for a blocking problem: a command that would call a ConPort tool that does not exist or with arguments the live tool rejects or silently drops, a write that a paired read cannot find, a status value the database rejects, a drift-gate check that passes what it must reject (or rejects valid text) in a way that lets a real defect through, a secret or home path newly added, or a deleted command still referenced as live. Every finding must quote text from PR.diff or a CONTEXT block.
+
+===== CHANGED FILES (git diff --name-status, excluding proof/**)
+M	.claude/commands/adr-new.md
+M	.claude/commands/bootstrap.md
+M	.claude/commands/caveat.md
+M	.claude/commands/decision.md
+M	.claude/commands/doc-new.md
+M	.claude/commands/doc-pull.md
+M	.claude/commands/dx/context.md
+M	.claude/commands/dx/implement.md
+M	.claude/commands/dx/next.md
+M	.claude/commands/dx/note.md
+M	.claude/commands/followup.md
+M	.claude/commands/mem-query.md
+M	.claude/commands/mem-search.md
+M	.claude/commands/mem/save.md
+M	.claude/commands/mem/summarize.md
+M	.claude/commands/pattern.md
+M	.claude/commands/plan-tasks.md
+M	.claude/commands/plan.md
+M	.claude/commands/research-deep.md
+M	.claude/commands/research-report.md
+M	.claude/commands/runbook-update.md
+M	.claude/commands/safe.md
+M	.claude/commands/scratch.md
+M	.claude/commands/search-decisions.md
+D	.claude/commands/zen-continue.md
+D	.claude/commands/zen.md
+M	docs/02-how-to/mcp-integration-guide.md
+M	src/dopemux/mcp/fleet_catalog.py
+A	tests/arch/test_claude_command_references.py
+
+===== EXCLUDED_PROOF_PATHS (51 paths under proof/**, not part of the subject; first 40 shown)
+proof/MACRO-DMX-CMD-REPAIR-001/AUDITOR_REPORT.md
+proof/MACRO-DMX-CMD-REPAIR-001/PROOF.json
+proof/MACRO-DMX-CMD-REPAIR-001/PROOF.json.sig
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_ADJUDICATION.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_AUDIT_PROMPT.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_AUDIT_RESPONSE.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_INVOCATION.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_SHA256SUMS.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_agy_err.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_agy_out.ndjson.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT01_launched_at.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_ADJUDICATION.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_AUDIT_PROMPT.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_AUDIT_RESPONSE.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_INVOCATION.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_SHA256SUMS.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_agy_err.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_agy_out.ndjson.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_launched_at.txt
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/EXECUTION_BINDING.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/ISSUANCE.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/ISSUANCE_README.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/MACRO_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/RETURN-01.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/RETURN-02.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/RETURN-03.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/SIGNING_ATTESTATION.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/SIGNING_CLOSURE.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/SIGNING_VERIFICATION.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/SUMMARY.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/SUPERVISOR_HANDOFF_SIGNED.md
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W01_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W02_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W03_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W04_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W05_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/W06_TASK_PACKET.json
+proof/MACRO-DMX-CMD-REPAIR-002/AUDITOR_REPORT.md
+proof/MACRO-DMX-CMD-REPAIR-002/MACRO_PACKET.md
+proof/MACRO-DMX-CMD-REPAIR-002/PROOF.json
+
+===== PR.diff
+<PR.diff omitted here: `git diff 1deb93fdd..85f846f26 -- . ':(exclude)proof'`, 53220 bytes, sha256 23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d>
+===== END OF PR.diff
+
+===== CONTEXT INDEX
+docker/mcp-servers-source/conport/server.py (whole file)	sha256 bb437c14cbaabbed6c7403f006ba8715da6a1959d6cb88fb4276bffc4e7d8984	14512 bytes
+docker/mcp-servers-source/conport/schema.sql (whole file)	sha256 0e39f2d56eff51608343cedc5db50f5a81d68d751fb6b40f4fc7455d8d992af2	11987 bytes
+mcp_tool_surfaces.json (whole file)	sha256 ea8f4f89476f67725c715afed563b2cf4d3940fdddd2bb632763c02ea27257cd	14136 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `_update_context` lines 782-847	sha256 2732eb55a027a63e4cc0f51b352561dd5d835dd64692b3bb3645350ea9893969	3315 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `_get_progress` lines 1099-1186	sha256 8d21cfdfa0542448d53bbec0c5a438098dfb5871d7d699da6754bf70a56df651	4194 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `search_content` lines 1707-1790	sha256 abcc9f867eb0427ef7db2f00b71b4e65d953c4c96dfd1c02a5b053c3dd410999	3919 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `save_custom_data` lines 1818-1871	sha256 7c7ade3e8a01fd274950841a459d2a5f6376055f8b29e00c884b62615c232ce5	2489 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `get_custom_data` lines 1873-1955	sha256 fd9c022d3052aba2ebc97c0110beca6c325e6e5059621eb47feeac52c33d49b2	3661 bytes
+docker/mcp-servers-source/conport/enhanced_server.py `_search_content_tool` lines 2265-2275	sha256 68692653662deb6ebadc1ad7dd5f1282c64d08c0802b1217dba545ac5c8e4cbe	610 bytes
+src/dopemux/mcp/fleet_catalog.py lines 40-90	sha256 1b5d1d15eba67d17826bd92cfa9bb5504a6df2b3e670be67fa398a6cfe218360	1995 bytes
+src/dopemux/mcp/fleet_catalog.py `known_tool_surfaces` lines 938-942	sha256 561b2ee6a1767d999515a1de0b3f5fd4b3d0ff0c1dd103cd59e17a77d65402bc	248 bytes
+src/dopemux/mcp/fleet_catalog.py `extract_mcp_tool_surfaces` lines 945-946	sha256 5b9f2b2e00010433a65f3f08baee6a265b207c070b1432eab6375231c329343d	132 bytes
+src/dopemux/mcp/fleet_catalog.py `find_unknown_command_tool_surfaces` lines 953-968	sha256 1865b934db3f402ba9c60eb4871db76e3597b344d5c84b97addf2a6e9f22b0a8	785 bytes
+tests/arch/test_mcp_fleet_catalog_contract.py lines 335-375	sha256 c9f05d04e75de6392ee526554d88ee4f577ef655799cb623f2b12d4686ca8c48	1519 bytes
+DERIVED at head (computed from git objects by the prompt builder, not a file)	sha256 b6ab9017fadff44b99e3b80b8e52281685c813465e122e5e46f5cc456232102c	8785 bytes
+
+===== CONTEXT: docker/mcp-servers-source/conport/server.py (whole file) (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/server.py (whole file)` at head 85f846f26, 14512 bytes, sha256 bb437c14cbaabbed6c7403f006ba8715da6a1959d6cb88fb4276bffc4e7d8984>
+===== END CONTEXT: docker/mcp-servers-source/conport/server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/schema.sql (whole file) (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/schema.sql (whole file)` at head 85f846f26, 11987 bytes, sha256 0e39f2d56eff51608343cedc5db50f5a81d68d751fb6b40f4fc7455d8d992af2>
+===== END CONTEXT: docker/mcp-servers-source/conport/schema.sql
+
+===== CONTEXT: mcp_tool_surfaces.json (whole file) (at head 85f846f26)
+<omitted here: `mcp_tool_surfaces.json (whole file)` at head 85f846f26, 14136 bytes, sha256 ea8f4f89476f67725c715afed563b2cf4d3940fdddd2bb632763c02ea27257cd>
+===== END CONTEXT: mcp_tool_surfaces.json
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `_update_context` lines 782-847 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `_update_context` lines 782-847` at head 85f846f26, 3315 bytes, sha256 2732eb55a027a63e4cc0f51b352561dd5d835dd64692b3bb3645350ea9893969>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `_get_progress` lines 1099-1186 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `_get_progress` lines 1099-1186` at head 85f846f26, 4194 bytes, sha256 8d21cfdfa0542448d53bbec0c5a438098dfb5871d7d699da6754bf70a56df651>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `search_content` lines 1707-1790 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `search_content` lines 1707-1790` at head 85f846f26, 3919 bytes, sha256 abcc9f867eb0427ef7db2f00b71b4e65d953c4c96dfd1c02a5b053c3dd410999>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `save_custom_data` lines 1818-1871 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `save_custom_data` lines 1818-1871` at head 85f846f26, 2489 bytes, sha256 7c7ade3e8a01fd274950841a459d2a5f6376055f8b29e00c884b62615c232ce5>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `get_custom_data` lines 1873-1955 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `get_custom_data` lines 1873-1955` at head 85f846f26, 3661 bytes, sha256 fd9c022d3052aba2ebc97c0110beca6c325e6e5059621eb47feeac52c33d49b2>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py `_search_content_tool` lines 2265-2275 (at head 85f846f26)
+<omitted here: `docker/mcp-servers-source/conport/enhanced_server.py `_search_content_tool` lines 2265-2275` at head 85f846f26, 610 bytes, sha256 68692653662deb6ebadc1ad7dd5f1282c64d08c0802b1217dba545ac5c8e4cbe>
+===== END CONTEXT: docker/mcp-servers-source/conport/enhanced_server.py
+
+===== CONTEXT: src/dopemux/mcp/fleet_catalog.py lines 40-90 (at head 85f846f26)
+<omitted here: `src/dopemux/mcp/fleet_catalog.py lines 40-90` at head 85f846f26, 1995 bytes, sha256 1b5d1d15eba67d17826bd92cfa9bb5504a6df2b3e670be67fa398a6cfe218360>
+===== END CONTEXT: src/dopemux/mcp/fleet_catalog.py
+
+===== CONTEXT: src/dopemux/mcp/fleet_catalog.py `known_tool_surfaces` lines 938-942 (at head 85f846f26)
+<omitted here: `src/dopemux/mcp/fleet_catalog.py `known_tool_surfaces` lines 938-942` at head 85f846f26, 248 bytes, sha256 561b2ee6a1767d999515a1de0b3f5fd4b3d0ff0c1dd103cd59e17a77d65402bc>
+===== END CONTEXT: src/dopemux/mcp/fleet_catalog.py
+
+===== CONTEXT: src/dopemux/mcp/fleet_catalog.py `extract_mcp_tool_surfaces` lines 945-946 (at head 85f846f26)
+<omitted here: `src/dopemux/mcp/fleet_catalog.py `extract_mcp_tool_surfaces` lines 945-946` at head 85f846f26, 132 bytes, sha256 5b9f2b2e00010433a65f3f08baee6a265b207c070b1432eab6375231c329343d>
+===== END CONTEXT: src/dopemux/mcp/fleet_catalog.py
+
+===== CONTEXT: src/dopemux/mcp/fleet_catalog.py `find_unknown_command_tool_surfaces` lines 953-968 (at head 85f846f26)
+<omitted here: `src/dopemux/mcp/fleet_catalog.py `find_unknown_command_tool_surfaces` lines 953-968` at head 85f846f26, 785 bytes, sha256 1865b934db3f402ba9c60eb4871db76e3597b344d5c84b97addf2a6e9f22b0a8>
+===== END CONTEXT: src/dopemux/mcp/fleet_catalog.py
+
+===== CONTEXT: tests/arch/test_mcp_fleet_catalog_contract.py lines 335-375 (at head 85f846f26)
+<omitted here: `tests/arch/test_mcp_fleet_catalog_contract.py lines 335-375` at head 85f846f26, 1519 bytes, sha256 c9f05d04e75de6392ee526554d88ee4f577ef655799cb623f2b12d4686ca8c48>
+===== END CONTEXT: tests/arch/test_mcp_fleet_catalog_contract.py
+
+===== CONTEXT: DERIVED at head (computed from git objects by the prompt builder, not a file) (at head 85f846f26)
+<omitted here: `DERIVED at head (computed from git objects by the prompt builder, not a file)` at head 85f846f26, 8785 bytes, sha256 b6ab9017fadff44b99e3b80b8e52281685c813465e122e5e46f5cc456232102c>
+===== END CONTEXT: DERIVED
+
+REMINDER: answer with the single JSON object described above.
+
+OUTPUT FORMAT
+Return exactly one JSON object and nothing else:
+{
+  "verdict": "PASS" | "PASS_WITH_RISKS" | "FAIL",
+  "subject_sha256": "23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d",
+  "head": "85f846f26c75cf8dde87857b32d0e2385af4701a",
+  "end_nonce": "<the value printed on the last line of this message, after END_NONCE>",
+  "findings": [
+    {"id": "N-1", "severity": "HIGH|MEDIUM|LOW|INFO", "file": "path", "line_or_hunk": "...", "quote": "exact short quote from PR.diff or a CONTEXT block", "problem": "...", "failure_scenario": "concrete inputs/state -> wrong result", "fix": "...", "blocking": true|false}
+  ],
+  "checks": {"1": "PASS|FAIL|UNKNOWN + one sentence", "2": "...", "3": "...", "4": "...", "5": "...", "6": "...", "7": "...", "8": "..."},
+  "coverage": {
+    "code_files_reviewed": ["every path from CHANGED FILES whose hunks you actually read"],
+    "code_files_not_reviewed": ["every changed path you did not read, or []"],
+    "context_reviewed": "ALL | PARTIAL (say which) | NONE"
+  },
+  "auditor_model": "your model id"
+}
+FAIL only for a blocking problem: a command that would call a ConPort tool that does not exist or with arguments the live tool rejects or silently drops, a write that a paired read cannot find, a status value the database rejects, a drift-gate check that passes what it must reject (or rejects valid text) in a way that lets a real defect through, a secret or home path newly added, or a deleted command still referenced as live. Every finding must quote text from PR.diff or a CONTEXT block.
+
+END_NONCE 1c320bc9063c74f8a2ac41fa
