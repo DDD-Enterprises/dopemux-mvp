@@ -1,0 +1,8 @@
+Observed 2026-12-26T23:33Z with gh (read-only).
+PR: DDD-Enterprises/dopemux-mvp#1565, OPEN, draft
+head: 795cb69f557132e66dae5ee56249aa8d6b223c11 (child of ce200004dca77e4581cc263126933e94e0afc638)
+base: main @ 1deb93fdd3d701700c3452de3170409955c336b4
+files: claudedocs/12-CLAUDE-MMRC-TELEMETRY-ORACLES.md only
+review threads: 0; reviews: 0; comments: 0
+failing checks: "independent embedded audit", "PR Steward / final readiness" (none other failed; Installer Smoke, Scoped Coverage, Integration Tests SKIPPED)
+document sha256: b71a261e54cf12f6a8cdd91f0bc71b107b8962cb7195540bc071ad80288343d1

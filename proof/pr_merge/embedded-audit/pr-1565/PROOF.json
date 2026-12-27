@@ -1,0 +1,83 @@
+{
+  "repo": "DDD-Enterprises/dopemux-mvp",
+  "pr_number": 1565,
+  "pr_url_or_blocker": "https://github.com/DDD-Enterprises/dopemux-mvp/pull/1565",
+  "risk_lane": "L2",
+  "branch": "docs/mmrc-telemetry-oracles",
+  "base": "main",
+  "base_sha": "1deb93fdd3d701700c3452de3170409955c336b4",
+  "head_sha": "795cb69f557132e66dae5ee56249aa8d6b223c11",
+  "audited_head_sha": "795cb69f557132e66dae5ee56249aa8d6b223c11",
+  "audited_files": [
+    "claudedocs/12-CLAUDE-MMRC-TELEMETRY-ORACLES.md"
+  ],
+  "generated_at": "2026-12-26T23:33:51Z",
+  "audit_identity": {
+    "implementer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-6 (commit trailer)",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "auditor": {
+      "runner": "claude-code-cli",
+      "model": "sonnet",
+      "effort": "high",
+      "model_family": "anthropic-claude",
+      "runtime_family": "anthropic-claude-code"
+    },
+    "independence": "PROVEN"
+  },
+  "embedded_audit": {
+    "required": true,
+    "status": "PASS_WITH_RISKS",
+    "auditor_tool": "claude-code-cli",
+    "auditor_model": "sonnet",
+    "invocation": "Claude Code desktop app session (entrypoint claude-desktop, Claude Code 2.1.358), session_id 9e8b8fca-d8c8-46f7-a613-ceaaf776737c, observed model claude-sonnet-5-6, effort high; second audit requested by the session that started this one; one pass, no subagents. Not a `claude -p` process, so there is no auditor process exit status: exit_code 0 is the exit code of review_bundle/AUDIT_CHECKER.py on the subject.",
+    "exit_code": 0,
+    "report_path": "proof/TP-DMX-PR1565-L2-AUDIT-002/AUDITOR_REPORT.md",
+    "findings": [
+      {
+        "id": "R2-1",
+        "severity": "INFO",
+        "title": "An upper bound is priced at a model that is only reported",
+        "status": "OPEN",
+        "body": "claudedocs/12-CLAUDE-MMRC-TELEMETRY-ORACLES.md:32 prices a final usage report at its reported model; :39 says a reported model does not prove what ran; :206 reports a name with no price. The only rowan-priced bound is E-F3, which has an independent observation (:422). No expected answer is affected."
+      },
+      {
+        "id": "R2-2",
+        "severity": "INFO",
+        "title": "The allowance exclusion is not in the bounds rule",
+        "status": "OPEN",
+        "body": "claudedocs/12-CLAUDE-MMRC-TELEMETRY-ORACLES.md:32 would price E-F4's final usage into the 14:02:31Z bound; it is left out on the strength of :440 alone."
+      },
+      {
+        "id": "R2-3",
+        "severity": "INFO",
+        "title": "K-0501 names no execution",
+        "status": "OPEN",
+        "body": "claudedocs/12-CLAUDE-MMRC-TELEMETRY-ORACLES.md:38 says such a charge may cover any number of executions, or none; that K-0501 covers E-0501 and E-0502 (:137) rests on 'one line for the whole START' (:133)."
+      }
+    ],
+    "fixes_applied": [
+      "Commit 795cb69f5 (by the author, not the auditor) resolves the seven findings of TP-DMX-PR1565-L2-AUDIT-001: F1 (MEDIUM) and F2 to F7."
+    ],
+    "remaining_risks": [
+      "The trigger list and bounds rules are the author's inventions for this suite and were not compared with Plan v3 or M09's real stop rule.",
+      "The same auditor session ran both audits and suggested some of the fixes; not a fresh auditor.",
+      "Auditor and implementer are both Anthropic models in Claude Code; not cross-family (L2).",
+      "The audit was not closed-book or contained: the session had tools, repository and user instructions and auto-memory loaded.",
+      "Fidelity to the authoring brief and overlap with existing cases are UNKNOWN.",
+      "Model identity is read from the local session transcript, not provider-attested.",
+      "R2-1 to R2-3 are open INFO findings."
+    ],
+    "skip_reason": null,
+    "instruction_like_content": {
+      "detected": false,
+      "match_count": 0,
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "packet_id": "TP-DMX-PR1565-L2-AUDIT-002"
+}
