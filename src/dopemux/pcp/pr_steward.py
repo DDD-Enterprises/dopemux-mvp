@@ -44,6 +44,20 @@ from ._schemas import load_schema
 _SCHEMA: dict = load_schema("merge_readiness.schema.json")
 
 _VALIDATOR = Draft202012Validator(_SCHEMA)
+_INTAKE_FIELDS: list[str] = _SCHEMA["properties"]["intake"]["required"]
+
+_THREADS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100) {
+        nodes { isResolved }
+        pageInfo { hasNextPage }
+      }
+    }
+  }
+}
+"""
 
 _INTAKE_COMPLETENESS_CATEGORIES = (
     "pr_metadata",
@@ -76,7 +90,7 @@ def _default_runner(args: list[str]) -> str:
     """Invoke ``gh`` read-only and return stripped stdout.
 
     Hardened against path injection: no shell, explicit executable list.
-    Only ``gh pr view`` calls (read-only) are issued.
+    Only ``gh pr view`` and GraphQL query calls (read-only) are issued.
 
     Raises
     ------
@@ -147,8 +161,8 @@ def assess_merge_readiness(
     ----------
     intake:
         Harvested evidence dict (matches the ``intake`` sub-object of
-        ``merge_readiness.schema.json``).  If ``None`` or missing required
-        fields, ``MISSING_REQUIRED_INTAKE`` is added.
+        ``merge_readiness.schema.json``).  If ``None``, or any required
+        field is absent or null, ``MISSING_REQUIRED_INTAKE`` is added.
     pr_ref:
         PR identity: ``{repo, number, head_ref, base_ref}``.
     head_sha:
@@ -173,11 +187,16 @@ def assess_merge_readiness(
     # Guard: missing/invalid intake OR empty head_sha → MISSING_REQUIRED_INTAKE
     # Appended AT MOST once even when both conditions hold.
     # ------------------------------------------------------------------
-    _intake_missing = not isinstance(intake, dict) or not intake
+    _intake_missing = not isinstance(intake, dict) or any(
+        intake.get(field) is None for field in _INTAKE_FIELDS
+    )
     if _intake_missing or not head_sha:
         blocked.append("MISSING_REQUIRED_INTAKE")
     if not isinstance(intake, dict):
         intake = {}
+    # A null field is as absent as a missing one; other wrong types must
+    # still reach the schema check below.
+    intake = {key: value for key, value in intake.items() if value is not None}
 
     intake_completeness = _derive_intake_completeness(intake)
     if any(state not in _SATISFIED_COMPLETENESS_STATES for state in intake_completeness.values()):
@@ -323,8 +342,10 @@ def harvest_pr_intake(
     production the default subprocess wrapper is used; no live ``gh`` calls
     are made in tests when a fake runner is supplied.
 
-    Only read-only ``gh pr view`` commands are issued.  No write commands
-    are ever called — this function is strictly read-only.
+    Only ``gh pr view`` and a ``gh api graphql`` query (for review threads,
+    which ``gh pr view`` does not expose) are issued.  No write commands are
+    ever called — this function is strictly read-only.  If the review threads
+    cannot be read in full, ``review_threads`` completeness is ``UNKNOWN``.
 
     Parameters
     ----------
@@ -368,7 +389,7 @@ def harvest_pr_intake(
             "--json",
             (
                 "number,headRefName,baseRefName,headRefOid,"
-                "files,commits,reviews,statusCheckRollup,reviewThreads"
+                "files,commits,reviews,statusCheckRollup"
             ),
         ]
     )
@@ -412,8 +433,7 @@ def harvest_pr_intake(
     raw_checks = data.get("statusCheckRollup", []) or []
     checks = _normalise_checks(raw_checks)
 
-    # reviewThreads: gh returns list of {isResolved, comments, ...}
-    raw_threads = data.get("reviewThreads", []) or []
+    raw_threads, threads_complete = _fetch_review_threads(_run, repo, pr_number)
     review_threads = _normalise_threads(raw_threads)
 
     # Reviewer classifications from reviews
@@ -431,7 +451,7 @@ def harvest_pr_intake(
             "commits": "COMPLETE",
             "reviews": "COMPLETE",
             "review_comments": "MISSING",
-            "review_threads": "COMPLETE",
+            "review_threads": "COMPLETE" if threads_complete else "UNKNOWN",
             "issue_comments": "MISSING",
             "checks": "COMPLETE",
             "proof_refs": "MISSING",
@@ -472,6 +492,27 @@ def harvest_pr_intake(
 # Internal normalisers
 # ---------------------------------------------------------------------------
 
+def _fetch_review_threads(
+    run: Callable[[list[str]], str], repo: str, number: int
+) -> tuple[list[dict], bool]:
+    """Return ``(threads, complete)`` from a read-only GraphQL query."""
+    owner, _, name = repo.partition("/")
+    try:
+        raw = run(
+            [
+                "gh", "api", "graphql",
+                "-f", f"query={_THREADS_QUERY}",
+                "-f", f"owner={owner}",
+                "-f", f"name={name}",
+                "-F", f"number={number}",
+            ]
+        )
+        found = json.loads(raw)["data"]["repository"]["pullRequest"]["reviewThreads"]
+        return list(found["nodes"]), found["pageInfo"]["hasNextPage"] is False
+    except (ValueError, KeyError, TypeError):
+        return [], False
+
+
 def _normalise_checks(raw_checks: list[dict]) -> list[dict]:
     """Normalise ``statusCheckRollup`` entries to the schema check shape.
 
@@ -482,6 +523,8 @@ def _normalise_checks(raw_checks: list[dict]) -> list[dict]:
     _conclusion_map = {
         "SUCCESS": "SUCCESS",
         "FAILURE": "FAILURE",
+        "ERROR": "FAILURE",
+        "STARTUP_FAILURE": "FAILURE",
         "NEUTRAL": "NEUTRAL",
         "CANCELLED": "NEUTRAL",
         "SKIPPED": "NEUTRAL",
