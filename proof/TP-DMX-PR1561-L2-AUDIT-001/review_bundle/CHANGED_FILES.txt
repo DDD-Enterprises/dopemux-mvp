@@ -1,0 +1,13 @@
+M	docs/03-reference/dx-command-authoring.md
+M	src/dopemux/cli.py
+M	src/dopemux/freeflow.py
+M	src/dopemux/litellm_fallbacks.py
+M	src/dopemux/litellm_manager.py
+M	src/dopemux/litellm_proxy.py
+M	src/dopemux/litellm_trace_logger.py
+M	src/dopemux/routing_config.py
+M	src/dopemux/tmux/cli.py
+M	tests/integration/test_start_crit_gaps.py
+M	tests/test_freeflow_trace_logger.py
+M	tests/test_litellm_manager.py
+M	tests/unit/test_litellm_unlisted_model_fallbacks.py

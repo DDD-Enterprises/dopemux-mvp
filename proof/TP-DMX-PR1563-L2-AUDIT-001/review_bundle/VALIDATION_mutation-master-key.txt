@@ -1,0 +1,12 @@
+        monkeypatch.setenv("LITELLM_MASTER_KEY", "before")
+        request.getfixturevalue("launch")
+>       assert os.environ["LITELLM_MASTER_KEY"] == "before"
+E       AssertionError: assert '<redacted-test-key>' == 'before'
+E         
+E         - before
+E         + <redacted-test-key>
+
+/private/tmp/claude-501/s/207030468011/scratchpad/audit1563r2/mut/test_mut.py:69: AssertionError
+=========================== short test summary info ============================
+FAILED test_mut.py::test_launch_does_not_leak_a_master_key - AssertionError: ...
+1 failed, 4 deselected in 0.31s

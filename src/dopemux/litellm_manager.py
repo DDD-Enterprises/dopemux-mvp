@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple, Any
 
 import yaml
 
+from dopemux.litellm_fallbacks import TRACE_CALLBACK_PATH, repair_saved_config
 from dopemux.litellm_trace_logger import (
     LOGGING_ENABLED_ENV,
     LOG_PATH_ENV,
@@ -29,7 +30,6 @@ from dopemux.litellm_trace_logger import (
 )
 
 logger = logging.getLogger(__name__)
-TRACE_CALLBACK_PATH = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
 
 
 class LiteLLMManagerError(RuntimeError):
@@ -423,21 +423,17 @@ class LiteLLMManager:
         config_path = instance_dir / "litellm.config.yaml"
         
         # Set master key
+        repair_saved_config(config_data)
         general_settings = config_data.setdefault("general_settings", {})
         general_settings["master_key"] = master_key
 
         litellm_settings = config_data.setdefault("litellm_settings", {})
-        callbacks = litellm_settings.get("callbacks")
-        if callbacks is None:
-            litellm_settings["callbacks"] = [TRACE_CALLBACK_PATH]
-        elif isinstance(callbacks, list):
-            if TRACE_CALLBACK_PATH not in callbacks:
-                callbacks.append(TRACE_CALLBACK_PATH)
-        else:
-            normalized_callbacks = [callbacks]
-            if TRACE_CALLBACK_PATH not in normalized_callbacks:
-                normalized_callbacks.append(TRACE_CALLBACK_PATH)
-            litellm_settings["callbacks"] = normalized_callbacks
+        callbacks = litellm_settings.get("callbacks") or []
+        if not isinstance(callbacks, list):
+            callbacks = [callbacks]
+        litellm_settings["callbacks"] = [
+            callback for callback in callbacks if callback != TRACE_CALLBACK_PATH
+        ] + [TRACE_CALLBACK_PATH]
         
         # Handle database configuration
         if db_enabled and db_url:

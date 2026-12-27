@@ -1,6 +1,7 @@
 import os
 import shutil
 import pytest
+import yaml
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 from dopemux.mcp.provision import MCPProvisioner, PINNED_VERSION
@@ -64,6 +65,26 @@ def test_instance_overlay_uniqueness(temp_project):
     assert overlay_b["port_map"]["ConPort"] == 3104
     assert overlay_a["compose_project_name"] != overlay_b["compose_project_name"]
     assert overlay_a["instance_dir"] != overlay_b["instance_dir"]
+
+def test_instance_overlay_publishes_on_this_machine_only(temp_project):
+    """Compose keeps an overlay port that differs from compose.yml only by host IP,
+    so an overlay port without 127.0.0.1 would expose the service again."""
+    empty_catalog = {"defaults": {"per_worktree": []}, "servers": {}}
+    overlay = InstanceOverlayManager(
+        temp_project, "A", catalog=empty_catalog
+    ).materialize()
+    services = yaml.safe_load(Path(overlay["compose_path"]).read_text())["services"]
+    assert set(services) == {
+        "conport",
+        "serena",
+        "dope-context",
+        "dope-memory",
+        "litellm",
+    }
+    for name, service in services.items():
+        for port in service["ports"]:
+            assert port.startswith("127.0.0.1:"), (name, port)
+
 
 def test_provision_vendor_fallback(temp_project):
     # Setup vendor path

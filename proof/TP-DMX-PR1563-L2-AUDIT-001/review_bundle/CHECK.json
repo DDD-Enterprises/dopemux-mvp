@@ -1,0 +1,149 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.357",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.4702929,
+    "duration_ms": 94017,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 83631,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 13570
+    },
+    "thinking_tokens": 9967,
+    "sentinel_first_line": true,
+    "subject_parts_found": "44/44",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 1,
+    "LOW": 2,
+    "INFO": 2
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Master-key leak test may pass vacuously",
+      "location": "tests/unit/test_tmux_alt_routing_launch.py:66 - test_launch_does_not_leak_a_master_key",
+      "evidence": [
+        {
+          "quote": "def test_launch_does_not_leak_a_master_key(monkeypatch, request):",
+          "match": "exact"
+        },
+        {
+          "quote": "monkeypatch.setenv(\"LITELLM_MASTER_KEY\", \"before\")",
+          "match": "exact"
+        },
+        {
+          "quote": "assert os.environ[\"LITELLM_MASTER_KEY\"] == \"before\"",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Unrelated tests placed under a file docstring that describes only the tmux launch",
+      "location": "tests/unit/test_tmux_alt_routing_launch.py:72 - test_compose_publishes_litellm_on_this_machine_only",
+      "evidence": [
+        {
+          "quote": "\"\"\"``dopemux tmux start --alt-routing`` with every process and network call faked.\"\"\"",
+          "match": "exact"
+        },
+        {
+          "quote": "def test_compose_publishes_litellm_on_this_machine_only():",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "New docstring text implies a loaded logger gives events on any launch path",
+      "location": "src/dopemux/litellm_fallbacks.py:9 - rewritten paragraph about which proxies load the trace logger",
+      "evidence": [
+        {
+          "quote": "logger writes an ``unlisted_model_fallback`` event for each request that uses one.",
+          "match": "exact"
+        },
+        {
+          "quote": "saved or hand-written config that does will load it on any path.",
+          "match": "exact"
+        },
+        {
+          "quote": "if target is None:",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "INFO",
+      "title": "Tracked proof artifact of the old overlay is not regenerated",
+      "location": "src/dopemux/mcp/instance_overlay.py:204 - write_compose_override (the generator whose output this file holds)",
+      "evidence": [
+        {
+          "quote": "proof/TP-DOPMUX-AUTO-MCP-PROVISION-0001/INSTANCE_OVERLAY_A/mcp.compose.override.yml",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "INFO",
+      "title": "Instance B publishes LiteLLM on both the default and its own port",
+      "location": "src/dopemux/mcp/instance_overlay.py:239 - litellm overlay entry",
+      "evidence": [
+        {
+          "quote": "litellm: 127.0.0.1:4000->4000, 127.0.0.1:4100->4000",
+          "match": "exact"
+        },
+        {
+          "quote": "f\"DOPEMUX_LITELLM_PORT={get_p('LiteLLM')}\",",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 5,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

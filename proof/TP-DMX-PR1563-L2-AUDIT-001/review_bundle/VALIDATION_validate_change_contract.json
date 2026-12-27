@@ -1,0 +1,50 @@
+{
+  "findings": [],
+  "max_lane": "L2",
+  "model_audit_required": true,
+  "model_call_budget": {
+    "auditor": 1,
+    "implementer": 1
+  },
+  "notes": [],
+  "paths": [
+    {
+      "lane": "L2",
+      "path": "compose.yml"
+    },
+    {
+      "lane": "L2",
+      "path": "docs/03-reference/dx-command-authoring.md"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/launchd_services.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_fallbacks.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/litellm_trace_logger.py"
+    },
+    {
+      "lane": "L2",
+      "path": "src/dopemux/mcp/instance_overlay.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/mcp/test_provision.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/test_freeflow_trace_logger.py"
+    },
+    {
+      "lane": "L2",
+      "path": "tests/unit/test_tmux_alt_routing_launch.py"
+    }
+  ],
+  "proof_only": false,
+  "status": "PASS"
+}

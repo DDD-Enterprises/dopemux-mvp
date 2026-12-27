@@ -292,7 +292,7 @@ def test_config_preparation(tmp_path):
     config_content = yaml.safe_load(config_path.read_text())
     assert config_content["general_settings"]["master_key"] == "test-key-123"
     assert "database_url" not in config_content["general_settings"]
-    assert "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger" in config_content["litellm_settings"]["callbacks"]
+    assert "dopemux.litellm_trace_logger.trace_logger" in config_content["litellm_settings"]["callbacks"]
 
 
 def test_prepare_config_preserves_existing_callbacks(tmp_path):
@@ -316,7 +316,40 @@ def test_prepare_config_preserves_existing_callbacks(tmp_path):
     config_content = yaml.safe_load(config_path.read_text())
     callbacks = config_content["litellm_settings"]["callbacks"]
     assert "existing.callback.Hook" in callbacks
-    assert "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger" in callbacks
+    assert "dopemux.litellm_trace_logger.trace_logger" in callbacks
+
+
+def test_trace_callback_resolves_to_a_logger_instance():
+    """LiteLLM exits at startup when a callback path names a class."""
+    from importlib import import_module
+
+    from litellm.integrations.custom_logger import CustomLogger
+
+    from dopemux.litellm_manager import TRACE_CALLBACK_PATH
+
+    module_name, _, attribute = TRACE_CALLBACK_PATH.rpartition(".")
+    assert isinstance(getattr(import_module(module_name), attribute), CustomLogger)
+
+
+def test_prepare_config_replaces_the_old_class_callback(tmp_path):
+    old = "dopemux.litellm_trace_logger.DopemuxLiteLLMTraceLogger"
+    new = "dopemux.litellm_trace_logger.trace_logger"
+    manager = LiteLLMManager(tmp_path)
+    for saved, expected in (
+        ([old, "existing.callback.Hook"], ["existing.callback.Hook", new]),
+        (old, [new]),
+        ([new], [new]),
+        (None, [new]),
+    ):
+        path = manager._prepare_config(
+            instance_dir=tmp_path,
+            config_data={"model_list": [], "litellm_settings": {"callbacks": saved}},
+            master_key="test-key-123",
+            db_enabled=False,
+            db_url=None,
+        )
+        settings = yaml.safe_load(path.read_text())["litellm_settings"]
+        assert settings["callbacks"] == expected
 
 
 def test_launch_process_sets_structured_logging_env(tmp_path):

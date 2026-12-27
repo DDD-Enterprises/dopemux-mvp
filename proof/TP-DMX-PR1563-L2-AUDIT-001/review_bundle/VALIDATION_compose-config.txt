@@ -1,0 +1,31 @@
+compose.yml alone, no *_PORT variables:
+  conport: 127.0.0.1:3004->3004, 127.0.0.1:3005->3005, 127.0.0.1:4004->4004
+  serena: 127.0.0.1:3006->3006, 127.0.0.1:4006->4006
+  dope-context: 127.0.0.1:3010->3010
+  dope-memory: 127.0.0.1:3020->3020
+  litellm: 127.0.0.1:4000->4000
+instance A (legacy port map), compose.yml + overlay, no *_PORT variables:
+  conport: 127.0.0.1:3004->3004, 127.0.0.1:3005->3005, 127.0.0.1:4004->4004
+  serena: 127.0.0.1:3006->3006, 127.0.0.1:4006->4006
+  dope-context: 127.0.0.1:3010->3010
+  dope-memory: 127.0.0.1:3020->3020
+  litellm: 127.0.0.1:4000->4000
+instance A (legacy port map), compose.yml + overlay, with the variables from the generated mcp.env (as cli.py passes them):
+  conport: 127.0.0.1:3004->3004, 127.0.0.1:3005->3005, 127.0.0.1:4004->4004
+  serena: 127.0.0.1:3006->3006, 127.0.0.1:4006->4006
+  dope-context: 127.0.0.1:3010->3010
+  dope-memory: 127.0.0.1:3020->3020
+  litellm: 127.0.0.1:4000->4000
+instance B (legacy port map), compose.yml + overlay, no *_PORT variables:
+  conport: 127.0.0.1:3004->3004, 127.0.0.1:3005->3005, 127.0.0.1:4004->4004, 127.0.0.1:3104->3004, 127.0.0.1:3105->3005, 127.0.0.1:4104->4004
+  serena: 127.0.0.1:3006->3006, 127.0.0.1:4006->4006, 127.0.0.1:3106->3006, 127.0.0.1:4106->4006
+  dope-context: 127.0.0.1:3010->3010, 127.0.0.1:3110->3010
+  dope-memory: 127.0.0.1:3020->3020, 127.0.0.1:3120->3020
+  litellm: 127.0.0.1:4000->4000, 127.0.0.1:4100->4000
+instance B (legacy port map), compose.yml + overlay, with the variables from the generated mcp.env (as cli.py passes them):
+  conport: 127.0.0.1:3104->3004, 127.0.0.1:3105->3005, 127.0.0.1:4104->4004
+  serena: 127.0.0.1:3106->3006, 127.0.0.1:4106->4006
+  dope-context: 127.0.0.1:3110->3010
+  dope-memory: 127.0.0.1:3120->3020
+  litellm: 127.0.0.1:4000->4000, 127.0.0.1:4100->4000
+scratch example, base 127.0.0.1:4000:4000 + override 4000:4000 renders: [('127.0.0.1', '4000'), ('(all)', '4000')]

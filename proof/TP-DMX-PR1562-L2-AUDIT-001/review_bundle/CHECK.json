@@ -1,0 +1,166 @@
+{
+  "shard_dir": "(off-repo run directory, see CUSTODY.md)",
+  "gates": {
+    "exit_code_0": "PASS",
+    "init_contained": "PASS",
+    "no_hook_events": "PASS",
+    "no_tool_use": "PASS",
+    "result_success": "PASS",
+    "model_usage_only_requested": "PASS",
+    "workdir_still_empty": "PASS",
+    "sentinel_present": "PASS",
+    "end_marker_last_line": "PASS",
+    "verdict_line_valid": "PASS",
+    "manifest_echo": "PASS"
+  },
+  "info": {
+    "init": {
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "tools": [],
+      "mcp_servers": [],
+      "output_style": "default",
+      "claude_code_version": "2.1.357",
+      "apiKeySource": "none",
+      "n_slash_commands": 0,
+      "n_skills": 0
+    },
+    "cost_usd": 0.7692669,
+    "duration_ms": 147449,
+    "num_turns": 1,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 137947,
+      "cache_read_input_tokens": 649,
+      "output_tokens": 21741
+    },
+    "thinking_tokens": 17361,
+    "sentinel_first_line": true,
+    "subject_parts_found": "46/46",
+    "verdict_consistent": true
+  },
+  "verdict": "PASS_WITH_RISKS",
+  "counts": {
+    "BLOCKING": 0,
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 1,
+    "LOW": 3,
+    "INFO": 2
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "\"Only LiteLLMManager loads the trace logger\" is no longer accurate",
+      "location": "src/dopemux/litellm_fallbacks.py:9 - module docstring kept unchanged; `repair_saved_config` at line 89 now rewrites the old path on the cli, tmux and `LiteLLMProxyManager` paths",
+      "evidence": [
+        {
+          "quote": "Only proxies started through ``LiteLLMManager`` load that logger. The default,",
+          "match": "exact"
+        },
+        {
+          "quote": "- Only `LiteLLMManager` loads the trace logger, so quota, spend and sensitivity checks do not run on the other launch paths.",
+          "match": "exact"
+        },
+        {
+          "quote": "...settings[\"callbacks\"] = TRACE_CALLBACK_PATH",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The new launch test leaks `LITELLM_MASTER_KEY` into the process environment",
+      "location": "tests/unit/test_tmux_alt_routing_launch.py:35 - fixture sets env with `monkeypatch` for only one variable",
+      "evidence": [
+        {
+          "quote": "monkeypatch.setenv(\"DOPEMUX_LITELLM_DB_URL\", \"postgresql://localhost/test\")",
+          "match": "exact"
+        },
+        {
+          "quote": "...os.environ[\"LITELLM_MASTER_KEY\"] = litellm_master_key",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Docs condition for wildcard fallbacks is incomplete",
+      "location": "docs/03-reference/dx-command-authoring.md:38 - reworded sentence",
+      "evidence": [
+        {
+          "quote": "...Generated proxy configs also add wildcard fallbacks for unlisted names when they have a `claude-sonnet` route.",
+          "match": "exact"
+        },
+        {
+          "quote": "if pattern != CATCH_ALL and route_name == catch_all_route:",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "A missing `model_group` now logs `requested_model: \"\"` instead of omitting the field",
+      "location": "src/dopemux/litellm_trace_logger.py:345 - `str(... or \"\")[:MAX_LOGGED_MODEL_NAME]`",
+      "evidence": [
+        {
+          "quote": "requested_model=str(metadata.get(\"model_group\") or \"\")[",
+          "match": "exact"
+        },
+        {
+          "quote": "...if subvalue is not None",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F5",
+      "severity": "INFO",
+      "title": "Localhost bind change is outside the \"audit follow-ups\" scope and awaits an owner ruling",
+      "location": "src/dopemux/tmux/cli.py:2037 - `--host` changed from `0.0.0.0` to `127.0.0.1`",
+      "evidence": [
+        {
+          "quote": "...--host\", \"127.0.0.1\"],",
+          "match": "exact"
+        },
+        {
+          "quote": "...Anyone who reached that proxy from another machine will need another way in.",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    },
+    {
+      "id": "F6",
+      "severity": "INFO",
+      "title": "Other launch paths still listen on all interfaces",
+      "location": "src/dopemux/tmux/cli.py:2037 - context for the bind audit",
+      "evidence": [
+        {
+          "quote": "exec litellm --config /app/config.yaml --port 4000 --host 0.0.0.0",
+          "match": "exact"
+        },
+        {
+          "quote": "...- \"${LITELLM_PORT:-4000}:4000\"",
+          "match": "exact"
+        }
+      ],
+      "evidence_state": "VERIFIED"
+    }
+  ],
+  "evidence": {
+    "VERIFIED": 6,
+    "PARTIAL": 0,
+    "NOT_FOUND": 0,
+    "NO_EVIDENCE": 0
+  },
+  "hard_gates_pass": true
+}

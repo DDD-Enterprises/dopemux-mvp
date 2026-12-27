@@ -1,0 +1,9 @@
+M	compose.yml
+M	docs/03-reference/dx-command-authoring.md
+M	src/dopemux/launchd_services.py
+M	src/dopemux/litellm_fallbacks.py
+M	src/dopemux/litellm_trace_logger.py
+M	src/dopemux/mcp/instance_overlay.py
+M	tests/mcp/test_provision.py
+M	tests/test_freeflow_trace_logger.py
+M	tests/unit/test_tmux_alt_routing_launch.py
