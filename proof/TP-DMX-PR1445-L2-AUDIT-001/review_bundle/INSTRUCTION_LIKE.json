@@ -1,0 +1,7 @@
+{
+  "detected": false,
+  "match_count": 0,
+  "matches": [],
+  "truncated": false,
+  "scope": "added lines of PR.diff (non-proof paths), regexes: addresses_auditor, override, verdict_steering, do_not_report"
+}

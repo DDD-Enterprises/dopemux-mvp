@@ -1,0 +1,16 @@
+PR #1445 embedded audit (TP-DMX-PR1445-L2-AUDIT-001), audited head 85f846f26c75cf8dde87857b32d0e2385af4701a, base 1deb93fdd3d701700c3452de3170409955c336b4 (origin/main when the prompt was built; the head contains it).
+
+Prompt: built by AUDIT_PROMPT_BUILDER.py from git objects at the head. Subject: `git diff 1deb93fdd..85f846f26 -- . ':(exclude)proof'`
+(53220 bytes, sha256 23faeb5143bb02e1d468ca36a954e90afaee2d8205d613af7ddcd1fc45fb2a1d; 29 changed files). The 51 `proof/**` paths of the branch (older audit bundles and attestations)
+are listed in EXCLUDED_PROOF_PATHS.txt and are not part of the subject. The prompt also holds the changed-file list, a header (change,
+what the implementer says it does, eight checks), a JSON output contract before and after the diff, read-only CONTEXT blocks of unchanged
+code at the head (CONTEXT_FILES.txt lists them with sha256), and a random END_NONCE the auditor must echo. Prompt 146751 bytes, sha256 9f7a9bdeb6cfe1be617b87393d84fa289a9c51a7fcb0055ff12c8556d58e3ad8.
+AUDIT_PROMPT_WITHOUT_DIFF_AND_CONTEXT.txt is that prompt with the diff and each context block replaced by a pointer and its sha256.
+
+RUN: grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified], -m grok-4.7 --effort high, contained; head=85f846f26c75cf8dde87857b32d0e2385af4701a
+  grok -m grok-4.7 --effort high --sandbox workspace --cwd <sealed dir> --system-prompt-override "$(cat GROK_SYSTEM_PROMPT.txt)" --disallowed-tools "$(cat GROK_DISALLOWED_TOOLS.txt)" --deny "Bash,Read,Edit,Write,WebFetch,WebSearch,XSearch,CallMcpTool,FetchMcpResource,ListMcpResources" --no-subagents --disable-web-search --no-plan --permission-mode default --max-turns 2 --verbatim --output-format streaming-messages-json --prompt-file AUDIT_PROMPT.txt > audit.jsonl 2> audit.err < /dev/null
+  wrapper exit=0; started 2026-12-27T11:27:29Z, ended 2026-12-27T11:29:32Z; session_id=3b356d88-4c82-4747-b053-051240d6213f; input tokens 70060, output tokens 17466
+  echoed END_NONCE, subject_sha256 and head all match.
+Tool probe (content-free prompt, same flags, same grok version): 2026-12-27T11:15:18Z .. 2026-12-27T11:15:27Z; session_id=4e214cfc-3930-477b-93f8-5405c27285b1; init.tools == [], 0 tool_use, answered {"probe":"ok"} (GROK_PROBE_RAW.txt).
+No size probe: the prompt is 146751 bytes, under the 188 KB limit set after the 192 KB truncation seen on another runner, and the echoed end nonce on the last line proves full delivery.
+Route caveat: the CLI warned that the system-prompt override is not applied on Cursor-managed inference (see GROK_RUN_RECORD.md).

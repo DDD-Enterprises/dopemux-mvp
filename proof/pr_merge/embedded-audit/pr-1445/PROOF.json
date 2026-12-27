@@ -1,85 +1,98 @@
 {
-  "audit_identity": {
-    "auditor": {
-      "effort": "high (model variant gemini-4-argon-high; effort not set separately)",
-      "model": "gemini",
-      "model_family": "google-gemini",
-      "runner": "agy",
-      "runtime_family": "google-antigravity"
-    },
-    "implementer": {
-      "model": "claude-haiku-5-5 and claude-sonnet-5-5 (workers); coordinator claude-opus-5-5 then claude-sonnet-5-5",
-      "model_family": "anthropic-claude",
-      "runner": "claude-code-agent",
-      "runtime_family": "anthropic-claude-code"
-    },
-    "independence": "PROVEN"
+ "audit_identity": {
+  "auditor": {
+   "effort": "high",
+   "model": "grok-4.7",
+   "model_family": "xai-grok",
+   "runner": "grok-cli",
+   "runtime_family": "xai-grok-cli"
   },
-  "embedded_audit": {
-    "auditor_model": "gemini",
-    "auditor_tool": "agy",
-    "exit_code": 0,
-    "findings": [
-      {
-        "body": "check_mcp_tool_refs and check_mcp_servers (lines 48-51, 97-133) only scan the 'mcp__<server>__<tool>' token form. As a result, 4 W01 files (bootstrap.md:5, doc-pull.md:5, mem/summarize.md:8, and search-decisions.md:2 '/mcp conport search_content') and 2 W03 files (plan.md:1 and plan-tasks.md:2) have zero matches under _mcp_refs. Instead of scanning '/mcp <server> <tool>' with an explicit exemption set for pre-existing 'zen' (analogous to UNVERIFIED_SERVERS), omitting the scan leaves search-decisions.md and the W03 repoints in plan.md and plan-tasks.md unverified against mcp_tool_surfaces.json. | COORDINATOR ADJUDICATION: see proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_ADJUDICATION.md",
-        "id": "F1",
-        "severity": "MEDIUM",
-        "status": "OPEN",
-        "title": "6 of 23 command files modified in W01/W03 use prose or '/mcp <server> <tool>' syntax and are completely unguarded by the drift gate"
-      },
-      {
-        "body": "Authority Facts claim F4 ('pal vs pal-stdio naming in dx/implement.md and dx/note.md') is pre-existing, but plan.md:1 was modified in W03 to say 'Use the PAL `planner` tool (MCP server `pal-stdio`)', whereas dx/implement.md:8-9 and test_claude_command_references.py:30 (UNVERIFIED_SERVERS) use 'pal'. Similarly, plan-tasks.md:2 was changed from '/mcp task-master-ai create_tasks' to prose 'Call the `create_work_tree` MCP tool on the `task-orchestrator` server'; had these been written as mcp__pal-stdio__planner and mcp__task-orchestrator__create_work_tree, check_mcp_servers and check_mcp_tool_refs would have enforced server/tool verification. | COORDINATOR ADJUDICATION: see proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_ADJUDICATION.md",
-        "id": "F2",
-        "severity": "LOW",
-        "status": "OPEN",
-        "title": "W03 introduces 'pal-stdio' server name in plan.md while dx/implement.md and UNVERIFIED_SERVERS use 'pal', and plan-tasks.md repoints to 'create_work_tree' in prose without surface verification"
-      },
-      {
-        "body": "At line 47-48, _MCP_TOOL = r'(\\*|[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)' and _MCP_REF = re.compile(r'mcp__([A-Za-z0-9-]+)__' + _MCP_TOOL). Unlike src/dopemux/mcp/fleet_catalog.py:31 (r'\\bmcp__([A-Za-z0-9_-]+)__([A-Za-z0-9_-]+|\\*)'), _MCP_REF does not match server names containing underscores (e.g. mcp__some_server__tool is silently ignored), and because _MCP_TOOL has no trailing boundary, malformed tool tokens like 'mcp__conport__get_context--bad' or 'mcp__conport__*bad' match the valid prefix ('get_context' or '*') and falsely pass. | COORDINATOR ADJUDICATION: see proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_ADJUDICATION.md",
-        "id": "F3",
-        "severity": "LOW",
-        "status": "OPEN",
-        "title": "_MCP_REF omits underscores in server names and lacks a trailing token boundary on _MCP_TOOL"
-      },
-      {
-        "body": "(1) bootstrap.md:5, caveat.md:14, mem-query.md:10-12, mem-search.md:8-9, and mem/summarize.md:8 replace FTS custom_data queries with get_custom_data(workspace_id, category='caveats'|'mem'|'scratch'), which returns all entries in the category without server-side query filtering or result limits. (2) search_content has no server-side limit parameter, shifting top-N truncation to the prompt. (3) dx/implement.md:131,283 and research-deep.md:16 pass context_data={...} to update_context instead of patch_content={...}; if the live server replaces rather than merges the context dict, partial updates will overwrite other keys in active context. | COORDINATOR ADJUDICATION: see proof/MACRO-DMX-CMD-REPAIR-001/review_bundle/AUDIT02_ADJUDICATION.md",
-        "id": "F4",
-        "severity": "INFO",
-        "status": "OPEN",
-        "title": "Disclosed ConPort SSE semantic limitations: category-wide custom_data fetches, client-side search truncation, and unverified update_context merge vs overwrite behavior"
-      }
-    ],
-    "fixes_applied": [
-      "AUDIT-01 (FAIL on 70eb50363) F1: mem-search.md and mem-query.md now read caveats via get_custom_data (commit 7c6cfc037)",
-      "AUDIT-01 F2: _SCRIPT_REF now matches ./scripts/ paths, with negative control (7c6cfc037)",
-      "AUDIT-01 F3 (wildcards, hyphenated tool suffix): _MCP_REF full tool token and wildcard server refs (7c6cfc037)",
-      "AUDIT-01 F5: stale search_content limit advice removed (7c6cfc037)"
-    ],
-    "instruction_like_content": {
-      "detected": false,
-      "match_count": 0,
-      "matches": [],
-      "truncated": false
-    },
-    "invocation": "cd <sealed dir with only AUDIT_PROMPT.txt and frozen.diff> && /Users/hue/.local/bin/agy --model gemini-4-argon-high --sandbox --disable-slash-commands --output-format stream-json --print-timeout 10m --print=\"$(cat AUDIT_PROMPT.txt)\" (agy 1.3.6). OPERATOR-APPROVED PACKET-SPECIFIC FALLBACK: exact model gemini-3.1-pro-high is absent from `agy models`; exact-model evidence is unavailable; auditor_model recorded as generic gemini.",
-    "remaining_risks": [
-      "Exact audit model gemini-3.1-pro-high unavailable; operator-approved fallback gemini-4-argon-high; provider-attested model UNKNOWN",
-      "Drift gate does not scan the '/mcp <server> <tool>' prose form or prose tool names (6 command files unguarded); zen.md and zen-continue.md reference a nonexistent zen server (follow-up packet)",
-      "pal vs pal-stdio naming inconsistency (plan.md vs dx/implement.md, dx/note.md) is pre-existing and out of scope",
-      "_MCP_REF ignores server names containing underscores and lacks a trailing token boundary (malformed tokens truncate to a valid prefix); only MCP_DOCKER has an underscore and no command references it",
-      "get_custom_data fetches whole categories and search_content has no limit (client-side truncation only); update_context merge-vs-replace UNKNOWN",
-      "AGY global MCP servers (desktop-commander, serena, dope-context) were reachable during the run; containment was verified from the event stream only (no tool steps), not enforced"
-    ],
-    "report_path": "proof/MACRO-DMX-CMD-REPAIR-001/AUDITOR_REPORT.md",
-    "required": true,
-    "skip_reason": null,
-    "status": "PASS_WITH_RISKS"
+  "implementer": {
+   "model": "Claude Code only: the team lead sessions of this repository (Claude Sonnet 5.5 on 11 commits and Claude Opus 5.5 on 6 commits per Co-Authored-By trailers; self-reported, not provider-attested); one earlier squash commit (#1462) carries the operator's account. No xAI model wrote code in this PR.",
+   "model_family": "anthropic-claude",
+   "runner": "claude-code",
+   "runtime_family": "anthropic-claude-code"
   },
-  "generated_at": "2026-10-19T00:04:26Z",
-  "github_mutation_route_added": false,
-  "head_sha": "7c6cfc0370092c6076d227e7eaaf05203d379303",
-  "mutation_performed": false,
-  "packet_id": "MACRO-DMX-CMD-REPAIR-001",
-  "pr_number": 1445,
-  "repo": "DDD-Enterprises/dopemux-mvp"
+  "independence": "PROVEN"
+ },
+ "embedded_audit": {
+  "auditor_model": "grok-4.7",
+  "auditor_tool": "grok-cli",
+  "exit_code": 0,
+  "findings": [
+   {
+    "body": "Progress reads and updates still target the hardcoded workspace ~/code/dopemux-mvp, while the new session writes use workspace_id \"$(git rev-parse --show-toplevel)\". Before this change both sides used the same hardcoded workspace. On any checkout whose toplevel is not that path, the task lookup and the session record address different workspaces. The path itself is pre-existing; the split is introduced by this change. Quote: \"Use mcp__conport__get_progress with workspace_id \"~/code/dopemux-mvp\" and limit 100\". Failure scenario: Repo checked out at /tmp/dopemux-mvp -> get_progress queries workspace ~/code/dopemux-mvp and can miss or select the wrong task, while save_custom_data stores dx_session/last_session under /tmp/dopemux-mvp, so /dx:next and /dx:context read a session for a task list from another workspace. Auditor's fix: Use the same workspace expression, \"$(git rev-parse --show-toplevel)\", for every get_progress and update_progress call in dx/implement.md, and extend the drift gate so progress calls cannot keep a fixed workspace while the paired session record uses the git toplevel. Team-lead check: confirmed. `dx/implement.md` reads and updates progress under a fixed workspace path (lines 33 and 44; a home-directory path that is already on main) but saves and rereads the session record under `$(git rev-parse --show-toplevel)` (lines 130 and 296). This PR introduced the split. The record still works on the primary checkout, where both resolve to the same directory. Not fixed here. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-1",
+    "severity": "HIGH",
+    "status": "ACCEPTED_RISK",
+    "title": ".claude/commands/dx/implement.md: Step 1 get_progress hunk; Step 2.2 save_custom_data hunk"
+   },
+   {
+    "body": "The commands treat a missing custom-data record as a tool result containing `Not found`. The SSE tool get_custom_data calls _get_json, which does resp.raise_for_status(). The REST handler returns HTTP 404 with {\"error\": \"Not found\"}, so the MCP call raises instead of returning that body. The specified skip or stop branch does not match the live error. Quote: \"If neither is available (the read returns `Not found`), tell me to run `/research-deep \"...\"` first and stop.\". Failure scenario: /research-report with no argument and no research/last_research row -> get_custom_data raises on HTTP 404 rather than returning `Not found`, so the command does not follow its written stop path. The same mismatch hits the optional ConPort phase in /dx:context and /dx:next when no session has been saved. Auditor's fix: Tell the commands to treat a failed get_custom_data call, or an error whose text indicates the record is missing, as absence, and keep the success path reading record.value only after a successful response. Team-lead check: confirmed. The SSE `get_custom_data` goes through `_get_json`, which raises on HTTP 404, so a missing record raises instead of returning `Not found`. Affects `/research-report`, `/dx:context`, `/dx:next` when no record exists. Not fixed here. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-2",
+    "severity": "MEDIUM",
+    "status": "ACCEPTED_RISK",
+    "title": ".claude/commands/research-report.md: resolve research_id hunk; same skip text in dx/context.md and dx/next.md"
+   },
+   {
+    "body": "The drift gate checks that a captured server's tool name exists, plus a few narrow payload, status, and shared-record shapes. It does not check ConPort argument keys against server.py. A command can name a live tool and still pass a key the tool rejects, such as query_text, status_filter, or summary. The current fully shown calls use the live keys, so this hole does not by itself show a present bad call, but a regression of the argument shapes this PR repairs would stay green. Quote: \"if server in captured and tool not in captured[server]:\". Failure scenario: A command is edited back to mcp__conport__search_content with query_text, or log_decision with summary and no topic/decision -> check_mcp_tool_refs returns [] because the tool name is captured, and the suite passes while the live tool rejects the call. Auditor's fix: Parse ConPort call arguments in the command files and require the keys server.py declares, including updates for update_progress and query for search_content, with a negative control that fails on query_text, status_filter, and summary. Team-lead check: accepted as a drift-gate gap: tool names, servers, statuses, context keys and shared-record shapes are checked, argument keys are not. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-3",
+    "severity": "MEDIUM",
+    "status": "ACCEPTED_RISK",
+    "title": "tests/arch/test_claude_command_references.py: check_mcp_tool_refs"
+   },
+   {
+    "body": "Status checking only sees a quoted uppercase value within 300 characters after a progress tool name. dx/implement.md Step 4.2 writes \"status\": STORED_STATUS, which this regex does not see. The mapping table currently stores only schema values, so the live command is safe, but an unquoted or out-of-window bad status would not fail the gate. Quote: \"_STATUS_ARG = re.compile(r'\"?\\bstatus\"?\\s*[:=]\\s*\"([A-Z][A-Z_]*)\"')\". Failure scenario: Step 4.2 is changed to \"status\": USER_SELECTED_STATUS and the user answers DONE -> the database CHECK rejects DONE, while check_progress_statuses still returns [] because STORED_STATUS-style tokens are unquoted. Auditor's fix: Also flag progress status assignments whose value is not a quoted member of the schema set, or require the stored status to be a quoted schema literal. Team-lead check: accepted as a drift-gate gap: an unquoted status token is not seen; the stored mapping is schema-valid today. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-4",
+    "severity": "LOW",
+    "status": "ACCEPTED_RISK",
+    "title": "tests/arch/test_claude_command_references.py: check_progress_statuses / _STATUS_ARG"
+   },
+   {
+    "body": "The paragraph is accurate for the checks it names, and it correctly says stdio tool names cannot be verified. It omits that the same test also checks unknown servers, update_context payload keys, progress statuses, and the research/dx_session record shapes. The omission understates the gate; it does not claim a check the code lacks. Quote: \"checks `mcp__<server>__<tool>` and `/mcp <server> <tool>` references against every captured (live/seed) tool list in `mcp_tool_surfaces.json`, plus model pins and `scripts/` paths.\". Failure scenario: A reader treats the paragraph as the full gate contract and assumes a bad progress status or a mismatched last_session key is outside the test, then removes those checks without expecting the documented gate to change. Auditor's fix: Name the server, status, context-payload, and shared-record checks in the same paragraph. Team-lead check: accepted as a documentation understatement; no claimed check is missing. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-5",
+    "severity": "LOW",
+    "status": "ACCEPTED_RISK",
+    "title": "docs/02-how-to/mcp-integration-guide.md: Drift-gate coverage paragraph"
+   },
+   {
+    "body": "The live log_progress tool has no linked_item_type or linked_item_id. Dropping those keys is required for the call to match the tool. The follow-up slug now survives only inside the description, which the implementer disclosed. This is a capability loss, not a rejected call. Quote: \"\"description\": \"[followup] followup:<slug> <follow-up text>\"\". Failure scenario: A later command looks up the follow-up by a custom_data id followup:<slug> -> no such link exists, and only a description substring remains. Auditor's fix: If the link is still required, store it with save_custom_data under an agreed category and key, and say so in followup.md. Team-lead check: disclosed in the PR; the follow-up slug now lives only in the description. Auditor marked it blocking=false. Accepted by the operator ('Accept, build bundle', 2026-12-27T14:30:39Z).",
+    "id": "N-6",
+    "severity": "INFO",
+    "status": "ACCEPTED_RISK",
+    "title": ".claude/commands/followup.md: log_progress JSON hunk"
+   }
+  ],
+  "fixes_applied": [],
+  "instruction_like_content": {
+   "detected": false,
+   "match_count": 0,
+   "matches": [],
+   "truncated": false
+  },
+  "invocation": "grok -m grok-4.7 --effort high (contained: init.tools == [], see review_bundle/AUDIT_INVOCATION.txt); grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]; session_id=3b356d88-4c82-4747-b053-051240d6213f; exit=0; 2026-12-27T11:27:29Z..2026-12-27T11:29:32Z; one run; raw stream retained in review_bundle/GROK_OUTPUT_RAW.txt",
+  "remaining_risks": [
+   "N-1 (HIGH label, non-blocking): /dx:implement reads progress under a fixed workspace but writes the session record under the git toplevel; on any checkout whose toplevel is not that path the task lookup and the session record address different workspaces. Pre-existing path, split introduced by this PR.",
+   "N-2 (MEDIUM): /research-report, /dx:context and /dx:next say a missing custom-data record 'returns Not found', but the live get_custom_data raises on HTTP 404, so the written skip/stop branch does not match the live error.",
+   "N-3 (MEDIUM): the drift gate does not check ConPort argument keys against server.py; a regression to rejected keys would stay green.",
+   "N-4 (LOW): the status check misses an unquoted status token (dx/implement.md Step 4.2 stores STORED_STATUS, schema-valid today).",
+   "N-5 (LOW): the mcp-integration-guide paragraph understates what the gate checks (omits server, status, payload and shared-record checks).",
+   "N-6 (INFO): /followup no longer links its record by custom_data id; the slug survives only in the description (disclosed in the PR).",
+   "Audit checks 1 and 3 are UNKNOWN: the save_custom_data bodies in caveat.md and scratch.md were not in the supplied hunks, so those two payloads are unconfirmed.",
+   "Auditor model identity beyond the init event is UNKNOWN; the audit ran without tools and judged the supplied diff and context only (validation_status NOT_RUN inside the audit).",
+   "The Grok CLI auto-updated to grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified] and warned that the replaced system prompt is not applied to grok-4.7 on Cursor-managed inference; containment held by an empty tool list (init.tools == [], 0 tool uses), not by the system prompt.",
+   "NOT_RUN: live ConPort qualification of the repaired commands; full make test; repo-wide make lint and make type-check. black --check fails on two changed files (the new test and fleet_catalog.py, which also fails at main); black is not run by CI or pre-commit.",
+   "The PR description is stale: it predates the later #1462 content (zen removal, custom-data persistence, status fixes). It is not part of the audited subject.",
+   "One review thread stays open on purpose: it points at the previous per-PR proof bound to an older head; the signed proof for this head answers it."
+  ],
+  "report_path": "proof/TP-DMX-PR1445-L2-AUDIT-001/AUDITOR_REPORT.md",
+  "required": true,
+  "skip_reason": null,
+  "status": "PASS_WITH_RISKS"
+ },
+ "generated_at": "2026-12-27T14:34:24Z",
+ "head_sha": "85f846f26c75cf8dde87857b32d0e2385af4701a",
+ "packet_id": "TP-DMX-PR1445-L2-AUDIT-001",
+ "pr_number": 1445,
+ "repo": "DDD-Enterprises/dopemux-mvp"
 }
