@@ -20,6 +20,23 @@ _ASSIGN_KEY_RE = re.compile(
 _ANNOTATION_RE = re.compile(
     rf"[A-Za-z_][\w.\[\]|, ]{{0,60}}?\s*=\s*(?=[A-Za-z]{{0,2}}{_QUOTE})"
 )
+# `password: str` in a signature or class body is code. Only these exact type names
+# count, and only where a declaration can end, so `password: strong` is a value.
+_TYPE = r"(?:str|bytes|bytearray|int|float|bool|None|Any|SecretStr|SecretBytes)"
+_TYPE = rf"(?:(?:Optional|Union)\[{_TYPE}(?:, ?{_TYPE}){{0,8}}\]|{_TYPE})"
+_DECLARATION_END = (
+    r"(?=[ \t]*(?:,|\r|\n|$|\)(?=[ \t]+->|->(?!\S)|[ \t]*(?::(?!\S)|\r|\n|$)))|[ \t]+#)"
+)
+# A default on a later line is followed only to an opening quote, never to a name.
+_NEXT_QUOTE = rf"\s*(?=[A-Za-z]{{0,2}}{_QUOTE})"
+_TYPE_ONLY_RE = re.compile(
+    rf"{_TYPE}(?: ?\| ?{_TYPE}){{0,8}}"
+    rf"(?:(?P<default>\s*=(?:{_NEXT_QUOTE}|[ \t]*))|{_DECLARATION_END})"
+)
+_NONE_DEFAULT_RE = re.compile(rf"None{_DECLARATION_END}")
+# An unquoted default in JSON-encoded source ends at `\n`, before the next field.
+_BARE_DEFAULT_RE = re.compile(r"(?P<value>(?:(?!\\{1,64}[\"'nrt])[^\"',\s\]\}])+)")
+_QUOTE_RE = re.compile(_QUOTE)
 _QUOTED_VALUE_RE = re.compile(
     rf"(?:[bfruBFRU]{{1,2}})?(?P<quote>{_QUOTE})"
     r"(?P<value>(?:(?!(?P=quote))(?:\\.|[^\\\n\r])){1,4000}?)(?P=quote)"
@@ -171,6 +188,20 @@ def _is_sensitive_key(key: Any) -> bool:
     return False
 
 
+# Source and doc files only: `secret/data/prod` or `passwords.txt` may hold the value.
+_SOURCE_PATH_RE = re.compile(
+    r"\.(?:py|pyi|js|jsx|ts|tsx|go|rs|java|rb|c|h|cpp|sh|sql|md|rst)\Z"
+)
+
+
+def _is_sensitive_field(key: str, value: Any) -> bool:
+    # Facts keyed by a file such as `lib/token_counter.py` are searched, not masked.
+    # A plain string under such a key is still masked whole.
+    if _SOURCE_PATH_RE.search(key) and isinstance(value, (Mapping, list, tuple)):
+        return False
+    return _is_sensitive_key(key)
+
+
 def sanitize_text_for_output(text: str) -> str:
     if not text:
         return ""
@@ -201,11 +232,23 @@ def _redact_values(
         position = key.end()
         if is_sensitive is not None and not is_sensitive(key.group(1).lstrip("-")):
             continue
-        if annotation := _ANNOTATION_RE.match(text, position):
+        declared = None
+        if is_sensitive is not None and key.group(0).rstrip().endswith(":"):
+            declared = _TYPE_ONLY_RE.match(text, position)
+        if declared:
+            if declared.group("default") is None:
+                continue
+            position = declared.end()
+            if _NONE_DEFAULT_RE.match(text, position):
+                continue
+        elif annotation := _ANNOTATION_RE.match(text, position):
             position = annotation.end()
-        found = _QUOTED_VALUE_RE.match(text, position) or bare_value_re.match(
-            text, position
-        )
+        bare_re = bare_value_re
+        # `str=x` with no space is one run that may be a value: keep all of it masked.
+        spaced = declared and re.search(r"[\s,\]}]", declared.group())
+        if spaced and not _QUOTE_RE.match(text, position):
+            bare_re = _BARE_DEFAULT_RE
+        found = _QUOTED_VALUE_RE.match(text, position) or bare_re.match(text, position)
         if found is None:
             continue
         if masked := _ALREADY_MASKED_RE.match(text, found.start("value")):
@@ -254,7 +297,7 @@ def sanitize_text_for_provider_payload(text: str) -> str:
 def sanitize_payload_for_output(payload: Any, *, field_name: str | None = None) -> Any:
     if isinstance(payload, Path):
         return sanitize_text_for_output(str(payload))
-    if field_name is not None and _is_sensitive_key(field_name):
+    if field_name is not None and _is_sensitive_field(field_name, payload):
         if payload is None or isinstance(payload, bool):
             return payload
         if isinstance(payload, (int, float)):
@@ -279,7 +322,7 @@ def sanitize_payload_for_provider(
 ) -> Any:
     if isinstance(payload, Path):
         return sanitize_text_for_provider_payload(str(payload))
-    if field_name is not None and _is_sensitive_key(field_name):
+    if field_name is not None and _is_sensitive_field(field_name, payload):
         if payload is None or isinstance(payload, bool):
             return payload
         if isinstance(payload, (int, float)):
@@ -304,7 +347,7 @@ def sanitize_payload_for_failed_sidecar(
 ) -> Any:
     if isinstance(payload, Path):
         return sanitize_failed_sidecar_text(str(payload))
-    if field_name is not None and _is_sensitive_key(field_name):
+    if field_name is not None and _is_sensitive_field(field_name, payload):
         if payload is None or isinstance(payload, bool):
             return payload
         if isinstance(payload, (int, float)):
