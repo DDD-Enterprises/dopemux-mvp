@@ -1,7 +1,14 @@
 from argparse import Namespace
 import json
+import os
 from pathlib import Path
+import pty
+import select
+import signal
+import threading
 from types import SimpleNamespace
+
+import pytest
 
 from src.dopemux_pr_merge_specialist.action_model import (
     dashboard_phase_for_snapshot,
@@ -274,6 +281,115 @@ def test_dashboard_decode_input_choice_maps_kitty_down_arrow(monkeypatch) -> Non
     )
 
     assert dashboard._decode_input_choice("\x1b") == "DOWN"
+
+
+@pytest.mark.parametrize(
+    "pr_count, autopilot, chunks, expected_index, expected_tactics",
+    [
+        (4, False, [b"\x1b[B", b"\x1b[B", b"q"], 2, 0),
+        (4, False, [b"\x1b[A", b"q"], 3, 0),
+        (4, False, [b"\x1bOB", b"q"], 1, 0),
+        # Ignored keys, then a sequence longer than eight bytes ending in "B".
+        (4, False, [b"\x1b[C", b"\x1b[5~", b"\x1b[1;129:1B", b"q"], 1, 0),
+        # Escape, then an ordinary key or an arrow, or a cut-off sequence.
+        (4, False, [b"\x1bx\x1b[B"], 0, 0),
+        (4, False, [b"\x1b\x1b[B"], 0, 0),
+        (4, False, [b"\x1b["], 0, 0),
+        (4, False, [b"\x1b[1;"], 0, 0),
+        (4, True, [b"\x1bq"], 0, 0),
+        (4, True, [b"\x1b[C", b"\x1b[B", b"q"], 1, 0),
+        (0, False, [b"\x1b[B", b"\x1b[A", b"s", b"a", b"Q"], 0, 0),
+        # Only the first of several waiting keys acts.
+        (4, False, [b"sbbb", b"q"], 1, 0),
+        (4, False, [b"\x1b[B" * 500, b"q"], 1, 0),
+        (4, False, [b"a" + b"b" * 5000, b"q"], 0, 1),
+        (4, True, [b"xx", b"q"], 0, 0),
+        # X behind another key still stops autopilot, and never starts it.
+        (4, True, [b"\x1b[Bx", b"q"], 0, 0),
+        (4, True, [b"ax", b"q"], 0, 0),
+        (4, False, [b"\x1b[Bx", b"q"], 1, 0),
+        # A quit key waiting behind another key still quits.
+        (4, False, [b"bq"], 0, 0),
+        (4, False, [b"s\x1b[B\x1b"], 0, 0),
+        (4, False, [b"s\x1bx"], 0, 0),
+        (4, False, [b"qqq"], 0, 0),
+    ],
+)
+def test_dashboard_run_handles_one_key_per_read(
+    monkeypatch,
+    tmp_path,
+    pr_count,
+    autopilot,
+    chunks,
+    expected_index,
+    expected_tactics,
+) -> None:
+    master, slave = pty.openpty()
+    monkeypatch.chdir(tmp_path)
+    dashboard = DopemuxDashboard(
+        manager=object(),
+        args=Namespace(out_dir=str(tmp_path), auto_pilot=autopilot),
+        policy={"version": 1},
+    )
+    tactics = []
+    monkeypatch.setattr(
+        dashboard, "_execute_tactic", lambda *args: tactics.append(args)
+    )
+    monkeypatch.setattr(
+        dashboard,
+        "_engage_autopilot",
+        lambda: setattr(dashboard.state, "auto_pilot", True),
+    )
+    enter_cbreak = dashboard._enter_cbreak_mode
+    drop_waiting = dashboard._drop_waiting_input
+    pending = list(chunks)
+
+    def type_next() -> None:
+        if pending:
+            os.write(master, pending.pop(0))
+
+    def enter_cbreak_then_type() -> None:
+        enter_cbreak()  # flushes pending input, so type afterwards
+        # From a thread: a long paste blocks until the dashboard reads it.
+        threading.Thread(target=type_next, daemon=True).start()
+
+    def drop_then_type() -> bytes:
+        dropped = drop_waiting()
+        type_next()
+        return dropped
+
+    def timed_out(*_args):
+        raise TimeoutError("dashboard did not quit")
+
+    monkeypatch.setattr(dashboard, "_enter_cbreak_mode", enter_cbreak_then_type)
+    monkeypatch.setattr(dashboard, "_drop_waiting_input", drop_then_type)
+    # Bulk approval pauses between PRs.
+    monkeypatch.setattr(
+        "src.dopemux_pr_merge_specialist.dashboard.time.sleep", lambda _s: None
+    )
+    previous = signal.signal(signal.SIGALRM, timed_out)
+    signal.alarm(20)
+    try:
+        with open(slave, "r", closefd=False) as terminal:
+            monkeypatch.setattr(
+                "src.dopemux_pr_merge_specialist.dashboard.sys.stdin", terminal
+            )
+            dashboard.run(
+                [{"pr_id": n, "title": f"PR {n}"} for n in range(pr_count)], "run-1"
+            )
+        # Nothing typed is left over for the shell.
+        assert select.select([slave], [], [], 0)[0] == []
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+        os.close(slave)
+        os.close(master)
+
+    assert dashboard.state.active_index == expected_index
+    assert dashboard.state.exit_outcome == "aborted"
+    assert len(tactics) == expected_tactics
+    stopped = b"x" in b"".join(chunks)
+    assert dashboard.state.auto_pilot == (autopilot and not stopped)
 
 
 def test_choose_autopilot_strategy_prefers_simple_for_small_independent_queue() -> None:

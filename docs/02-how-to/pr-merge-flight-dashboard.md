@@ -91,7 +91,8 @@ Navigation behavior:
 
 - **Up / Down Arrow**: Move between PRs in the queue without exiting the dashboard.
 - **Kitty and other application-cursor terminals**: Arrow-key navigation accepts both CSI (`Esc [ A/B`) and SS3 (`Esc O A/B`) cursor sequences.
-- **Bare `Esc`**: Quit only when no cursor-key suffix arrives. Unrecognized escape suffixes are ignored instead of forcing a quit.
+- **Bare `Esc`**: Quits, also when an ordinary key follows it. Other special-key sequences are ignored instead of forcing a quit; a cut-off sequence quits.
+- **One key at a time**: Keys pasted or typed ahead of the one being handled are dropped. If they include `q` or `Esc`, the dashboard quits; if they include `X` while autopilot is on, autopilot stops.
 
 ## Verification
 
