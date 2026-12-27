@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import inspect
 
+import pytest
+
 from dopemux.dcp.lane_engine import decide_lane
 from dopemux.dcp.lane_model import LaneKind
 from dopemux.dcp.routing_classifier import (
@@ -1007,3 +1009,77 @@ def test_passive_lane_strips_hard_forbidden_execute_and_write_actions() -> None:
     assert "write_github_state" not in lane_decision.allowed_actions
     # Read-only/proof-safe action survives.
     assert "inspect_runtime_code" in lane_decision.allowed_actions
+
+
+# ─────────────────────────────────────────────
+# Readiness lane is for pure readiness requests; rationale follows the lane
+# ─────────────────────────────────────────────
+
+
+def _readiness_input(**attrs: object) -> RoutingClassificationInput:
+    base: dict = dict(
+        task_source=TaskSource.OPERATOR,
+        task_type=TaskType.READ_ONLY,
+        risk_class=RiskClass.R1_LOW,
+        complexity_class=ComplexityClass.LOW,
+        authority_class=AuthorityClass.OPERATOR,
+        runtime_impact=RuntimeImpact.LOCAL_ONLY,
+        has_unknown_authority=False,
+        requested_actions=["pr_steward_readiness"],
+    )
+    base.update(attrs)
+    return RoutingClassificationInput(**base)
+
+
+@pytest.mark.parametrize(
+    ("attrs", "lane", "label"),
+    [
+        (
+            {},
+            LaneKind.PR_STEWARD_READINESS,
+            "requested_pr_steward_readiness",
+        ),
+        (
+            {"task_type": TaskType.CODE_CHANGE},
+            LaneKind.LOCAL_CODE_IMPLEMENTATION,
+            "task_type_code_change",
+        ),
+        (
+            {"task_type": TaskType.SCHEMA_ONLY},
+            LaneKind.LOCAL_CODE_IMPLEMENTATION,
+            "task_type_schema_only",
+        ),
+        (
+            {"task_type": TaskType.PROOF_BUNDLE},
+            LaneKind.PROOF_ONLY,
+            "task_type_proof_bundle",
+        ),
+        (
+            {"touches_tests": True},
+            LaneKind.TEST_VALIDATION,
+            "touches_tests_only",
+        ),
+        ({"touches_docs": True}, LaneKind.DOCS_ONLY, "touches_docs_only"),
+        (
+            {"touches_files": True},
+            LaneKind.LOCAL_CODE_IMPLEMENTATION,
+            "mutating_scope",
+        ),
+        (
+            {
+                "is_repo_changing": True,
+                "requested_actions": ["pr_steward_readiness", "open_pr"],
+            },
+            LaneKind.LOCAL_CODE_IMPLEMENTATION,
+            "mutating_scope",
+        ),
+    ],
+)
+def test_readiness_request_lane_and_rationale(
+    attrs: dict, lane: LaneKind, label: str
+) -> None:
+    inp = _readiness_input(**attrs)
+    lane_decision = decide_lane(classify_route(inp), inp)
+
+    assert lane_decision.lane is lane
+    assert lane_decision.rationale[1] == label

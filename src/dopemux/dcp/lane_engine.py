@@ -96,11 +96,18 @@ _READ_ONLY_PROOF_SAFE_ACTIONS: frozenset[str] = frozenset({
 })
 
 
-def _has_mutating_intent(inp: RoutingClassificationInput) -> bool:
-    """Return True for repo-changing scope or explicitly mutating requested actions."""
+def _has_mutating_intent(
+    decision: RouteDecision,
+    inp: RoutingClassificationInput,
+) -> bool:
+    """Return True for a writing task type, scope flag or requested action."""
     return (
-        inp.is_repo_changing
+        decision.task_type
+        in (TaskType.CODE_CHANGE, TaskType.SCHEMA_ONLY, TaskType.PROOF_BUNDLE)
+        or inp.is_repo_changing
         or inp.touches_files
+        or inp.touches_tests
+        or inp.touches_docs
         or inp.touches_public_behavior
         or any(action in _MUTATING_ACTIONS for action in inp.requested_actions)
     )
@@ -208,7 +215,7 @@ def _assign_lane(
     Precedence order (spec table rows 1–10):
     1. RED_LANE or BLOCKED → BLOCKED
     2. task_type is AUDIT → EMBEDDED_AUDIT
-    3. "pr_steward_readiness" in requested_actions with no mutating intent → PR_STEWARD_READINESS
+    3. "pr_steward_readiness" requested, nothing writes → PR_STEWARD_READINESS
     4. External agent + READ_ONLY + evidence_refs + no code/test/docs scope → EXTERNAL_INTAKE
     5. task_type is PROOF_BUNDLE → PROOF_ONLY
     6. touches_tests and not touches_files → TEST_VALIDATION
@@ -229,7 +236,10 @@ def _assign_lane(
         return LaneKind.EMBEDDED_AUDIT
 
     # Row 3: PR steward readiness
-    if "pr_steward_readiness" in inp.requested_actions and not _has_mutating_intent(inp):
+    if (
+        "pr_steward_readiness" in inp.requested_actions
+        and not _has_mutating_intent(decision, inp)
+    ):
         return LaneKind.PR_STEWARD_READINESS
 
     # Row 4: external intake — external agent, READ_ONLY, evidence refs, no scope mutations
@@ -282,7 +292,6 @@ def _assign_lane(
 
 def _build_rationale(
     decision: RouteDecision,
-    inp: RoutingClassificationInput,
     lane: LaneKind,
     is_executable: bool,
 ) -> tuple[str, ...]:
@@ -300,20 +309,25 @@ def _build_rationale(
 
     labels.append(f"status_{decision.status.value.lower()}")
 
-    if decision.task_type is TaskType.AUDIT:
+    if lane is LaneKind.EMBEDDED_AUDIT:
         labels.append("task_type_audit")
-    elif "pr_steward_readiness" in inp.requested_actions:
+    elif lane is LaneKind.PR_STEWARD_READINESS:
         labels.append("requested_pr_steward_readiness")
     elif lane is LaneKind.EXTERNAL_INTAKE:
         labels.append("external_agent_read_only_intake")
-    elif decision.task_type is TaskType.PROOF_BUNDLE:
+    elif lane is LaneKind.PROOF_ONLY:
         labels.append("task_type_proof_bundle")
     elif lane is LaneKind.TEST_VALIDATION:
         labels.append("touches_tests_only")
     elif lane is LaneKind.DOCS_ONLY:
         labels.append("touches_docs_only")
     elif lane is LaneKind.LOCAL_CODE_IMPLEMENTATION:
-        labels.append("task_type_code_change")
+        if decision.task_type is TaskType.CODE_CHANGE:
+            labels.append("task_type_code_change")
+        elif decision.task_type is TaskType.SCHEMA_ONLY:
+            labels.append("task_type_schema_only")
+        else:
+            labels.append("mutating_scope")
     elif lane is LaneKind.CLASSIFIER_ROUTING:
         labels.append("task_type_design_only")
     else:
@@ -392,7 +406,7 @@ def decide_lane(
     # stop_conditions: inherited
     stop_conditions = tuple(decision.stop_conditions)
 
-    rationale = _build_rationale(decision, classification_input, lane, is_exec)
+    rationale = _build_rationale(decision, lane, is_exec)
 
     return LaneDecision(
         lane=lane,

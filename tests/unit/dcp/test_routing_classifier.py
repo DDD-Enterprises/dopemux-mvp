@@ -1552,3 +1552,25 @@ def test_provenance_fields_change_route_id(vector: dict) -> None:
     baseline_id = classify_route(baseline).route_id
     toggled_id = classify_route(_allowed_baseline(**vector)).route_id
     assert toggled_id != baseline_id
+
+
+def test_red_lane_risk_requires_at_least_high_risk_proof_and_audit() -> None:
+    attrs = dict(
+        task_source=TaskSource.OPERATOR,
+        task_type=TaskType.READ_ONLY,
+        complexity_class=ComplexityClass.LOW,
+        authority_class=AuthorityClass.OPERATOR,
+        runtime_impact=RuntimeImpact.READ_ONLY,
+        has_unknown_authority=False,
+    )
+    high = classify_route(
+        RoutingClassificationInput(risk_class=RiskClass.R3_HIGH, **attrs)
+    )
+    red = classify_route(
+        RoutingClassificationInput(risk_class=RiskClass.RED_LANE, **attrs)
+    )
+
+    assert red.audit_requirement is AuditRequirement.SUPERVISOR_AUDIT
+    assert set(high.proof_requirements) <= set(red.proof_requirements)
+    assert red.is_blocked()
+    assert red.escalation_requirement is EscalationRequirement.ALWAYS
