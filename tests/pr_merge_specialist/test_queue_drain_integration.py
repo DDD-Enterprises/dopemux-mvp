@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 from argparse import Namespace
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -2109,3 +2110,82 @@ def test_stale_fingerprint_cached_between_passes(monkeypatch, tmp_path: Path):
     # Pass 2
     queue_drain_module._handle_global_ci_blockers(results, client, tmp_path, seen_stale_fingerprints=seen_stale_fingerprints)
     assert call_count[0] == 1  # Should not be called again
+
+
+def test_train_keeps_queue_order_within_a_strategy(monkeypatch, tmp_path: Path):
+    def result(pr_id: int, ci_status: str) -> PRResult:
+        return _make_result(pr_id=pr_id, lifecycle_state=PRState.MERGE_READY.value, ci_status=ci_status)
+
+    results = [result(900, "SUCCESS"), result(100, "SUCCESS"), result(500, "SUCCESS")]
+    # A CI-only class puts this one behind every direct merge, wherever it sits in the queue.
+    ci_only = result(50, "SUCCESS")
+    ci_only = replace(ci_only, pr_state=replace(ci_only.pr_state, pr_class="CI_ONLY"))
+
+    monkeypatch.setattr(queue_drain_module, "prepare_worktree", lambda _root, pr_id, *_a: (tmp_path / str(pr_id), "b", None))
+    monkeypatch.setattr(queue_drain_module, "attempt_speculative_rebase", lambda **_k: (True, ""))
+    monkeypatch.setattr(queue_drain_module, "cleanup_worktree", lambda *_a: None)
+
+    _, queued = queue_drain_module._ignite_speculative_train(
+        [ci_only, *results], SimpleNamespace(repo=None), tmp_path, "t", tmp_path / "log", {}, False
+    )
+
+    assert queued == [900, 100, 500, 50]
+
+
+@pytest.mark.parametrize("labels", [["conflict:semantic"], []])
+def test_queue_drain_trace_records_the_assigned_strategy(monkeypatch, tmp_path: Path, labels: list[str]):
+    result = _make_result(pr_id=601, lifecycle_state=PRState.APPLY_BLOCKED.value, ci_status="SUCCESS")
+    conflicted = replace(result.pr_state, mergeable="CONFLICTING", merge_state_status="DIRTY", labels=labels)
+    result = replace(result, pr_state=conflicted)
+
+    monkeypatch.setattr(queue_drain_module, "GitHubClient", FakeGitHubClient)
+    monkeypatch.setattr(queue_drain_module, "load_effective_policy", lambda *_a, **_k: {})
+    monkeypatch.setattr(queue_drain_module, "_get_ops_engine", lambda _run_dir: object())
+    monkeypatch.setattr(queue_drain_module, "queue_scan_internal", lambda *_a: [result])
+    monkeypatch.setattr(queue_drain_module, "_handle_global_ci_blockers", lambda *_a, **_k: {})
+
+    queue_drain_module.queue_drain(
+        SimpleNamespace(
+            repo=None, out_dir=str(tmp_path), policy=None, execute=False, limit=20, max_prs=0,
+            max_passes=1, strategy="hybrid", prioritize=[], only=[], run_id="trace",
+        )
+    )
+
+    _, _, pr_root = build_run_paths(str(tmp_path), "trace")
+    traces = pr_dir_for(pr_root, 601) / "traces"
+    for name in ("CLOSED_LOOP_TRACE.json", "NEXT_ACTION_SELECTION_REPORT.json"):
+        assert json.loads((traces / name).read_text())["strategy_id"] == "SPLIT_DECISION_REQUIRED"
+
+
+@pytest.mark.parametrize(
+    "queue, expected",
+    [
+        # (pr_id, head_ref, base_ref, pr_class), in queue order
+        ([(102, "b", "a", "READY"), (101, "a", "main", "READY")], [101, 102]),
+        ([(103, "c", "b", "READY"), (102, "b", "a", "READY"), (101, "a", "main", "READY")], [101, 102, 103]),
+        # The parent's strategy runs later than the child's.
+        ([(102, "b", "a", "READY"), (101, "a", "main", "CI_ONLY")], [101, 102]),
+        (
+            [(900, "hotfix", "main", "READY"), (102, "b", "a", "READY"), (101, "a", "main", "READY")],
+            [900, 101, 102],
+        ),
+        # A head branch named like the base branch is not its own parent.
+        ([(102, "b", "a", "READY"), (101, "a", "main", "READY"), (7, "main", "main", "READY")], [7, 101, 102]),
+        ([(102, "b", "a", "READY"), (101, "a", "b", "READY")], [102, 101]),
+    ],
+)
+def test_train_moves_stacked_prs_in_dependency_order(monkeypatch, tmp_path: Path, queue, expected):
+    def result(pr_id: int, head_ref: str, base_ref: str, pr_class: str) -> PRResult:
+        made = _make_result(pr_id=pr_id, lifecycle_state=PRState.MERGE_READY.value, ci_status="SUCCESS")
+        pr_state = replace(made.pr_state, head_ref=head_ref, base_ref=base_ref, pr_class=pr_class)
+        return replace(made, pr_state=pr_state)
+
+    monkeypatch.setattr(queue_drain_module, "prepare_worktree", lambda _root, pr_id, *_a: (tmp_path / str(pr_id), "b", None))
+    monkeypatch.setattr(queue_drain_module, "attempt_speculative_rebase", lambda **_k: (True, ""))
+    monkeypatch.setattr(queue_drain_module, "cleanup_worktree", lambda *_a: None)
+
+    _, queued = queue_drain_module._ignite_speculative_train(
+        [result(*row) for row in queue], SimpleNamespace(repo=None), tmp_path, "t", tmp_path / "log", {}, False
+    )
+
+    assert queued == expected

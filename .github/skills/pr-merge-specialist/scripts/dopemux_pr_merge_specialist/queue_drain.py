@@ -2373,13 +2373,25 @@ def _ignite_speculative_train(
     if len(eligible) < 2:
         return [], []
 
-    # 3. Sort by strategy execution order (simplest first)
+    # 3. Sort by strategy execution order (simplest first); ties keep queue order
     eligible.sort(
-        key=lambda r: (
-            STRATEGY_EXECUTION_ORDER.get(assignments[r.pr_state.pr_id].strategy_id, 99),
-            r.pr_state.pr_id,
+        key=lambda r: STRATEGY_EXECUTION_ORDER.get(
+            assignments[r.pr_state.pr_id].strategy_id, 99
         )
     )
+    # A stacked PR waits for the PR it is based on, so it cannot merge first.
+    waiting, eligible = eligible, []
+    while waiting:
+        heads = {r.pr_state.head_ref for r in waiting}
+        free = next(
+            (
+                i
+                for i, r in enumerate(waiting)
+                if r.pr_state.base_ref not in heads - {r.pr_state.head_ref}
+            ),
+            0,  # a cycle: take the next one rather than loop forever
+        )
+        eligible.append(waiting.pop(free))
 
     print(f"\n🚂 IGNITING SPECULATIVE REBASE TRAIN ({len(eligible)} PRs, {len(deferred)} deferred)...")
 
@@ -2579,9 +2591,10 @@ def queue_drain(args: argparse.Namespace) -> int:
                 report = result.to_dict()
                 report["allowed_actions"] = allowed
                 trace = closed_loop.run_cycle(str(pr_id), report)
+                pr_strategy = select_strategy(result, policy)
+                trace.strategy_id = pr_strategy.strategy_id
                 closed_loop.emit_trace_artifacts(trace, pr_dir_for(pr_root, pr_id) / "traces")
                 tactic = trace.next_tactic
-                pr_strategy = select_strategy(result, policy)
                 cb(
                     f"{result.lifecycle_state} -> Tactic: {tactic} (Strategy: {pr_strategy.strategy_id})",
                     "TACTIC",
